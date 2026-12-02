@@ -742,3 +742,25 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - La cliente ne voit jamais si le coach a lu ses messages. Le coach peut « Marquer comme non lu ».
 - Photos / vidéos : icône appareil photo → message d'explication → WhatsApp (`settings.whatsapp`, Paramètres du coach).
 - Roadmap en chemin (passé / en cours / à venir, changements de phase), `renderClientRoadmap`.
+
+### Session 2026-12-02 (suite) — Refonte UX du dashboard coach (lots 0 à 4)
+**Règles à suivre désormais (dashboard.html)**
+- Icônes : jamais d'emoji dans l'interface. `ico('nom', taille?)` renvoie un SVG (style Lucide, trait 1,8,
+  `currentColor`) ; dans du HTML ou une chaîne : `<i data-ico=nom></i>` (converti tout seul au rendu par un
+  MutationObserver). Liste dans `ICO_P` ; `RL_ICO` reste un alias.
+- Boutons : `.btn-primary` (doré ; `.btn-gold` et `.btn-dark` en sont des alias), `.btn-ghost` (secondaire),
+  `.btn-danger`, `.btn-subtle` ; tailles `.btn-xs/.btn-sm/.btn-lg` ; bouton-icône `.btn-icon` (+ `sm`, `danger`).
+  Plus de couleurs ni de dégradés en ligne sur les boutons (l'IA = bouton standard + `ico('sparkles')`).
+- Statuts : `.pill` (+ `ok/warn/crit/info/gold/mute`) ; `stBadge()` et `lvPill()` (niveau en texte).
+- États vides : `emptyState(icône, titre, texte, actionHtml)` ou `.empty > .ei` contenant une icône.
+- Menus déroulants : `.dd` + `.dd-menu`, `ddToggle(btn,event)` / `ddClose()`. Commutateurs : `.sw` + `.sw-track`.
+- `toast(msg, type?)` : type `ok|err|info` déduit du texte si absent ; les pictogrammes du message sont retirés
+  à l'affichage (les ~200 appels gardent leurs ✓/⚠️ dans le code : à nettoyer plus tard).
+- Montants : `eur(v, décimales)` (format fr-FR) ; dates : `dateFr(v)` (jamais « Invalid Date ») ;
+  pluriels : `plur(n,'jour')` ; erreurs réseau lisibles : `errFr(e)`.
+- Onglet de fiche par son nom : `_detTabEl('nutrition')` (jamais par position).
+- Bandeau de fiche : Message + Modifier + menu « Plus » (le reste, Supprimer en rouge en bas) ;
+  barre du haut vide sur une fiche. Bloc « Accès rapide » supprimé.
+- Libellés : menu en français (Accueil, Clients, Formation…) ; vocabulaire « client » au masculin dans le dashboard (choix du coach, 02/12), tables `titles`/`actMap` de `showPage` alignées.
+- Onglets du bas de la fiche (`.sh-tabs`) : 52 px de haut, texte 14 px, les 12 tiennent à 1440 px.
+- Graphique « Séries par groupe musculaire » : la barre a `flex:none;width:100%` (avec `flex:1` dans une colonne, sa hauteur tombait à 0).
