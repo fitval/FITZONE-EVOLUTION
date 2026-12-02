@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import Anthropic from "npm:@anthropic-ai/sdk@0.39.0";
+import { avecEffort, clientIA, erreurIA, jsonReponse, MODELE_STANDARD, texteReponse } from "../_shared/ia.ts";
 import { clientAdmin, exigerCoach, Refus, reponseRefus } from "../_shared/securite.ts";
 
 const corsHeaders = {
@@ -80,11 +80,11 @@ FORMAT JSON REQUIS (retourne UNIQUEMENT du JSON valide, pas de texte ni markdown
   ]
 }`;
 
-    const client = new Anthropic({ apiKey });
+    const client = clientIA(apiKey);
 
-    const message = await client.messages.create({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 4000,
+    const message = await client.messages.create(avecEffort({
+      model: MODELE_STANDARD,
+      max_tokens: 16000, // le raisonnement partage ce budget
       messages: [{
         role: "user",
         content: [
@@ -102,19 +102,11 @@ FORMAT JSON REQUIS (retourne UNIQUEMENT du JSON valide, pas de texte ni markdown
           },
         ],
       }],
-    });
+    }, "medium"));
 
-    const textBlock = message.content.find((b: { type: string }) => b.type === "text");
-    if (!textBlock || textBlock.type !== "text") {
-      throw new Error("No text response from Claude");
-    }
+    const jsonStr = texteReponse(message);
 
-    let jsonStr = (textBlock as { type: "text"; text: string }).text.trim();
-    if (jsonStr.startsWith("```")) {
-      jsonStr = jsonStr.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "");
-    }
-
-    const recipe = JSON.parse(jsonStr);
+    const recipe = jsonReponse<Record<string, any>>(jsonStr);
 
     // Calculate total macros
     let totalKcal = 0, totalProt = 0, totalCarb = 0, totalFat = 0, totalFib = 0, fibConnues = false;
@@ -141,11 +133,11 @@ FORMAT JSON REQUIS (retourne UNIQUEMENT du JSON valide, pas de texte ni markdown
     );
   } catch (error: unknown) {
     if (error instanceof Refus) return reponseRefus(error);
-    const errMsg = error instanceof Error ? error.message : "Unknown error";
-    console.error("analyze-recipe error:", errMsg);
+    const e = erreurIA(error);
+    console.error("analyze-recipe error:", error instanceof Error ? error.message : error);
     return new Response(
-      JSON.stringify({ error: errMsg }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ error: e.message }),
+      { status: e.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });

@@ -21,7 +21,7 @@ Deno.serve(async (req: Request) => {
 
     // Réservé aux coachs connectés, vérifié avant même de lire la demande.
     const supabaseAdmin = clientAdmin();
-    await exigerCoach(req, supabaseAdmin);
+    const { coachId, role } = await exigerCoach(req, supabaseAdmin);
 
     const { email, first_name, last_name, has_contract, coach_name } = await req.json();
     if (!email) {
@@ -87,6 +87,21 @@ Deno.serve(async (req: Request) => {
       return new Response(
         JSON.stringify({ error: "Compte introuvable pour " + email }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Une adresse déjà utilisée par un coach, ou par la cliente d'un autre coach, n'est jamais rattachée ici.
+    const [{ data: estCoach }, { data: fiches }] = await Promise.all([
+      supabaseAdmin.from("coaches").select("id").eq("user_id", userId).maybeSingle(),
+      supabaseAdmin.from("clients").select("coach_id").eq("user_id", userId),
+    ]);
+    const autreCoach = (fiches || []).some((f: { coach_id: string | null }) => f.coach_id && f.coach_id !== coachId);
+    if (estCoach || (autreCoach && !["admin", "super_admin"].includes(role))) {
+      return new Response(
+        JSON.stringify({ error: estCoach
+          ? "Cette adresse est celle d'un compte coach : utilise une autre adresse pour la cliente."
+          : "Cette adresse est déjà utilisée par une cliente d'un autre coach." }),
+        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
     const passwordUrl = `${supabaseUrl}/auth/v1/verify?token=${linkData.properties.hashed_token}&type=recovery&redirect_to=${encodeURIComponent(CLIENT_LOGIN_BASE + '?mode=reset')}`;

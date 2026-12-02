@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import Anthropic from "npm:@anthropic-ai/sdk@0.39.0";
+import { avecEffort, clientIA, erreurIA, jsonReponse, MODELE_STANDARD, texteReponse } from "../_shared/ia.ts";
 import { clientAdmin, exigerCompte, Refus, reponseRefus } from "../_shared/securite.ts";
 
 const corsHeaders = {
@@ -78,7 +78,7 @@ FORMAT JSON REQUIS (retourne UNIQUEMENT du JSON valide, pas de texte ni markdown
   "conseil": "Pour le reste de la journée, privilégie..."
 }`;
 
-    const client = new Anthropic({ apiKey });
+    const client = clientIA(apiKey);
 
     const content: Array<{type: string; source?: {type: string; media_type: string; data: string}; text?: string}> = [];
 
@@ -98,23 +98,15 @@ FORMAT JSON REQUIS (retourne UNIQUEMENT du JSON valide, pas de texte ni markdown
       text: prompt,
     });
 
-    const message = await client.messages.create({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 2000,
+    const message = await client.messages.create(avecEffort({
+      model: MODELE_STANDARD,
+      max_tokens: 8000, // le raisonnement partage ce budget
       messages: [{ role: "user", content }],
-    });
+    }, "low"));
 
-    const textBlock = message.content.find((b: { type: string }) => b.type === "text");
-    if (!textBlock || textBlock.type !== "text") {
-      throw new Error("No text response from Claude");
-    }
+    const jsonStr = texteReponse(message);
 
-    let jsonStr = (textBlock as { type: "text"; text: string }).text.trim();
-    if (jsonStr.startsWith("```")) {
-      jsonStr = jsonStr.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "");
-    }
-
-    const estimation = JSON.parse(jsonStr);
+    const estimation = jsonReponse<Record<string, any>>(jsonStr);
 
     return new Response(
       JSON.stringify({ estimation, model: message.model, usage: message.usage }),
@@ -122,11 +114,11 @@ FORMAT JSON REQUIS (retourne UNIQUEMENT du JSON valide, pas de texte ni markdown
     );
   } catch (error: unknown) {
     if (error instanceof Refus) return reponseRefus(error);
-    const errMsg = error instanceof Error ? error.message : "Unknown error";
-    console.error("estimate-meal error:", errMsg);
+    const e = erreurIA(error);
+    console.error("estimate-meal error:", error instanceof Error ? error.message : error);
     return new Response(
-      JSON.stringify({ error: errMsg }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ error: e.message }),
+      { status: e.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });

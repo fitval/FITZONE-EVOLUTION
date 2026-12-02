@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import Anthropic from "npm:@anthropic-ai/sdk@0.39.0";
+import { avecEffort, clientIA, erreurIA, texteReponse, MODELE_RAPIDE } from "../_shared/ia.ts";
 import { clientAdmin, exigerCompte, Refus, reponseRefus } from "../_shared/securite.ts";
 
 // Une à deux phrases pour introduire les objectifs de la séance.
@@ -37,10 +37,11 @@ Deno.serve(async (req: Request) => {
         : `- ${o.nom} : viser ${o.reps} répétitions de plus`
     ).join("\n");
 
-    const client = new Anthropic({ apiKey });
-    const message = await client.messages.create({
-      model: "claude-opus-5",
-      max_tokens: 4000, // large : le raisonnement est actif par défaut et partage ce budget
+    const client = clientIA(apiKey);
+    // Une phrase : modèle rapide, réflexion minimale (effort bas).
+    const message = await client.messages.create(avecEffort({
+      model: MODELE_RAPIDE,
+      max_tokens: 2000, // le raisonnement partage ce budget
       messages: [{
         role: "user",
         content: `Tu écris pour un pratiquant de musculation qui ouvre sa séance dans son application. Les objectifs ci-dessous ont déjà été calculés par l'app à partir de sa dernière séance.
@@ -58,30 +59,18 @@ RÈGLES :
 - Ton direct, factuel, sans emoji, sans exclamation, sans félicitations creuses.
 - Maximum 30 mots.`,
       }],
-    });
+    }, "low"));
 
-    if (message.stop_reason === "refusal") {
-      return new Response(JSON.stringify({ error: "Refusé par le modèle" }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
-
-    const tip = message.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b as { text: string }).text)
-      .join(" ")
-      .trim();
-
-    if (!tip) {
-      return new Response(JSON.stringify({ error: "Réponse vide" }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
+    // Réponse coupée, refusée ou vide → erreur explicite (voir _shared/ia.ts).
+    const tip = texteReponse(message).replace(/\s*\n+\s*/g, " ");
 
     return new Response(JSON.stringify({ tip, model: message.model }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (err) {
     if (err instanceof Refus) return reponseRefus(err);
     console.error("[PROGRESSION-TIP]", err);
-    return new Response(JSON.stringify({ error: (err as Error).message || "Erreur inconnue" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const e = erreurIA(err);
+    return new Response(JSON.stringify({ error: e.message }),
+      { status: e.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 });

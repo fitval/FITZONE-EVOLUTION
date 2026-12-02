@@ -317,22 +317,16 @@ async function submitForm() {
   }
 
   // Notification webhooks (fire-and-forget; ne bloque pas l'UX si échec)
+  // keepalive : l'envoi continue même si la page redirige juste après.
   fetch(SUPA + '/functions/v1/notify-webhook', {
     method: 'POST',
+    keepalive: true,
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + KEY },
     body: JSON.stringify({
       coach_id: formData.coach_id,
       event: 'recruitment_response',
-      data: {
-        form_id: formId,
-        form_title: formData.title,
-        first_name: firstName,
-        last_name: lastName,
-        email,
-        phone,
-        answers: qAnswers,
-        questions: (formData.questions || []).filter(q => !IDENT_TYPES.includes(q.type))
-      }
+      // La fonction relit la réponse enregistrée en base : seuls le formulaire et l'email suffisent.
+      data: { form_id: formId, email }
     })
   }).catch(e => console.warn('[notify]', e));
 

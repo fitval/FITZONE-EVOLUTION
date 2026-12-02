@@ -1,44 +1,110 @@
-const CACHE='fitzone-v8';
+// Service worker de l'app cliente.
+// - Pages HTML : réseau d'abord, copie en cache en secours (l'app s'ouvre sans réseau).
+// - vendor/ : cache d'abord (fichiers aux versions figées dans leur nom, ils ne changent jamais).
+// - Icônes, manifest, librairie du CDN utilisée par client-login.html : réseau d'abord, cache en secours.
+// - JAMAIS de cache pour Supabase (base, comptes, fonctions), Google (Drive, Apps Script, images) ni le reste.
+// Changer APP_CACHE à chaque version publiée : l'activation purge tous les anciens caches.
+const APP_CACHE='fz-app-2026120201';
+const VENDOR_CACHE='fz-vendor-v1';
+const KEEP=[APP_CACHE,VENDOR_CACHE];
+
+const VENDOR_FILES=[
+  'vendor/supabase-js-2.120.0.js',
+  'vendor/html5-qrcode-2.3.8.min.js',
+  'vendor/zxing-browser-0.1.5.min.js'
+];
+const APP_FILES=[
+  'client.html',
+  'client-login.html',
+  'manifest.json',
+  'icons/apple-touch-icon.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png'
+];
+// Fichiers statiques d'autres sites que l'on accepte de garder (page de connexion)
+const CDN_HOSTS=['cdn.jsdelivr.net','unpkg.com'];
 
 self.addEventListener('install',e=>{
   self.skipWaiting();
+  // Pré-remplissage « au mieux » : un fichier qui échoue ne bloque pas l'installation
+  e.waitUntil(Promise.all([
+    caches.open(VENDOR_CACHE).then(c=>Promise.all(VENDOR_FILES.map(u=>c.match(u).then(hit=>hit||c.add(u)).catch(()=>{})))),
+    caches.open(APP_CACHE).then(c=>Promise.all(APP_FILES.map(u=>c.add(new Request(u,{cache:'no-store'})).catch(()=>{}))))
+  ]));
 });
 
 self.addEventListener('message',e=>{
   if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting();
-  // Force cache clear on demand
+  // Vidage demandé par l'app avant une mise à jour : on garde vendor/ (versions figées)
   if(e.data&&e.data.type==='CLEAR_CACHE'){
-    e.waitUntil(caches.keys().then(keys=>Promise.all(keys.map(k=>caches.delete(k)))));
+    e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==VENDOR_CACHE).map(k=>caches.delete(k)))));
   }
 });
 
 self.addEventListener('activate',e=>{
   e.waitUntil(
     caches.keys().then(keys=>Promise.all(
-      keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))
-    ))
+      keys.filter(k=>!KEEP.includes(k)).map(k=>caches.delete(k))
+    )).then(()=>self.clients.claim())
   );
-  self.clients.claim();
 });
 
+function networkFirst(req,cacheName,opts){
+  return fetch(req,{cache:'no-store'}).then(res=>{
+    if(res&&res.ok){
+      const clone=res.clone();
+      caches.open(cacheName).then(c=>c.put(req,clone)).catch(()=>{});
+    }
+    return res;
+  }).catch(()=>caches.match(req,opts).then(hit=>hit||Promise.reject(new Error('hors ligne'))));
+}
+
+function cacheFirst(req,cacheName){
+  return caches.match(req,{ignoreSearch:true}).then(hit=>hit||fetch(req).then(res=>{
+    if(res&&res.ok){
+      const clone=res.clone();
+      caches.open(cacheName).then(c=>c.put(req,clone)).catch(()=>{});
+    }
+    return res;
+  }));
+}
+
 self.addEventListener('fetch',e=>{
-  // Never cache version.json — always fetch from network
-  if(e.request.url.includes('version.json')){
-    e.respondWith(fetch(e.request,{cache:'no-store'}));
+  const req=e.request;
+  if(req.method!=='GET')return;
+  let url;
+  try{url=new URL(req.url);}catch(_){return;}
+
+  // Autre site : seuls les fichiers statiques des CDN sont gardés. Tout le reste
+  // (Supabase, fonctions, Google Drive / Apps Script / images, YouTube…) passe sans cache.
+  if(url.origin!==self.location.origin){
+    if(CDN_HOSTS.includes(url.hostname))e.respondWith(networkFirst(req,APP_CACHE));
     return;
   }
-  // Skip caching for API calls, non-GET, and chrome-extension
-  if(e.request.method!=='GET'||e.request.url.includes('supabase.co')||e.request.url.includes('googleapis.com')||e.request.url.includes('script.google.com')||e.request.url.startsWith('chrome-extension')){
+
+  // Ne jamais mettre version.json en cache : c'est lui qui annonce une nouvelle version
+  if(url.pathname.endsWith('/version.json')){
+    e.respondWith(fetch(req,{cache:'no-store'}));
     return;
   }
-  // Network first, fallback to cache (offline support)
-  e.respondWith(
-    fetch(e.request,{cache:'no-store'}).then(res=>{
-      if(res.ok){
-        const clone=res.clone();
-        caches.open(CACHE).then(c=>c.put(e.request,clone));
-      }
-      return res;
-    }).catch(()=>caches.match(e.request))
-  );
+
+  // Librairies figées : cache d'abord
+  if(url.pathname.includes('/vendor/')){
+    e.respondWith(cacheFirst(req,VENDOR_CACHE));
+    return;
+  }
+
+  // Pages HTML : réseau d'abord, copie en secours (en ignorant ?token=… etc.)
+  if(req.mode==='navigate'||url.pathname.endsWith('.html')||url.pathname.endsWith('/')){
+    e.respondWith(networkFirst(req,APP_CACHE,{ignoreSearch:true}));
+    return;
+  }
+
+  // Icônes et manifest : réseau d'abord, cache en secours
+  if(url.pathname.includes('/icons/')||url.pathname.endsWith('/manifest.json')){
+    e.respondWith(networkFirst(req,APP_CACHE));
+    return;
+  }
+  // Le reste du site : pas d'interception
 });

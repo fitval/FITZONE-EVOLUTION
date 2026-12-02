@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import Anthropic from "npm:@anthropic-ai/sdk@0.39.0";
+import { avecEffort, clientIA, erreurIA, MODELE_STANDARD, ReponseCoupee, ReponseRefusee } from "../_shared/ia.ts";
 import { clientAdmin, exigerCoach, Refus, reponseRefus } from "../_shared/securite.ts";
 
 const corsHeaders = {
@@ -292,18 +292,25 @@ RÈGLES IMPORTANTES :
 14. Les noms des jours doivent être : ${dayNames.join(", ")}
 15. Pour les blocs running/natation, le champ intensity.kind peut être: "pace", "vma", "hr" ou "rpe"`;
 
-    const client = new Anthropic({ apiKey });
+    const client = clientIA(apiKey);
     let fullText = "";
-    const stream = client.messages.stream({
-      model: "claude-sonnet-4-20250514",
+    // Effort bas : réponse longue et structurée, à rendre sous la limite de 150 s.
+    const stream = client.messages.stream(avecEffort({
+      model: MODELE_STANDARD,
       max_tokens: 30000,
       messages: [{ role: "user", content: prompt }],
-    });
+    }, "low"));
+    let stopReason: string | null = null;
     for await (const event of stream) {
       if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
         fullText += event.delta.text;
+      } else if (event.type === "message_delta") {
+        stopReason = event.delta.stop_reason ?? stopReason;
       }
     }
+    // Réponse coupée ou refusée : on le dit, au lieu de « réparer » un plan incomplet.
+    if (stopReason === "max_tokens") throw new ReponseCoupee();
+    if (stopReason === "refusal") throw new ReponseRefusee();
 
     const plan = repairAndParseJSON(fullText);
 
@@ -435,17 +442,18 @@ RÈGLES IMPORTANTES :
     if (removed.length) console.warn("[FILTER] exos retirés (introuvables même en fuzzy) :", removed);
     if (renamed.length) console.log("[FILTER] exos renommés vers le nom exact de la biblio :", renamed);
 
-    return new Response(JSON.stringify(plan), {
+    // `removed` : exercices proposés par l'IA mais absents de la bibliothèque, affichés au coach.
+    return new Response(JSON.stringify({ ...plan, removed }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
 
   } catch (err: unknown) {
     if (err instanceof Refus) return reponseRefus(err);
-    const errMsg = err instanceof Error ? err.message : String(err);
-    console.error("generate-training-plan error:", errMsg);
+    console.error("generate-training-plan error:", err instanceof Error ? err.message : String(err));
+    const e = erreurIA(err);
     return new Response(
-      JSON.stringify({ error: errMsg }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ error: e.message, truncated: e.truncated || undefined }),
+      { status: e.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });

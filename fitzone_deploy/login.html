@@ -436,8 +436,30 @@ db.auth.onAuthStateChange((event, session) => {
   }
 });
 
+// Même secours que client-login.html : si la bibliothèque n'a pas ouvert la session
+// du lien, on la recrée depuis l'adresse (jetons dans le #, ou code PKCE).
+async function ensureSession() {
+  let { data: { session } } = await db.auth.getSession();
+  if (session) return session;
+  const at = hashParams.get('access_token');
+  const rt = hashParams.get('refresh_token');
+  if (at && rt) {
+    const { data } = await db.auth.setSession({ access_token: at, refresh_token: rt });
+    if (data && data.session) return data.session;
+  }
+  const code = urlParams.get('code');
+  if (code) {
+    try { const { data } = await db.auth.exchangeCodeForSession(code); if (data && data.session) return data.session; } catch (e) { console.warn('[exchangeCodeForSession]', e); }
+  }
+  return null;
+}
+const LIEN_EXPIRE = "Ce lien est expiré ou a déjà servi. Demande un nouveau lien avec « Mot de passe oublié ».";
+
 if (isRecovery) {
   showPanel('newpw');
+  setTimeout(async () => {
+    if (!(await ensureSession())) showError('newpw-error', LIEN_EXPIRE);
+  }, 600);
 } else {
   // If already logged in, redirect to dashboard
   db.auth.getSession().then(({ data: { session } }) => {
@@ -499,17 +521,21 @@ async function doLogin() {
     return;
   }
 
-  // Check if coach profile exists, create if not
-  const userId = data.user.id;
-  const { data: coach } = await db.from('coaches').select('id').eq('user_id', userId).limit(1);
+  // Les fiches coach se créent uniquement par la fonction create-coach-account.
+  // Un compte sans fiche coach (une cliente, par exemple) est renvoyé vers son espace.
+  const { data: coach, error: coachErr } = await db.from('coaches').select('id').eq('user_id', data.user.id).limit(1);
+  if (coachErr) {
+    btn.disabled = false;
+    btn.textContent = 'Se connecter';
+    showError('login-error', 'Connexion impossible pour le moment. Réessaie dans un instant.');
+    return;
+  }
   if (!coach || coach.length === 0) {
-    const meta = data.user.user_metadata || {};
-    await db.from('coaches').insert([{
-      user_id: userId,
-      first_name: meta.first_name || '',
-      last_name: meta.last_name || '',
-      email: email
-    }]);
+    await db.auth.signOut();
+    btn.disabled = false;
+    btn.textContent = 'Se connecter';
+    showError('login-error', "Ce compte n'est pas un compte coach. Les clientes se connectent sur leur page : client-login.html");
+    return;
   }
 
   window.location.href = 'dashboard.html';
@@ -628,12 +654,19 @@ async function doNewPassword() {
   btn.disabled = true;
   btn.innerHTML = '<span class="sp"></span> Enregistrement...';
 
+  if (!(await ensureSession())) {
+    btn.disabled = false;
+    btn.textContent = 'Definir mon mot de passe';
+    showError('newpw-error', LIEN_EXPIRE);
+    return;
+  }
+
   const { error } = await db.auth.updateUser({ password });
 
   if (error) {
     btn.disabled = false;
     btn.textContent = 'Definir mon mot de passe';
-    showError('newpw-error', error.message);
+    showError('newpw-error', error.message === 'Auth session missing!' ? LIEN_EXPIRE : error.message);
     return;
   }
 

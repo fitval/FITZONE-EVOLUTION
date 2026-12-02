@@ -46,17 +46,24 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Create coach profile
-    await supabaseAdmin.from("coaches").insert([{
+    // Fiche coach : seule voie de création (aucune règle n'autorise l'insertion depuis les pages).
+    const { error: ficheErr } = await supabaseAdmin.from("coaches").insert([{
       user_id: authData.user.id,
       first_name: first_name || "",
       last_name: last_name || "",
       email,
       role: "coach"
     }]);
+    if (ficheErr) {
+      return new Response(
+        JSON.stringify({ error: "Compte créé mais fiche coach impossible à créer : " + ficheErr.message, user_id: authData.user.id }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     // Generate recovery link
     const redirectTo = "https://fitval.github.io/FITZONE-EVOLUTION/fitzone_deploy/login.html";
+    let emailEnvoye = false;
     const { data: linkData } = await supabaseAdmin.auth.admin.generateLink({
       type: "recovery",
       email,
@@ -64,9 +71,9 @@ Deno.serve(async (req: Request) => {
     });
 
     // Send invitation email via Resend
-    if (linkData) {
+    if (linkData?.properties) {
       const confirmUrl = `${supabaseUrl}/auth/v1/verify?token=${linkData.properties.hashed_token}&type=recovery&redirect_to=${encodeURIComponent(redirectTo + '?mode=reset')}`;
-      await fetch("https://api.resend.com/emails", {
+      const envoi = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { "Authorization": `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -86,10 +93,12 @@ Deno.serve(async (req: Request) => {
           </div>`
         }),
       });
+      emailEnvoye = envoi.ok;
+      if (!envoi.ok) console.error("create-coach-account : envoi Resend refusé", envoi.status);
     }
 
     return new Response(
-      JSON.stringify({ user_id: authData.user.id, email: authData.user.email }),
+      JSON.stringify({ user_id: authData.user.id, email: authData.user.email, email_sent: emailEnvoye }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error: unknown) {

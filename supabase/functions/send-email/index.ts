@@ -28,6 +28,27 @@ function reponseNeutre(): Response {
   );
 }
 
+const ENVOIS_PAR_EMAIL = 3;
+const ENVOIS_TOTAL = 30;
+
+// Compte les demandes publiques de la dernière heure (table email_envois_publics) et enregistre celle-ci.
+// Si la table n'est pas encore créée, on laisse passer : « mot de passe oublié » ne doit pas tomber en panne.
+async function envoiPublicAutorise(admin: ReturnType<typeof clientAdmin>, email: string): Promise<boolean> {
+  const adresse = email.trim().toLowerCase();
+  const depuis = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const [parEmail, total] = await Promise.all([
+    admin.from("email_envois_publics").select("id", { count: "exact", head: true }).eq("email", adresse).gte("created_at", depuis),
+    admin.from("email_envois_publics").select("id", { count: "exact", head: true }).gte("created_at", depuis),
+  ]);
+  if (parEmail.error || total.error) {
+    console.warn("send-email : limite non vérifiée", parEmail.error?.message || total.error?.message);
+    return true;
+  }
+  if ((parEmail.count ?? 0) >= ENVOIS_PAR_EMAIL || (total.count ?? 0) >= ENVOIS_TOTAL) return false;
+  await admin.from("email_envois_publics").insert({ email: adresse });
+  return true;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -57,6 +78,12 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!estCoach && !REDIRECTIONS_PUBLIQUES.includes(redirect_to)) {
+      return reponseNeutre();
+    }
+
+    // Sans session coach : au plus ENVOIS_PAR_EMAIL demandes par heure pour une même adresse,
+    // ENVOIS_TOTAL pour l'ensemble. Au-delà, même réponse neutre, rien n'est envoyé.
+    if (!estCoach && !(await envoiPublicAutorise(supabaseAdmin, String(email)))) {
       return reponseNeutre();
     }
 

@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { clientAdmin } from "../_shared/securite.ts";
+import { clientAdmin, exigerCoach, exigerCompte, Refus, reponseRefus } from "../_shared/securite.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -125,13 +125,17 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    // Pas de contrôle d'appelant : fonction publique par nature (recruitment.html). Migration de clé seulement.
+    // Appelant vérifié selon l'événement :
+    // - test : coach connecté ;
+    // - recruitment_response : public (formulaire sans compte), mais seulement si une réponse vient
+    //   d'être enregistrée pour ce formulaire, et son contenu est relu en base ;
+    // - autres événements : compte connecté (cliente ou coach) rattaché à ce coach.
     const supabase = clientAdmin();
 
     const body = await req.json();
     const coachId: string | undefined = body.coach_id;
     const event: string = body.event || "";
-    const data = body.data || {};
+    let data = body.data || {};
     const testWebhookUrl: string | undefined = body.test_webhook_url;
 
     if (!event) {
@@ -142,6 +146,12 @@ Deno.serve(async (req: Request) => {
 
     // Mode TEST direct (depuis le dashboard) : envoie un ping sur l'URL fournie
     if (event === "test" && testWebhookUrl) {
+      await exigerCoach(req, supabase);
+      if (!/^https:\/\//i.test(testWebhookUrl)) {
+        return new Response(JSON.stringify({ error: "Adresse de webhook invalide (https requis)" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       const resp = await postToWebhook(testWebhookUrl, "test", {});
       return new Response(JSON.stringify({ ok: resp.ok, status: resp.status }), {
         status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -152,6 +162,42 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: "coach_id manquant" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    if (event === "test") {
+      return new Response(JSON.stringify({ error: "test_webhook_url manquant" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (event === "recruitment_response") {
+      const formId = typeof data?.form_id === "string" ? data.form_id : "";
+      const email = typeof data?.email === "string" ? data.email : "";
+      const depuis = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      const [{ data: form }, { data: reponses }] = await Promise.all([
+        supabase.from("recruitment_forms").select("id, title, questions").eq("id", formId).eq("coach_id", coachId).maybeSingle(),
+        supabase.from("recruitment_responses").select("first_name, last_name, email, phone, answers")
+          .eq("form_id", formId).eq("coach_id", coachId).eq("email", email).gte("created_at", depuis)
+          .order("created_at", { ascending: false }).limit(1),
+      ]);
+      const r = reponses?.[0];
+      if (!form || !r) {
+        return new Response(JSON.stringify({ ok: true, sent: 0, reason: "aucune réponse récente" }), {
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const IDENT = ["first_name", "last_name", "email", "phone"];
+      const questions = (Array.isArray(form.questions) ? form.questions : [])
+        .filter((q: any) => !IDENT.includes(q?.type));
+      data = { form_id: form.id, form_title: form.title, ...r, questions };
+    } else {
+      const { coachId: coachAppelant, clientId } = await exigerCompte(req, supabase);
+      let autorise = coachAppelant === coachId;
+      if (!autorise && clientId) {
+        const { data: cl } = await supabase.from("clients").select("coach_id").eq("id", clientId).maybeSingle();
+        autorise = cl?.coach_id === coachId;
+      }
+      if (!autorise) throw new Refus(403, "Coach non rattaché à ce compte");
     }
 
     const { data: settings, error: sErr } = await supabase
@@ -190,6 +236,7 @@ Deno.serve(async (req: Request) => {
       status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
+    if (err instanceof Refus) return reponseRefus(err);
     return new Response(JSON.stringify({ error: (err as Error).message }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

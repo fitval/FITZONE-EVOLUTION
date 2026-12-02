@@ -48,9 +48,10 @@
   window.FZ_BRAND.setTheme(window.FZ_BRAND.getTheme());
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
+<!-- Librairies copiées dans vendor/ (versions figées, mises en cache par sw.js pour marcher sans réseau).
+     Les deux librairies de scan (html5-qrcode 2.3.8, @zxing/browser 0.1.5) sont chargées
+     à la demande, à l'ouverture du scanner (loadScanLibs). -->
+<script src="vendor/supabase-js-2.120.0.js"></script>
 <style>
 html, body { overflow-x:hidden; overscroll-behavior-x:none; touch-action:pan-y; }
 :root {
@@ -248,6 +249,9 @@ body { background:var(--bg); color:var(--text); font-family:var(--font); height:
 .set-check button { width:34px; height:34px; border-radius:50%; border:2px solid var(--border); background:none; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .2s; color:var(--text3); }
 .set-check button.done { border-color:var(--gold); background:var(--gold); color:white; }
 .set-check button svg { width:18px; height:18px; }
+/* Zone tactile de 44 px (recommandation Apple) sans changer le rond visible de 34 px */
+.set-check button { position:relative; }
+.set-check button::before { content:''; position:absolute; inset:-7px; border-radius:50%; }
 /* Bouton "i" d'aide (ex : RIR dans l'en-tête des séries) */
 .i-btn { display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; margin-left:3px; padding:0; border:1px solid var(--gold-border); border-radius:50%; background:var(--gold-pale); color:var(--gold-deep); font-family:var(--font); font-size:9px; font-weight:900; font-style:italic; line-height:1; cursor:pointer; vertical-align:middle; flex-shrink:0; }
 /* Champ RIR : bouton ± pour saisir une valeur négative (échec dépassé) */
@@ -341,7 +345,7 @@ textarea.form-input { min-height:100px; resize:vertical; }
 .suivi-field { margin-bottom:16px; }
 .suivi-field-label { font-size:14px; font-weight:600; color:var(--text); margin-bottom:6px; display:flex; align-items:center; gap:6px; }
 .suivi-field-label span { font-size:12px; color:var(--text3); font-weight:500; }
-.suivi-field input[type=number] { width:100%; padding:12px 14px; border:1.5px solid var(--border); border-radius:var(--r-sm); font-size:16px; font-weight:600; font-family:var(--font); background:var(--white); color:var(--text); outline:none; }
+.suivi-field input[type=number], .suivi-field input[inputmode=decimal] { width:100%; padding:12px 14px; border:1.5px solid var(--border); border-radius:var(--r-sm); font-size:16px; font-weight:600; font-family:var(--font); background:var(--white); color:var(--text); outline:none; }
 .suivi-field input:focus { border-color:var(--gold); }
 .suivi-field textarea { width:100%; padding:12px 14px; border:1.5px solid var(--border); border-radius:var(--r-sm); font-size:14px; font-family:var(--font); background:var(--white); color:var(--text); outline:none; min-height:80px; resize:vertical; }
 .suivi-field textarea:focus { border-color:var(--gold); }
@@ -888,7 +892,8 @@ body.wo-wide .pf2-body { max-height:none; }
 </head>
 <body>
 
-<div id="stateLoading" class="fs"><div class="spinner"></div><div class="fs-sub">Chargement...</div></div>
+<div id="stateLoading" class="fs"><div class="spinner"></div><div class="fs-sub">Chargement...</div><div id="loadingSlow" style="display:none;margin-top:18px;text-align:center"><div class="fs-sub" style="margin-bottom:12px">La connexion est lente…</div><button class="btn-gold" style="width:auto;padding:12px 28px" onclick="retryInit()">Réessayer</button></div></div>
+<div id="stateOffline" class="fs" style="display:none"><div class="fs-icon">📡</div><div class="fs-title">Pas de connexion</div><div class="fs-sub">Impossible de charger tes données.<br>Vérifie ton wifi ou ta 4G, puis réessaie.</div><button class="btn-gold" style="width:auto;margin-top:22px;padding:13px 32px" onclick="retryInit()">Réessayer</button></div>
 <div id="stateBlocked" class="fs" style="display:none"><div class="fs-icon">🔒</div><div class="fs-title">Accès refusé</div><div class="fs-sub">Ce lien n'est pas valide ou a expiré.<br>Contacte ton coach pour obtenir un nouveau lien.</div></div>
 <div id="stateWaiting" class="fs" style="display:none"><div class="fs-icon">⏳</div><div class="fs-title">En attente d'activation</div><div class="fs-sub">Ton coach n'a pas encore activé ton compte.<br>Tu recevras un accès bientôt !</div></div>
 <div id="statePaused" class="fs" style="display:none">
@@ -1034,7 +1039,7 @@ body.wo-wide .pf2-body { max-height:none; }
     </div>
     <div class="form-group"><label class="form-label">Prénom</label><input type="text" class="form-input" id="profFirstName"></div>
     <div class="form-group"><label class="form-label">Nom</label><input type="text" class="form-input" id="profLastName"></div>
-    <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" id="profEmail"></div>
+    <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" id="profEmail" readonly tabindex="-1" style="opacity:.65;pointer-events:none"><div style="font-size:11.5px;color:var(--text3);margin-top:5px">Pour changer d'email, demande à ton coach.</div></div>
     <button class="btn-gold" onclick="saveProfile()" style="width:100%;margin-top:12px" id="profSaveBtn">Enregistrer</button>
     <button id="logoutBtn" onclick="clientLogout()" style="width:100%;margin-top:12px;padding:12px;border:1.5px solid #c03030;border-radius:var(--r-sm);background:none;color:color-mix(in srgb,#c03030 var(--ink,100%),var(--text));font-weight:700;font-size:14px;cursor:pointer;display:none">Se déconnecter</button>
   </div>
@@ -1056,7 +1061,32 @@ body.wo-wide .pf2-body { max-height:none; }
 /* ===== CONFIG ===== */
 const SUPA='https://wsrykmutyhjxdnhnyexl.supabase.co';
 const KEY='sb_publishable_e_FCHR17eNikXRpUKG6jmA_d4WbSai3';
-const db=supabase.createClient(SUPA,KEY);
+// Sans réseau ET sans copie en cache de la librairie, `supabase` n'existe pas :
+// db reste null et l'écran « Pas de connexion » s'affiche au lieu d'un chargement sans fin.
+const db=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SUPA,KEY):null;
+
+/* Chargement d'un script à la demande (une seule fois : la promesse est gardée). */
+const _fzScripts={};
+function loadScript(src){
+  if(!_fzScripts[src]){
+    _fzScripts[src]=new Promise((resolve,reject)=>{
+      const el=document.createElement('script');
+      el.src=src;el.async=true;
+      el.onload=()=>resolve(true);
+      el.onerror=()=>{delete _fzScripts[src];el.remove();reject(new Error('Script non chargé : '+src));};
+      document.head.appendChild(el);
+    });
+  }
+  return _fzScripts[src];
+}
+// Librairies du scanner de code-barres : seulement à l'ouverture du scanner.
+// Un échec n'est pas bloquant : le détecteur natif d'iOS 17+ peut suffire.
+function loadScanLibs(){
+  return Promise.allSettled([
+    loadScript('vendor/zxing-browser-0.1.5.min.js'),
+    loadScript('vendor/html5-qrcode-2.3.8.min.js')
+  ]);
+}
 
 // En-têtes des appels aux fonctions Edge : clé publique + jeton de la session en cours.
 async function enTetesFonction(){
@@ -1092,17 +1122,33 @@ function _fzShowErrBanner(msg){
 window.addEventListener('error',function(e){_fzLogErr('error',e.message,(e.filename||'')+':'+(e.lineno||'')+':'+(e.colno||'')+'\n'+((e.error&&e.error.stack)||''));});
 window.addEventListener('unhandledrejection',function(e){const r=e&&e.reason;_fzLogErr('promise',(r&&r.message)||r,(r&&r.stack)||'');});
 
+/* ===== ICÔNES DES SECTIONS =====
+   Les questions (dont celles réglées par le coach) portent un nom d'icône Font Awesome
+   (« fa-brain »…), mais Font Awesome n'est pas chargé dans l'app : on affiche un emoji. */
+const FA_EMOJI={'fa-running':'🏃','fa-clipboard-list':'📋','fa-fire':'🔥','fa-comment':'💬','fa-comment-dots':'💬',
+  'fa-brain':'🧠','fa-ruler':'📏','fa-trophy':'🏆','fa-dumbbell':'🏋️','fa-heart':'❤️','fa-hammer':'🔨','fa-users':'👥',
+  'fa-calendar-alt':'📅','fa-clipboard-check':'✅','fa-weight':'⚖️','fa-weight-hanging':'⚖️','fa-bolt':'⚡','fa-utensils':'🍴',
+  'fa-bed':'🛏️','fa-moon':'🌙','fa-walking':'🚶','fa-shoe-prints':'👣','fa-apple-alt':'🍎','fa-apple-whole':'🍎',
+  'fa-pen':'✏️','fa-star':'⭐','fa-camera':'📷','fa-circle':'•'};
+function faIco(name,size){
+  const e=FA_EMOJI[String(name||'').trim()]||'•';
+  return '<span aria-hidden="true" style="font-size:'+(size||14)+'px;line-height:1">'+e+'</span>';
+}
+
 /* ===== GOOGLE DRIVE UPLOAD ===== */
 const DRIVE_UPLOAD_URL='https://script.google.com/macros/s/AKfycbwyZmpo87o-gypfO9herhhsJ1_5YELTICidFLeennSt-OH1sLym9Ytoo45MXybZbgAp/exec';
 
-async function uploadToDrive(base64,fileName,mimeType){
+async function uploadToDrive(base64,fileName,mimeType,timeoutMs){
   try{
     mimeType=mimeType||'image/jpeg';
     console.log('[DRIVE] Uploading',fileName,'size:',Math.round(base64.length/1024)+'KB','type:',mimeType);
     // Timeout dur : un Apps Script qui se fige ne doit jamais bloquer la soumission
-    const _ctl=new AbortController();const _to=setTimeout(()=>_ctl.abort(),30000);
+    const _ctl=new AbortController();const _to=setTimeout(()=>_ctl.abort(),timeoutMs||30000);
     let res;
-    try{res=await fetch(DRIVE_UPLOAD_URL,{method:'POST',redirect:'follow',body:JSON.stringify({base64,fileName,mimeType}),signal:_ctl.signal});}
+    // Le script Drive n'accepte que les envois d'une personne connectée (jeton de session).
+    const{data:{session:_drvSess}}=await db.auth.getSession();
+    const access_token=_drvSess?_drvSess.access_token:'';
+    try{res=await fetch(DRIVE_UPLOAD_URL,{method:'POST',redirect:'follow',body:JSON.stringify({base64,fileName,mimeType,access_token}),signal:_ctl.signal});}
     finally{clearTimeout(_to);}
     console.log('[DRIVE] Response status:',res.status,res.type);
     const text=await res.text();
@@ -1198,6 +1244,7 @@ let workoutActive=false, workoutData=[], workoutStart=null, workoutTimerInterval
 // Séance en pause : les perfs déjà saisies sont conservées (mémoire + localStorage)
 // pour pouvoir reprendre plus tard, même si l'app est fermée entre-temps.
 let workoutPaused=false, workoutElapsed=0, _woSessionName='';
+let _woStartDate='';   // jour du DÉBUT de la séance : la séance est enregistrée à cette date, même reprise le lendemain
 const WO_PAUSE_KEY='fz_wo_paused';
 let restTimerInterval=null;
 let bilanPhotos=[];
@@ -1264,25 +1311,49 @@ const BADGES=[
 ];
 
 /* ===== INIT ===== */
-(async function init(){
-  const{data:{session}}=await db.auth.getSession();
-  if(session){
-    const{data:authClient}=await db.from('clients').select('*').eq('user_id',session.user.id).maybeSingle();
-    if(authClient){
-      clientData=authClient;
-      if(authClient.status==='paused'){showState('Paused');return;}
-      if((authClient.status==='contract_pending'||authClient.status==='questionnaire_pending')&&authClient.token){
-        window.location.href='questionnaire.html?token='+authClient.token;
+// Réseau souvent mauvais en salle : une erreur de lecture n'est JAMAIS une raison de
+// déconnecter la cliente. On ne déconnecte que si la base répond « aucune fiche ».
+let _initRunning=false,_slowTimer=null;
+function _initSlowHint(on){
+  clearTimeout(_slowTimer);
+  const el=document.getElementById('loadingSlow');if(el)el.style.display='none';
+  if(on)_slowTimer=setTimeout(()=>{const e=document.getElementById('loadingSlow');if(e)e.style.display='block';},15000);
+}
+function retryInit(){
+  if(_initRunning)return;
+  showState('Loading');
+  init();
+}
+async function init(){
+  if(_initRunning)return;
+  _initRunning=true;
+  _initSlowHint(true);
+  try{
+    if(!db){showState('Offline');return;}
+    let session=null,sessErr=null;
+    try{const r=await db.auth.getSession();session=r.data&&r.data.session;sessErr=r.error;}
+    catch(e){sessErr=e;}
+    // Jeton expiré et pas de réseau pour le rafraîchir : la session est toujours là, on ne renvoie pas au login
+    if(!session&&sessErr){console.warn('[INIT] session',sessErr);showState('Offline');return;}
+    if(session){
+      const{data:authClient,error:cErr}=await db.from('clients').select('*').eq('user_id',session.user.id).maybeSingle();
+      if(cErr){console.warn('[INIT] lecture fiche',cErr);showState('Offline');return;}
+      if(authClient){
+        clientData=authClient;
+        if(authClient.status==='paused'){showState('Paused');return;}
+        if((authClient.status==='contract_pending'||authClient.status==='questionnaire_pending')&&authClient.token){
+          window.location.href='questionnaire.html?token='+authClient.token;
+          return;
+        }
+        await loadData();
+        showState('App');
+        renderHome();
+        _runAutoResume();
         return;
       }
-      await loadData();
-      showState('App');
-      renderHome();
-      return;
+      // La base a répondu, sans erreur, qu'aucune fiche n'est liée à ce compte → sign out et retour au login
+      await db.auth.signOut();
     }
-    // Session valide mais aucun client associé → sign out et retombe sur le flow login
-    await db.auth.signOut();
-  }
   // Pas de session : garde-fou pour les vieux liens ?token=...
   const token=new URLSearchParams(location.search).get('token');
   if(token){
@@ -1291,7 +1362,15 @@ const BADGES=[
   }
   // Aucun moyen d'identifier le client → écran de login
   window.location.href='client-login.html';
-})();
+  }catch(e){
+    console.error('[INIT]',e);
+    showState('Offline');
+  }finally{
+    _initRunning=false;
+    _initSlowHint(false);
+  }
+}
+init();
 
 /* ===== GARDE-FOU : ancien lien token sans session ===== */
 async function triggerLoginGardeFou(token){
@@ -1374,103 +1453,156 @@ async function resendRecoveryAndToast(email){
 }
 
 function showState(s){
-  document.getElementById('stateLoading').style.display='none';
+  document.getElementById('stateLoading').style.display=s==='Loading'?'flex':'none';
+  const off=document.getElementById('stateOffline');if(off)off.style.display=s==='Offline'?'flex':'none';
   document.getElementById('stateBlocked').style.display=s==='Blocked'?'flex':'none';
   document.getElementById('stateWaiting').style.display=s==='Waiting'?'flex':'none';
   document.getElementById('statePaused').style.display=s==='Paused'?'flex':'none';
   document.getElementById('app').style.display=s==='App'?'block':'none';
 }
 
+/* Données qui n'ont pas pu être chargées au dernier chargement (réseau) :
+   on affiche « Réessayer » au lieu de « aucun programme / aucun plan ». */
+let _loadFailed={};
+function _loadFailMsgAlims(){
+  return`<div class="empty" style="padding:30px 20px"><div class="empty-icon">📡</div><div class="empty-text">Les aliments n'ont pas pu être chargés (connexion).</div><button class="btn-gold" style="width:auto;margin-top:14px;padding:11px 26px" onclick="_ftRenderResults()">Réessayer</button></div>`;
+}
+function _loadFailMsg(what){
+  return`<div class="empty"><div class="empty-icon">📡</div><div class="empty-text">${what} n'a pas pu être chargé (connexion).</div><button class="btn-gold" style="width:auto;margin-top:14px;padding:11px 26px" onclick="reloadAppData()">Réessayer</button></div>`;
+}
+function _syncLoadBanner(){
+  const failed=Object.keys(_loadFailed).length>0;
+  let b=document.getElementById('loadFailBanner');
+  if(!failed){if(b)b.remove();return;}
+  if(!b){
+    b=document.createElement('div');b.id='loadFailBanner';
+    b.style.cssText='position:fixed;left:12px;right:12px;top:calc(var(--safe-t,0px) + 10px);z-index:900;max-width:520px;margin:0 auto;background:var(--dark);color:#fff;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25)';
+    document.body.appendChild(b);
+  }
+  b.innerHTML='<span style="flex:1;line-height:1.35">Certaines données n\'ont pas pu être chargées</span><button onclick="reloadAppData()" style="background:var(--gold);color:var(--on-gold);border:none;border-radius:9px;padding:8px 12px;font-weight:800;font-size:12.5px;font-family:var(--font);cursor:pointer">Réessayer</button><button onclick="this.parentNode.remove()" aria-label="Fermer" style="background:none;border:none;color:#fff;opacity:.7;font-size:16px;cursor:pointer;padding:4px">✕</button>';
+}
+let _reloading=false;
+async function reloadAppData(){
+  if(_reloading||!clientData)return;
+  _reloading=true;
+  const b=document.getElementById('loadFailBanner');if(b)b.querySelector('button').textContent='…';
+  try{await loadData();}catch(e){console.warn('[RELOAD]',e);}
+  finally{_reloading=false;}
+  if(Object.keys(_loadFailed).length)toast('Toujours pas de connexion — réessaie dans un instant');
+  // Pas de re-rendu pendant une séance : on ne touche pas à l'écran de la cliente
+  if(workoutActive)return;
+  const sec=document.querySelector('.tab-section.active');
+  const name=sec?sec.id.replace(/^tab/,''):'Home';
+  if(name==='Suivi')renderSuivi();
+  else switchTab(name);
+}
+
+/* Base d'aliments du coach : chargée en arrière-plan juste après l'ouverture de l'app
+   (et attendue par les écrans qui s'en servent), plus au démarrage. */
+let _coachAlimsP=null,_coachAlimsOk=false;
+function ensureCoachAlims(){
+  if(_coachAlimsOk)return Promise.resolve(true);
+  if(!_coachAlimsP&&clientData){
+    _coachAlimsP=db.from('aliments').select('*').eq('coach_id',clientData.coach_id).then(({data,error})=>{
+      if(error){console.warn('[ALIMENTS]',error.message);_coachAlimsP=null;return false;}
+      // garde les aliments ajoutés pendant le chargement (hors base, scans)
+      const srv=data||[],ids=new Set(srv.map(a=>String(a.id)));
+      coachAlims=srv.concat(coachAlims.filter(a=>!ids.has(String(a.id))));
+      _coachAlimsOk=true;
+      return true;
+    },e=>{console.warn('[ALIMENTS]',e);_coachAlimsP=null;return false;});
+  }
+  return _coachAlimsP||Promise.resolve(false);
+}
+
 async function loadData(){
-  const[p1,p2,p3,p4,p5,p6,p7,p8,p9,p10]=await Promise.all([
+  const cid=clientData.id,coid=clientData.coach_id;
+  // Toutes les lectures indépendantes partent en même temps (un seul aller-retour réseau)
+  const R=await Promise.all([
     // .neq(visible_client,false) : le coach peut masquer un plan/programme le temps de le préparer
-    db.from('programs').select('*').eq('client_id',clientData.id).neq('visible_client',false),
-    db.from('plans_full').select('*').eq('client_id',clientData.id).neq('visible_client',false),
-    db.from('bilans').select('*').eq('client_id',clientData.id).order('date',{ascending:false}),
-    db.from('daily_logs').select('*').eq('client_id',clientData.id).order('date',{ascending:false}).limit(90),
-    db.from('train_logs').select('*').eq('client_id',clientData.id).order('date',{ascending:false}).limit(200),
-    db.from('modules').select('*').eq('coach_id',clientData.coach_id),
-    db.from('aliments').select('*').eq('coach_id',clientData.coach_id),
-    db.from('exercises').select('*').eq('coach_id',clientData.coach_id),
-    db.from('questionnaires').select('weight_kg,weight_goal,goal').eq('client_id',clientData.id).order('submitted_at',{ascending:false}).limit(1),
-    db.from('plans').select('kcal_target,protein_g,carb_g,fat_g,fibres_g,water_goal_ml,water_meal_goal_ml,salt_goal_g,created_at').eq('client_id',clientData.id).order('created_at',{ascending:false}).limit(1)
-  ]);
+    db.from('programs').select('*').eq('client_id',cid).neq('visible_client',false),
+    db.from('plans_full').select('*').eq('client_id',cid).neq('visible_client',false),
+    db.from('bilans').select('*').eq('client_id',cid).order('date',{ascending:false}),
+    db.from('daily_logs').select('*').eq('client_id',cid).order('date',{ascending:false}).limit(90),
+    db.from('train_logs').select('*').eq('client_id',cid).order('date',{ascending:false}).limit(200),
+    db.from('modules').select('*').eq('coach_id',coid),
+    db.from('exercises').select('*').eq('coach_id',coid),
+    db.from('questionnaires').select('weight_kg,weight_goal,goal').eq('client_id',cid).order('submitted_at',{ascending:false}).limit(1),
+    db.from('plans').select('kcal_target,protein_g,carb_g,fat_g,fibres_g,water_goal_ml,water_meal_goal_ml,salt_goal_g,created_at').eq('client_id',cid).order('created_at',{ascending:false}).limit(1),
+    db.from('plan_swaps').select('*').eq('client_id',cid),
+    // Une seule lecture des réglages du coach (au lieu de trois)
+    db.from('settings').select('gamif_levels,activity_types,muscle_group_images,client_brand_color,client_theme,partner,q_bilan,q_daily').eq('coach_id',coid).limit(1),
+    db.rpc('get_coach_muscle_images',{p_coach_id:coid}),
+    db.rpc('get_coach_appearance',{p_coach_id:coid}),
+    db.from('roadmaps').select('objectifs,weeks').eq('client_id',cid).maybeSingle(),
+    db.from('calendar_events').select('*').eq('client_id',cid).order('date',{ascending:false}).limit(90),
+    loadGamification()
+  ].map(p=>Promise.resolve(p).catch(e=>({data:null,error:e}))));
+  const[p1,p2,p3,p4,p5,p6,p8,p9,p10,pSw,pSet,pMi,pAp,pRm,pCal]=R;
+  const failed={};
+  const ok=(r,key)=>{if(r&&r.error){failed[key]=true;console.warn('[LOAD '+key+']',r.error.message||r.error);return false;}return true;};
   // Plus récent en premier : programs[0] est le programme courant du client
-  programs=(p1.data||[]).slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
-  plans=p2.data||[];bilans=p3.data||[];dailyLogs=p4.data||[];trainLogs=p5.data||[];modules=p6.data||[];coachAlims=p7.data||[];coachExos=p8.data||[];
-  clientQuest=(p9.data&&p9.data[0])||null;
-  macroTarget=(p10.data&&p10.data[0])||null;
+  if(ok(p1,'programs'))programs=(p1.data||[]).slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  // Plans triés comme les programmes (created_at décroissant) : plans[0] est le plus récent
+  if(ok(p2,'plans'))plans=(p2.data||[]).slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  if(ok(p3,'bilans'))bilans=p3.data||[];
+  if(ok(p4,'daily'))dailyLogs=_dedupDailyLogs(p4.data||[]);
+  if(ok(p5,'train'))trainLogs=p5.data||[];
+  if(ok(p6,'modules'))modules=p6.data||[];
+  if(ok(p8,'exos'))coachExos=p8.data||[];
+  if(ok(p9,'quest'))clientQuest=(p9.data&&p9.data[0])||null;
+  if(ok(p10,'macro'))macroTarget=(p10.data&&p10.data[0])||null;
   loadWaterLogs(); // compteur d'eau (non bloquant)
   loadSaltLogs(); // compteur de sel (non bloquant)
-  // Load plan swaps (équivalences aliment choisies par le client)
-  try{
-    const{data:swaps}=await db.from('plan_swaps').select('*').eq('client_id',clientData.id);
-    planSwaps=swaps||[];
-    applyPlanSwaps();
-  }catch(e){console.error('[PLAN SWAPS]',e);planSwaps=[];}
-  // Load coach settings (levels + activity types)
-  try{
-    const{data:sData}=await db.from('settings').select('gamif_levels,activity_types,muscle_group_images,client_brand_color,client_theme').eq('coach_id',clientData.coach_id).limit(1);
-    if(sData&&sData[0]){
-      if(FZ_BRAND.valid(sData[0].client_brand_color)){FZ_BRAND.apply(sData[0].client_brand_color);FZ_BRAND.cache(sData[0].client_brand_color);}
-      else{FZ_BRAND.apply(FZ_BRAND.DEFAULT);FZ_BRAND.cache(FZ_BRAND.DEFAULT);}
-      {const th=sData[0].client_theme==='dark'?'dark':'light';FZ_BRAND.setTheme(th);FZ_BRAND.cache(null,th);}
-      if(sData[0].gamif_levels&&sData[0].gamif_levels.length)LEVELS=sData[0].gamif_levels;
-      if(sData[0].muscle_group_images&&typeof sData[0].muscle_group_images==='object')coachMuscleImages=sData[0].muscle_group_images;
-      if(Array.isArray(sData[0].activity_types)&&sData[0].activity_types.length)coachActivityTypes=sData[0].activity_types;
-      else coachActivityTypes=["Course à pied","Marche","Randonnée","Trail","Vélo","VTT","Natation","Aquagym","Rameur","Surf","Paddle","Ski","Snowboard","Football","Basketball","Handball","Volleyball","Rugby","Tennis","Padel","Badminton","Ping-pong","Squash","Golf","Boxe","Arts martiaux","Judo","Yoga","Pilates","Stretching","Danse","Zumba","CrossFit","HIIT","Corde à sauter","Escalade","Bloc","Gymnastique","Roller","Skateboard","Équitation","Elliptique","Spinning","Marche nordique","Autre"];
-    }
-  }catch(e){}
+  // Équivalences aliment choisies par le client
+  if(ok(pSw,'swaps')){planSwaps=pSw.data||[];try{applyPlanSwaps();}catch(e){console.error('[PLAN SWAPS]',e);}}
+  // Réglages du coach : niveaux, types d'activité, apparence, bannières partenaires, questionnaires
+  const sData=pSet&&!pSet.error?pSet.data:null;
+  if(sData&&sData[0]){
+    const st=sData[0];
+    if(FZ_BRAND.valid(st.client_brand_color)){FZ_BRAND.apply(st.client_brand_color);FZ_BRAND.cache(st.client_brand_color);}
+    else{FZ_BRAND.apply(FZ_BRAND.DEFAULT);FZ_BRAND.cache(FZ_BRAND.DEFAULT);}
+    {const th=st.client_theme==='dark'?'dark':'light';FZ_BRAND.setTheme(th);FZ_BRAND.cache(null,th);}
+    if(st.gamif_levels&&st.gamif_levels.length)LEVELS=st.gamif_levels;
+    if(st.muscle_group_images&&typeof st.muscle_group_images==='object')coachMuscleImages=st.muscle_group_images;
+    if(Array.isArray(st.activity_types)&&st.activity_types.length)coachActivityTypes=st.activity_types;
+    else coachActivityTypes=["Course à pied","Marche","Randonnée","Trail","Vélo","VTT","Natation","Aquagym","Rameur","Surf","Paddle","Ski","Snowboard","Football","Basketball","Handball","Volleyball","Rugby","Tennis","Padel","Badminton","Ping-pong","Squash","Golf","Boxe","Arts martiaux","Judo","Yoga","Pilates","Stretching","Danse","Zumba","CrossFit","HIIT","Corde à sauter","Escalade","Bloc","Gymnastique","Roller","Skateboard","Équitation","Elliptique","Spinning","Marche nordique","Autre"];
+    if(st.partner){const pp=st.partner;coachPartners=Array.isArray(pp)?pp:(pp&&pp.image?[pp]:[]);}
+    if(Array.isArray(st.q_bilan)&&st.q_bilan.length)bilanQuestions=st.q_bilan;
+    if(Array.isArray(st.q_daily)&&st.q_daily.length)dailyQuestions=st.q_daily;
+  }else if(pSet&&pSet.error)console.warn('[SETTINGS]',pSet.error.message||pSet.error);
   // Images muscles : lecture fiable via RPC SECURITY DEFINER (la RLS de settings
   // bloque la lecture directe de muscle_group_images par le client).
-  try{
-    const{data:miData}=await db.rpc('get_coach_muscle_images',{p_coach_id:clientData.coach_id});
-    if(miData&&typeof miData==='object'&&!Array.isArray(miData))coachMuscleImages=miData;
-  }catch(e){console.warn('[MUSCLE IMG]',e);}
+  if(pMi&&!pMi.error){const miData=pMi.data;if(miData&&typeof miData==='object'&&!Array.isArray(miData))coachMuscleImages=miData;}
+  else if(pMi)console.warn('[MUSCLE IMG]',pMi.error);
   // Apparence (couleur de marque + thème choisis par le coach) : même problème que
-  // les images muscles — la RLS de settings empêche la lecture directe côté client,
-  // donc la couleur restait dorée quoi que choisisse le coach. Lecture via RPC.
-  try{
-    const{data:apData,error:apErr}=await db.rpc('get_coach_appearance',{p_coach_id:clientData.coach_id});
-    if(apErr)console.warn('[BRAND]',apErr.message);
-    if(apData&&typeof apData==='object'){
-      if(FZ_BRAND.valid(apData.client_brand_color)){FZ_BRAND.apply(apData.client_brand_color);FZ_BRAND.cache(apData.client_brand_color);}
-      const th=apData.client_theme==='dark'?'dark':'light';
-      FZ_BRAND.setTheme(th);FZ_BRAND.cache(null,th);
-    }
-  }catch(e){console.warn('[BRAND]',e);}
-  // Load partner banners
-  try{
-    const{data:pData}=await db.from('settings').select('partner').eq('coach_id',clientData.coach_id).limit(1);
-    if(pData&&pData[0]&&pData[0].partner){const p=pData[0].partner;coachPartners=Array.isArray(p)?p:(p&&p.image?[p]:[]);}
-  }catch(e){console.error('[PARTNER]',e);}
-  // Load roadmap (objectifs rédigés par le coach, avec dates de validité)
-  try{
-    const{data:rmData}=await db.from('roadmaps').select('objectifs,weeks').eq('client_id',clientData.id).maybeSingle();
+  // les images muscles — la RLS de settings empêche la lecture directe côté client. Lecture via RPC.
+  if(pAp&&pAp.error)console.warn('[BRAND]',pAp.error.message||pAp.error);
+  else if(pAp&&pAp.data&&typeof pAp.data==='object'){
+    const apData=pAp.data;
+    if(FZ_BRAND.valid(apData.client_brand_color)){FZ_BRAND.apply(apData.client_brand_color);FZ_BRAND.cache(apData.client_brand_color);}
+    const th=apData.client_theme==='dark'?'dark':'light';
+    FZ_BRAND.setTheme(th);FZ_BRAND.cache(null,th);
+  }
+  // Roadmap (objectifs rédigés par le coach, avec dates de validité)
+  // (erreur de la roadmap : journal seulement, comme avant — l'écran Roadmap reste utilisable)
+  if(pRm&&pRm.error)console.warn('[ROADMAP]',pRm.error.message||pRm.error);
+  else if(pRm){
+    const rmData=pRm.data;
     clientRoadmap=(rmData&&Array.isArray(rmData.objectifs))?rmData.objectifs:[];
     clientRoadWeeks=(rmData&&rmData.weeks&&typeof rmData.weeks==='object')?rmData.weeks:{};
-  }catch(e){console.error('[ROADMAP]',e);clientRoadmap=[];clientRoadWeeks={};}
-  // Load questionnaire templates (bilan, daily)
-  try{
-    const{data:qData}=await db.from('settings').select('q_bilan,q_daily').eq('coach_id',clientData.coach_id).limit(1);
-    if(qData&&qData[0]){
-      if(Array.isArray(qData[0].q_bilan)&&qData[0].q_bilan.length)bilanQuestions=qData[0].q_bilan;
-      if(Array.isArray(qData[0].q_daily)&&qData[0].q_daily.length)dailyQuestions=qData[0].q_daily;
-    }
-  }catch(e){console.error('[Q TEMPLATES]',e);}
-  // Load calendar events
-  try{
-    const{data:calData}=await db.from('calendar_events').select('*').eq('client_id',clientData.id).order('date',{ascending:false}).limit(90);
-    calendarEvents=calData||[];
-  }catch(e){console.error('[CALENDAR]',e);calendarEvents=[];}
-  // Load gamification data
-  await loadGamification();
+  }
+  if(ok(pCal,'calendar'))calendarEvents=pCal.data||[];
+  _loadFailed=failed;
+  _syncLoadBanner();
   if(chatAllowed())loadChat();   // messagerie coach (non bloquant : l'app s'ouvre sans attendre le fil)
   if(trackerAllowed()){           // suivis d'habitudes : onglet ouvert par le coach (clients.show_tracker)
     const bt=document.getElementById('btnTracker');if(bt)bt.style.display='';
     const tb=document.querySelector('.tab-bar');if(tb)tb.classList.add('six');
     loadHabits().then(()=>{const sec=document.getElementById('tabTracker');if(sec&&sec.classList.contains('active'))renderTrackerTab();});
   }
+  // Base d'aliments : en arrière-plan, après l'ouverture de l'app
+  setTimeout(()=>{ensureCoachAlims();},1500);
 }
 
 // Le coach peut désactiver le tchat pour ce client (clients.show_chat=false). Absent = activé.
@@ -1484,7 +1616,7 @@ function switchTab(name){
   if(name==='Tracker'&&!trackerAllowed())name='Home';
   if(workoutActive&&name!=='Train'){
     if(workoutPaused){workoutActive=false;}                                   // déjà en pause : tout est enregistré
-    else if(runningActive){if(!confirm('Quitter la séance en cours ?'))return;endRunningWorkout(false);}
+    else if(runningActive){if(!confirm('Quitter la séance ? Tu pourras la reprendre depuis Entraînement.'))return;leaveRunningWorkout(true);}
     else {if(!confirm('Mettre la séance en pause et quitter ?'))return;endWorkout(false);}
   }
   if(typeof closeBarcodeScanner==='function')closeBarcodeScanner();
@@ -1526,7 +1658,79 @@ function fmtMetric(v){
 function localDateStr(d){const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;}
 function today(){return localDateStr(new Date());}
 function openModal(html){document.getElementById('modalContent').innerHTML=html;document.getElementById('modal').classList.add('show');document.body.style.overflow='hidden';}
-function closeModal(){document.getElementById('modal').classList.remove('show');document.body.style.overflow='';}
+function closeModal(){
+  document.getElementById('modal').classList.remove('show');document.body.style.overflow='';
+  // Fenêtre de fin de running annulée : le chrono repart (il se calcule depuis l'heure de départ)
+  if(typeof runningActive!=='undefined'&&runningActive&&runningStart&&!runningTimerInterval){
+    runningTimerInterval=setInterval(updateRunningTimer,1000);updateRunningTimer();
+  }
+}
+
+/* ===== ÉCRITURES SÛRES =====
+   Un UPDATE/DELETE bloqué par la RLS ne renvoie PAS d'erreur : il touche 0 ligne.
+   On demande donc les lignes touchées (.select('id')) et on vérifie. */
+function _rowsErr(res){
+  if(!res)return{message:'pas de réponse'};
+  if(res.error)return res.error;
+  if(!res.data||(Array.isArray(res.data)&&!res.data.length))return{message:'modification refusée (aucune ligne touchée)'};
+  return null;
+}
+/* Anti-double-appui : ignore les appuis pendant l'enregistrement, bouton grisé,
+   réactivé à la fin quoi qu'il arrive (même principe que _bilanSubmitting). */
+const _fzBusyKeys={};
+async function _fzOnce(key,btn,fn){
+  if(_fzBusyKeys[key])return;
+  _fzBusyKeys[key]=true;
+  const b=(btn&&btn.tagName)?btn:null;
+  const orig=b?b.innerHTML:'';
+  if(b){b.disabled=true;b.style.opacity='.6';b.innerHTML='Enregistrement…';}
+  try{return await fn();}
+  finally{
+    _fzBusyKeys[key]=false;
+    if(b&&document.body.contains(b)){b.disabled=false;b.style.opacity='';b.innerHTML=orig;}
+  }
+}
+
+/* ===== RAPPORT QUOTIDIEN : UNE LIGNE PAR JOUR =====
+   La base peut contenir plusieurs lignes daily_logs pour la même date (rien ne
+   l'empêchait). Affichage : on les fusionne (la plus récente gagne) pour ne rien
+   compter deux fois. Écriture : on met à jour la plus récente (id le plus grand),
+   on n'en crée jamais une de plus. */
+function _dedupDailyLogs(rows){
+  const by={};
+  (rows||[]).forEach(r=>{if(r&&r.date)(by[r.date]=by[r.date]||[]).push(r);});
+  const out=[];
+  (rows||[]).forEach(r=>{
+    if(!r||!r.date){out.push(r);return;}
+    const g=by[r.date];if(!g)return;
+    delete by[r.date];
+    if(g.length===1){out.push(r);return;}
+    g.sort((a,b)=>Number(a.id)-Number(b.id));            // plus ancienne d'abord
+    const last=g[g.length-1];
+    out.push({...last,data:Object.assign({},...g.map(x=>x.data||{}))});
+  });
+  return out;
+}
+async function reloadDailyLogs(){
+  const{data,error}=await db.from('daily_logs').select('*').eq('client_id',clientData.id).order('date',{ascending:false}).limit(90);
+  if(error){console.warn('[DAILY] relecture',error.message);return false;}
+  dailyLogs=_dedupDailyLogs(data||[]);
+  return true;
+}
+// patch : objet à fusionner, ou fonction (données actuelles) → nouvelles données
+async function saveDailyLog(date,patch){
+  const{data:rows,error:rErr}=await db.from('daily_logs').select('id,data').eq('client_id',clientData.id).eq('date',date).order('id',{ascending:false});
+  if(rErr)return{error:rErr};
+  const list=rows||[];
+  const cur=Object.assign({},...list.slice().reverse().map(r=>r.data||{}));
+  const merged=typeof patch==='function'?patch(cur):{...cur,...patch};
+  if(list.length){
+    const res=await db.from('daily_logs').update({data:merged}).eq('id',list[0].id).select('id');
+    return{error:_rowsErr(res)};
+  }
+  const{error}=await db.from('daily_logs').insert({coach_id:clientData.coach_id,client_id:clientData.id,date,data:merged});
+  return{error};
+}
 
 /* ===== PROFILE MODAL ===== */
 let profilePhotoData=null;
@@ -1564,18 +1768,23 @@ function handleProfilePhoto(input){
   reader.readAsDataURL(file);input.value='';
 }
 async function saveProfile(){
-  const btn=document.getElementById('profSaveBtn');btn.disabled=true;btn.textContent='Enregistrement...';
+  const btn=document.getElementById('profSaveBtn');
+  if(btn.disabled)return;
+  btn.disabled=true;btn.textContent='Enregistrement...';
   const fn=document.getElementById('profFirstName').value.trim();
   const ln=document.getElementById('profLastName').value.trim();
-  const em=document.getElementById('profEmail').value.trim();
-  const upd={first_name:fn,last_name:ln,email:em};
+  // L'email n'est plus envoyé : le modifier ici ne changeait pas l'email de connexion.
+  const upd={first_name:fn,last_name:ln};
   if(profilePhotoData)upd.photo=profilePhotoData;
   else if(clientData.photo&&!profilePhotoData)upd.photo=null;
-  const{error}=await db.from('clients').update(upd).eq('id',clientData.id);
+  let error=null;
+  try{error=_rowsErr(await db.from('clients').update(upd).eq('id',clientData.id).select('id'));}
+  catch(e){error=e;}
   btn.disabled=false;btn.textContent='Enregistrer';
-  if(error){toast('Erreur: '+error.message);return;}
-  clientData.first_name=fn;clientData.last_name=ln;clientData.email=em;
+  if(error){toast('Profil non enregistré : '+(error.message||error));return;}
+  clientData.first_name=fn;clientData.last_name=ln;
   if(profilePhotoData)clientData.photo=profilePhotoData;
+  else if(upd.photo===null)clientData.photo=null;
   closeProfileModal();renderHome();toast('Profil mis à jour ✓');
 }
 function fmtTimer(sec){const m=Math.floor(sec/60),s=sec%60;return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
@@ -1924,8 +2133,25 @@ function renderTrainLanding(){
       <button style="margin:8px auto 0;display:block;background:none;border:none;color:var(--text3);font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer" onclick="abandonWorkout()">Abandonner</button>
     </div>`;
   }
+  // Course coupée (app fermée) : on peut la reprendre
+  const wr=savedRun();
+  if(wr&&!runningActive){
+    h+=`<div class="card" style="background:var(--gold-pale);border:1.5px solid var(--gold-border);padding:16px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="font-size:26px">🏃</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:800">Séance running en cours</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:2px">${(wr.sessionName||'Séance').replace(/</g,'&lt;')} · commencée à ${new Date(wr.start||wr.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</div>
+        </div>
+      </div>
+      <button class="btn-gold" style="margin-top:12px" onclick="resumeRunningWorkout()">▶ Reprendre la séance</button>
+      <button style="margin:8px auto 0;display:block;background:none;border:none;color:var(--text3);font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer" onclick="abandonRunningWorkout()">Abandonner</button>
+    </div>`;
+  }
   // Programme assigné par le coach
-  if(!programs.length){
+  if(!programs.length&&_loadFailed.programs){
+    h+=_loadFailMsg('Ton programme');
+  } else if(!programs.length){
     h+=`<div class="empty"><div class="empty-icon">🏋️</div><div class="empty-text">Aucun programme assigné pour le moment.</div></div>`;
   } else {
     // Le coach peut rendre plusieurs programmes visibles : une carte par programme
@@ -1976,7 +2202,7 @@ function renderTrainPreview(){
   const backBtn='';// le bouton Retour du header (trainBack) gère déjà le retour vers la page d'accueil Entraînement
   if(trainSubTab==='activites'){document.getElementById('trainTitle').textContent='Activité libre';document.getElementById('trainContent').innerHTML=backBtn+renderActivitiesView();return;}
   if(trainSubTab==='historique'){document.getElementById('trainTitle').textContent='Historique';document.getElementById('trainContent').innerHTML=backBtn+renderHistoryView();return;}
-  if(!programs.length){document.getElementById('trainTitle').textContent='Entraînement';document.getElementById('trainContent').innerHTML=backBtn+`<div class="empty"><div class="empty-icon">🏋️</div><div class="empty-text">Aucun programme assigné pour le moment.</div></div>`;return;}
+  if(!programs.length){document.getElementById('trainTitle').textContent='Entraînement';document.getElementById('trainContent').innerHTML=backBtn+(_loadFailed.programs?_loadFailMsg('Ton programme'):`<div class="empty"><div class="empty-icon">🏋️</div><div class="empty-text">Aucun programme assigné pour le moment.</div></div>`);return;}
   const p=curProg(),jours=p.jours||[];
   _dlCur=dlOf(p);   // phase de décharge en cours ? (recalculée à chaque rendu)
   if(!jours.length){document.getElementById('trainTitle').textContent=p.nom||'Entraînement';document.getElementById('trainContent').innerHTML=backBtn+`<div class="empty"><div class="empty-text">Ce programme n'a pas encore de séances.</div></div>`;return;}
@@ -2383,7 +2609,7 @@ async function delActFromList(logId){
   if(!confirm('Supprimer cette activité ?'))return;
   const card=document.getElementById('actCard_'+logId);
   try{
-    const{error}=await db.from('train_logs').delete().eq('id',logId);
+    const error=_rowsErr(await db.from('train_logs').delete().eq('id',logId).select('id'));
     if(error){toast('Erreur: '+error.message);return;}
     trainLogs=trainLogs.filter(l=>String(l.id)!==String(logId));
     if(typeof renderCalendar==='function'&&document.getElementById('calGrid'))try{renderCalendar();}catch(e){}
@@ -2404,7 +2630,7 @@ function openActivityModal(){
   h+=`<div style="font-size:13px;color:var(--text3);margin-bottom:20px">Enregistre ton activité pour la retrouver dans ton calendrier.</div>`;
 
   // 1 — Type d'activité
-  h+=`<div class="bilan-section-title"><i class="fas fa-running"></i> ACTIVITÉ</div>`;
+  h+=`<div class="bilan-section-title">${faIco('fa-running')} ACTIVITÉ</div>`;
   h+=`<div class="form-group"><div class="bilan-q-label">Choisis ou recherche ton activité</div>`;
   h+=`<input id="actSearch" class="form-input" placeholder="Rechercher une activité..." oninput="filterActChips(this.value)" style="margin-bottom:10px">`;
   h+=`<div class="act-grid" id="actChipGrid">`;
@@ -2419,14 +2645,14 @@ function openActivityModal(){
   h+=`<div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="actDate" value="${today()}"></div>`;
 
   // 3 — Détails
-  h+=`<div class="bilan-section-title"><i class="fas fa-clipboard-list"></i> DÉTAILS</div>`;
+  h+=`<div class="bilan-section-title">${faIco('fa-clipboard-list')} DÉTAILS</div>`;
   h+=`<div class="form-group"><div class="bilan-q-label">Qu'est-ce que tu as fait ?</div><textarea class="form-input" id="actDetails" placeholder="Ex: 50 longueurs, trail en forêt, match 5v5..." oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" style="min-height:80px"></textarea></div>`;
 
   // 4 — Durée
   h+=`<div class="form-group"><div class="bilan-q-label">Durée</div><div style="display:flex;align-items:center;gap:10px"><input type="number" class="form-input" id="actDur" placeholder="45" inputmode="numeric" style="flex:1"><span style="font-size:14px;font-weight:600;color:var(--text3)">minutes</span></div></div>`;
 
   // 5 — Effort ressenti (gauge style bilan)
-  h+=`<div class="bilan-section-title"><i class="fas fa-fire"></i> EFFORT RESSENTI</div>`;
+  h+=`<div class="bilan-section-title">${faIco('fa-fire')} EFFORT RESSENTI</div>`;
   h+=`<div class="form-group"><div class="bilan-q-label">Comment juges-tu l'intensité de cette séance ?</div>`;
   h+=`<div class="bilan-gauge" id="actGauge">`;
   for(let i=1;i<=10;i++)h+=`<div class="bilan-gauge-dot" onclick="setActRating(${i})" data-val="${i}">${i}</div>`;
@@ -2436,11 +2662,11 @@ function openActivityModal(){
   h+=`</div>`;
 
   // 6 — Commentaire
-  h+=`<div class="bilan-section-title"><i class="fas fa-comment"></i> COMMENTAIRE <span class="bilan-optional-tag">Optionnel</span></div>`;
+  h+=`<div class="bilan-section-title">${faIco('fa-comment')} COMMENTAIRE <span class="bilan-optional-tag">Optionnel</span></div>`;
   h+=`<div class="form-group"><div class="bilan-q-label">Sensations, météo, humeur...</div><textarea class="form-input" id="actComment" placeholder="Comment te sens-tu après cette séance ?" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" style="min-height:70px"></textarea></div>`;
 
   // Submit
-  h+=`<button class="btn-gold" onclick="saveActivity()" style="margin-top:16px;margin-bottom:40px">Enregistrer l'activité</button>`;
+  h+=`<button class="btn-gold" onclick="saveActivity(this)" style="margin-top:16px;margin-bottom:40px">Enregistrer l'activité</button>`;
 
   document.getElementById('trainContent').innerHTML=h;
 }
@@ -2465,7 +2691,8 @@ function setActRating(val){
     if(v<=val){d.classList.add('active');}else{d.classList.remove('active');}
   });
 }
-async function saveActivity(){
+function saveActivity(btn){return _fzOnce('activity',btn,_saveActivity);}
+async function _saveActivity(){
   const chipVal=document.getElementById('actType').value;
   const searchVal=(document.getElementById('actSearch')?.value||'').trim();
   const actType=chipVal||searchVal;
@@ -2735,7 +2962,7 @@ function openCalendarDay(dateStr){
 async function deleteActivity(logId,dateStr){
   if(!confirm('Supprimer cette activité ?'))return;
   try{
-    const{error}=await db.from('train_logs').delete().eq('id',logId);
+    const error=_rowsErr(await db.from('train_logs').delete().eq('id',logId).select('id'));
     if(error){toast('Erreur: '+error.message);return;}
     trainLogs=trainLogs.filter(l=>String(l.id)!==String(logId));
     closeModal();toast('Activité supprimée');renderCalendar();
@@ -2751,16 +2978,16 @@ function editActivity(logId){
   h+=`<div style="font-size:13px;color:var(--text3);margin-bottom:20px">Modifie les détails de ton activité.</div>`;
   h+=`<div class="form-group"><label class="form-label">Activité</label><input class="form-input" id="editActName" value="${(ex.activity_type||log.session_name||'').replace(/"/g,'&quot;')}"></div>`;
   h+=`<div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="editActDate" value="${log.date||''}"></div>`;
-  h+=`<div class="bilan-section-title"><i class="fas fa-clipboard-list"></i> DÉTAILS</div>`;
+  h+=`<div class="bilan-section-title">${faIco('fa-clipboard-list')} DÉTAILS</div>`;
   h+=`<div class="form-group"><textarea class="form-input" id="editActDetails" placeholder="Détails..." oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" style="min-height:70px">${ex.details||''}</textarea></div>`;
   h+=`<div class="form-group"><div class="bilan-q-label">Durée</div><div style="display:flex;align-items:center;gap:10px"><input type="number" class="form-input" id="editActDur" value="${ex.duration_min||''}" placeholder="45" inputmode="numeric" style="flex:1"><span style="font-size:14px;font-weight:600;color:var(--text3)">minutes</span></div></div>`;
-  h+=`<div class="bilan-section-title"><i class="fas fa-fire"></i> EFFORT RESSENTI</div>`;
+  h+=`<div class="bilan-section-title">${faIco('fa-fire')} EFFORT RESSENTI</div>`;
   h+=`<div class="form-group"><div class="bilan-gauge" id="editActGauge">`;
   for(let i=1;i<=10;i++)h+=`<div class="bilan-gauge-dot${i<=actRating?' active':''}" onclick="setEditActRating(${i})" data-val="${i}">${i}</div>`;
   h+=`</div>`+jaugeLegendeHTML('intensité de la séance',10)+`</div>`;
-  h+=`<div class="bilan-section-title"><i class="fas fa-comment"></i> COMMENTAIRE</div>`;
+  h+=`<div class="bilan-section-title">${faIco('fa-comment')} COMMENTAIRE</div>`;
   h+=`<div class="form-group"><textarea class="form-input" id="editActComment" placeholder="Sensations..." oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" style="min-height:70px">${log.comment||''}</textarea></div>`;
-  h+=`<button class="btn-gold" onclick="saveEditActivity('${logId}')" style="margin-top:16px;margin-bottom:40px">Enregistrer les modifications</button>`;
+  h+=`<button class="btn-gold" onclick="saveEditActivity('${logId}',this)" style="margin-top:16px;margin-bottom:40px">Enregistrer les modifications</button>`;
   switchTab('Train');
   document.getElementById('trainContent').innerHTML=h;
 }
@@ -2768,7 +2995,8 @@ function setEditActRating(val){
   actRating=val;
   document.querySelectorAll('#editActGauge .bilan-gauge-dot').forEach(d=>{const v=parseInt(d.dataset.val);if(v<=val)d.classList.add('active');else d.classList.remove('active');});
 }
-async function saveEditActivity(logId){
+function saveEditActivity(logId,btn){return _fzOnce('activity',btn,()=>_saveEditActivity(logId));}
+async function _saveEditActivity(logId){
   const name=document.getElementById('editActName').value.trim();if(!name){toast('Nom requis');return;}
   const dur=parseFloat(document.getElementById('editActDur').value)||0;
   const details=document.getElementById('editActDetails').value.trim();
@@ -2781,7 +3009,7 @@ async function saveEditActivity(logId){
     comment:fullComment
   };
   try{
-    const{error}=await db.from('train_logs').update(upd).eq('id',logId);
+    const error=_rowsErr(await db.from('train_logs').update(upd).eq('id',logId).select('id'));
     if(error){toast('Erreur: '+error.message);return;}
     const idx=trainLogs.findIndex(l=>String(l.id)===String(logId));
     if(idx>=0)Object.assign(trainLogs[idx],upd);
@@ -2997,7 +3225,7 @@ function hbGoalEditor(){
   openModal(h);
 }
 async function hbGoalsWrite(t,goals){
-  const{error}=await db.from('habit_trackers').update({goals:goals}).eq('id',t.id);
+  const error=_rowsErr(await db.from('habit_trackers').update({goals:goals}).eq('id',t.id).select('id'));
   if(error){toast('Erreur : '+error.message);return false;}
   t.goals=goals;return true;
 }
@@ -3194,7 +3422,7 @@ async function hbToggle(ds,key){
   try{
     if(i>=0){
       cur.splice(i,1);
-      const{error}=await db.from('habit_entries').delete().eq('tracker_id',t.id).eq('date',ds).eq('option_key',key);
+      const error=_rowsErr(await db.from('habit_entries').delete().eq('tracker_id',t.id).eq('date',ds).eq('option_key',key).select('id'));
       if(error)throw error;
     }else{
       cur.push(key);
@@ -3264,7 +3492,7 @@ async function hbSave(){
   const row={nom:nom,emoji:(hbDraft.emoji||'').trim()||null,options:opts,private:!!hbDraft.priv};
   try{
     if(hbDraft.id){
-      const{error}=await db.from('habit_trackers').update(row).eq('id',hbDraft.id);
+      const error=_rowsErr(await db.from('habit_trackers').update(row).eq('id',hbDraft.id).select('id'));
       if(error)throw error;
     }else{
       row.client_id=clientData.id;row.coach_id=clientData.coach_id||null;row.position=habitTrackers.length;row.created_by='client';
@@ -3282,7 +3510,7 @@ async function hbDelete(){
   const n=t?hbDays(t):0;
   if(!confirm('Supprimer « '+(t?t.nom:'ce suivi')+' » ?'+(n?' Ses '+n+' journée'+(n>1?'s':'')+' colorié'+(n>1?'es':'e')+' seront perdues.':'')))return;
   try{
-    const{error}=await db.from('habit_trackers').delete().eq('id',hbDraft.id);
+    const error=_rowsErr(await db.from('habit_trackers').delete().eq('id',hbDraft.id).select('id'));
     if(error)throw error;
     hbDraft=null;curTrackerId=null;closeModal();
     await loadHabits();renderTrackerTab();toast('Suivi supprimé');
@@ -3300,9 +3528,66 @@ async function hbFromTemplate(i){
 
 /* ===== ACTIVE RUNNING WORKOUT ===== */
 let runningActive=false, runningBlocks=[], runningStart=null, runningTimerInterval=null, runningRestInterval=null;
+/* Séance running enregistrée en continu dans le téléphone (clé sœur de WO_PAUSE_KEY) :
+   si iOS ferme l'app pendant la course, on la retrouve telle quelle. Le chrono part de
+   l'heure de départ, il continue donc de compter pendant que l'app est fermée. */
+const RUN_KEY='fz_run_active';
+let _runStartDate='';   // jour du DÉBUT de la séance : c'est sa date d'enregistrement
+function saveRunState(){
+  if(!runningActive||!runningBlocks.length)return;
+  try{
+    const p=curProg()||{},day=((p.jours||[])[currentDayIdx])||{};
+    localStorage.setItem(RUN_KEY,JSON.stringify({v:1,ts:Date.now(),start:runningStart,startDate:_runStartDate||today(),
+      progId:p.id||null,progIdx:currentProgIdx,dayIdx:currentDayIdx,sessionName:day.nom||'',blocks:runningBlocks}));
+  }catch(e){console.warn('[RUN] sauvegarde impossible',e);}
+}
+function clearRunState(){try{localStorage.removeItem(RUN_KEY);}catch(e){}}
+function savedRun(){
+  let d=null;
+  try{const raw=localStorage.getItem(RUN_KEY);d=raw?JSON.parse(raw):null;}catch(e){return null;}
+  if(!d||!Array.isArray(d.blocks)||!d.blocks.length)return null;
+  if(d.ts&&Date.now()-d.ts>48*3600*1000){clearRunState();return null;}
+  return d;
+}
+function resumeRunningWorkout(){
+  const r=savedRun();
+  if(!r){toast('Aucune séance running à reprendre');return;}
+  _woRestoreTarget(r);
+  runningBlocks=r.blocks;
+  runningStart=r.start||Date.now();
+  _runStartDate=r.startDate||today();
+  workoutActive=true;runningActive=true;
+  trainSubTab='programme';seanceOpen=true;
+  const swb=document.getElementById('startWorkoutBtn');if(swb)swb.remove();
+  if(runningTimerInterval)clearInterval(runningTimerInterval);
+  runningTimerInterval=setInterval(updateRunningTimer,1000);
+  renderActiveRunning();updateRunningTimer();
+  document.getElementById('scrollArea').scrollTop=0;
+}
+function abandonRunningWorkout(){
+  if(!confirm('Abandonner cette séance running ?'))return;
+  clearRunState();
+  renderTrainPreview();
+}
+// Au démarrage : une course coupée récemment (app fermée par iOS) reprend toute seule
+function _runAutoResume(){
+  const r=savedRun();
+  if(!r||workoutActive)return;
+  if(Date.now()-(r.ts||0)>4*3600*1000)return;   // plus ancienne : bandeau « Reprendre » dans Entraînement
+  switchTab('Train');
+  resumeRunningWorkout();
+  toast('Séance running reprise');
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&runningActive)saveRunState();});
 function startRunningWorkout(){
   const p=curProg(),day=((p||{}).jours||[])[currentDayIdx];if(!day)return;
-  workoutActive=true;runningActive=true;runningStart=Date.now();
+  const prev=savedRun();
+  if(prev){
+    if(prev.dayIdx===currentDayIdx&&(prev.progIdx==null||prev.progIdx===currentProgIdx)){resumeRunningWorkout();return;}
+    if(!confirm('Ta séance running « '+(prev.sessionName||'précédente')+' » n\'est pas terminée. La perdre et démarrer celle-ci ?'))return;
+    clearRunState();
+  }
+  workoutActive=true;runningActive=true;runningStart=Date.now();_runStartDate=today();
   const swb=document.getElementById('startWorkoutBtn');if(swb)swb.remove();
   // Build flat block state
   runningBlocks=[];
@@ -3317,6 +3602,7 @@ function startRunningWorkout(){
     });
   });
   runningTimerInterval=setInterval(updateRunningTimer,1000);
+  saveRunState();
   renderActiveRunning();
 }
 function updateRunningTimer(){
@@ -3329,7 +3615,7 @@ function renderActiveRunning(){
   const p=curProg(),day=((p||{}).jours||[])[currentDayIdx];
   const dayName=day?day.nom||'Jour '+(currentDayIdx+1):'Séance';
   const vma=parseFloat(clientData?.vma_kmh)||0;
-  let h=`<div class="wo-header"><button class="wo-back" onclick="endRunningWorkout(false)">←</button><div class="wo-title">${dayName}</div><div class="wo-timer-wrap"><div class="wo-timer" id="woTimer">00:00</div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div></div>`;
+  let h=`<div class="wo-header"><button class="wo-back" onclick="leaveRunningWorkout()">←</button><div class="wo-title">${dayName}</div><div class="wo-timer-wrap"><div class="wo-timer" id="woTimer">00:00</div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div></div>`;
   let curSec='';
   runningBlocks.forEach((b,bi)=>{
     if(b.section!==curSec){curSec=b.section;h+=`<div class="section-hdr">${_RUN_SEC_LBL[curSec]||curSec}</div>`;}
@@ -3375,8 +3661,8 @@ function renderActiveRunning(){
   h+=`<button class="btn-gold" style="margin-top:16px" onclick="finishRunningSession()">Terminer la séance</button>`;
   document.getElementById('trainContent').innerHTML=h;
 }
-function toggleRunBlock(bi){if(!runningBlocks[bi])return;runningBlocks[bi].done=!runningBlocks[bi].done;renderActiveRunning();}
-function toggleRunRep(bi,si,ri){const b=runningBlocks[bi];if(!b||!b.setsState?.[si]?.repsState?.[ri])return;b.setsState[si].repsState[ri].done=!b.setsState[si].repsState[ri].done;b.setsState[si].done=b.setsState[si].repsState.every(r=>r.done);renderActiveRunning();}
+function toggleRunBlock(bi){if(!runningBlocks[bi])return;runningBlocks[bi].done=!runningBlocks[bi].done;saveRunState();renderActiveRunning();}
+function toggleRunRep(bi,si,ri){const b=runningBlocks[bi];if(!b||!b.setsState?.[si]?.repsState?.[ri])return;b.setsState[si].repsState[ri].done=!b.setsState[si].repsState[ri].done;b.setsState[si].done=b.setsState[si].repsState.every(r=>r.done);saveRunState();renderActiveRunning();}
 function startRestTimer(sec,label){
   const ov=document.getElementById('restTimerOverlay');if(!ov)return;
   const lbl=document.getElementById('restTimerLabel');if(lbl)lbl.textContent=label||'Récup';
@@ -3392,12 +3678,21 @@ function startRestTimer(sec,label){
   },1000);
 }
 function cancelRestTimer(){if(runningRestInterval){clearInterval(runningRestInterval);runningRestInterval=null;}const ov=document.getElementById('restTimerOverlay');if(ov)ov.style.display='none';}
+// Quitter l'écran sans rien perdre : la séance reste enregistrée et reprenable
+function leaveRunningWorkout(noRender){
+  saveRunState();
+  if(runningTimerInterval){clearInterval(runningTimerInterval);runningTimerInterval=null;}
+  cancelRestTimer();
+  runningActive=false;workoutActive=false;
+  if(!noRender){trainSubTab='list';renderTrainPreview();}
+  toast('Séance gardée — reprends-la depuis Entraînement');
+}
 function endRunningWorkout(save){
   if(!save&&runningActive){if(!confirm('Quitter la séance en cours ? Ta progression sera perdue.'))return;}
   if(runningTimerInterval){clearInterval(runningTimerInterval);runningTimerInterval=null;}
   cancelRestTimer();
   runningActive=false;workoutActive=false;
-  if(!save){runningBlocks=[];runningStart=null;renderTrainPreview();}
+  if(!save){runningBlocks=[];runningStart=null;_runStartDate='';clearRunState();renderTrainPreview();}
 }
 function finishRunningSession(){
   // Pré-rempli la durée avec le chrono actuel
@@ -3409,7 +3704,7 @@ function finishRunningSession(){
 }
 
 function openRunDoneModal(prefilledDurMin){
-  const p=curProg(),day=((p||{}).jours||[])[currentDayIdx];if(!day)return;
+  const p=curProg(),day=((p||{}).jours||[])[currentDayIdx];if(!day&&!runningBlocks.length)return;
   const inputStyle='width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:15px;font-family:var(--font);outline:none;background:var(--white);color:var(--text);box-sizing:border-box';
   const labelStyle='display:block;font-size:12px;font-weight:700;color:var(--text2);margin-bottom:6px';
   // Récap des reps validées en mode actif
@@ -3434,33 +3729,39 @@ function openRunDoneModal(prefilledDurMin){
       <div style="margin-bottom:12px"><label style="${labelStyle}">Distance (km, optionnel)</label><input style="${inputStyle}" id="rdDist" type="number" step="0.1" placeholder="8.5" inputmode="decimal"></div>
       <div style="margin-bottom:12px"><label style="${labelStyle}">Difficulté ressentie (RPE 1-10)</label><input style="${inputStyle}" id="rdRpe" type="number" min="1" max="10" placeholder="7" inputmode="numeric">${jaugeLegendeHTML('Difficulté ressentie (RPE)',10)}</div>
       <div style="margin-bottom:14px"><label style="${labelStyle}">Commentaire (optionnel)</label><textarea style="${inputStyle};resize:vertical" id="rdComment" rows="3" placeholder="Sensations, fatigue, météo, blessure ressentie…"></textarea></div>
-      <div style="display:flex;gap:8px"><button class="btn-gold" style="flex:1;background:var(--bg2);color:var(--text);font-weight:700" onclick="closeModal()">Annuler</button><button class="btn-gold" style="flex:1;font-weight:800" onclick="saveRunDone()">✓ Enregistrer</button></div>
+      <div style="display:flex;gap:8px"><button class="btn-gold" style="flex:1;background:var(--bg2);color:var(--text);font-weight:700" onclick="closeModal()">Annuler</button><button class="btn-gold" style="flex:1;font-weight:800" onclick="saveRunDone(this)">✓ Enregistrer</button></div>
     </div>
   </div>`;
   openModal(html);
 }
-async function saveRunDone(){
-  const p=curProg(),day=((p||{}).jours||[])[currentDayIdx];if(!day)return;
+function saveRunDone(btn){return _fzOnce('run',btn,_saveRunDone);}
+async function _saveRunDone(){
+  const p=curProg(),day=((p||{}).jours||[])[currentDayIdx];
+  if(!day&&!runningBlocks.length)return;
   const dur=parseFloat(document.getElementById('rdDur')?.value)||0;
   const dist=parseFloat(document.getElementById('rdDist')?.value)||0;
   const rpe=parseInt(document.getElementById('rdRpe')?.value)||null;
   const comment=document.getElementById('rdComment')?.value?.trim()||'';
-  const sessionName=day.nom||'Run';
+  const sessionName=(day&&day.nom)||(savedRun()||{}).sessionName||'Run';
   // Snapshot des blocs : si on a des runningBlocks (session active), on les utilise (avec done/setsState),
   // sinon on prend le programme du jour comme avant.
-  const blocksSnapshot=runningBlocks.length?runningBlocks.map(b=>JSON.parse(JSON.stringify(b))):['warmup','workout','cooldown'].flatMap(sec=>(day[sec]||[]).filter(b=>b.kind==='run').map(b=>({section:sec,...b})));
+  const blocksSnapshot=runningBlocks.length?runningBlocks.map(b=>JSON.parse(JSON.stringify(b))):['warmup','workout','cooldown'].flatMap(sec=>((day||{})[sec]||[]).filter(b=>b.kind==='run').map(b=>({section:sec,...b})));
   const row={
     coach_id:clientData.coach_id,client_id:clientData.id,
-    session_name:sessionName,date:today(),type:'running',
+    session_name:sessionName,date:(runningActive&&_runStartDate)||today(),type:'running',
     exercises:[{type:'running',duration_min:dur,distance_km:dist,rpe,comment,blocks:blocksSnapshot}]
   };
   try{
     const{data,error}=await db.from('train_logs').insert(row).select().single();
     if(error){toast('Erreur: '+error.message);return;}
     if(data)trainLogs.unshift(data);
+    clearRunState();
     closeModal();toast('Séance running enregistrée ✓');
     endRunningWorkout(true);
+    runningBlocks=[];runningStart=null;_runStartDate='';
     renderTrainPreview();
+    // Mêmes points qu'une séance de musculation
+    await awardPoints('workout_complete',50,{session:sessionName,type:'running'});
   }catch(e){console.error('[RUN DONE]',e);toast('Erreur: '+e.message);}
 }
 
@@ -3644,7 +3945,7 @@ function saveWorkoutPause(paused){
   try{
     const p=curProg()||{};
     localStorage.setItem(WO_PAUSE_KEY,JSON.stringify({
-      v:1,paused:paused!==false,date:today(),ts:Date.now(),
+      v:1,paused:paused!==false,date:today(),startDate:_woStartDate||today(),ts:Date.now(),
       progId:p.id||null,progIdx:currentProgIdx,dayIdx:currentDayIdx,
       sessionName:_woSessionName||'',elapsed:woElapsedSec(),
       exos:workoutData.map(ex=>{const o={...ex};delete o.videoFile;delete o._pool;return o;})
@@ -3692,6 +3993,8 @@ function applyPausedWorkout(p){
     _pool:exoPool({nom:ex.nom,video:ex.video,muscle:ex.muscle,replacements:ex.replacements||[]})}));
   workoutElapsed=p.elapsed||0;
   _woSessionName=p.sessionName||'';
+  // anciennes sauvegardes sans startDate : la date de la sauvegarde est la meilleure approximation
+  _woStartDate=p.startDate||p.date||today();
   return true;
 }
 function resumeWorkout(){
@@ -3721,7 +4024,7 @@ function abandonWorkout(){
   if(!confirm('Abandonner cette séance ? Les perfs saisies seront perdues.'))return;
   clearInterval(workoutTimerInterval);workoutTimerInterval=null;
   clearWorkoutPause();
-  workoutPaused=false;workoutActive=false;workoutData=[];workoutElapsed=0;workoutStart=null;_woSessionName='';
+  workoutPaused=false;workoutActive=false;workoutData=[];workoutElapsed=0;workoutStart=null;_woSessionName='';_woStartDate='';
   renderTrainPreview();
   toast('Séance abandonnée');
 }
@@ -3761,6 +4064,7 @@ function startWorkout(){
   workoutPaused=false;
   workoutElapsed=0;
   workoutStart=Date.now();
+  _woStartDate=today();
   const p=curProg(),day=((p||{}).jours||[])[currentDayIdx];
   if(!day)return;
   _dlCur=dlOf(p);   // décharge en cours : les séries retirées ne sont pas proposées
@@ -4342,37 +4646,63 @@ function showPostWorkout(){
       <textarea id="wo_comment" placeholder="Ex: Grosse séance, j'ai bien progressé sur le squat..." style="width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-size:14px;font-family:var(--font);background:var(--white);color:var(--text);outline:none;min-height:80px;resize:vertical"></textarea>
     </div>
   </div>
-  <button class="btn-gold" style="margin-top:16px" onclick="finalizeWorkout()">Valider la séance</button>`;
+  <button class="btn-gold" style="margin-top:16px" onclick="this.disabled=true;this.style.opacity='.6';finalizeWorkout()">Valider la séance</button>`;
   document.getElementById('trainContent').innerHTML=h;
 }
 
+let _woFinalizing=false;
 async function finalizeWorkout(){
+  if(_woFinalizing)return;   // anti-double-appui sur « Valider la séance »
+  _woFinalizing=true;
+  try{await _finalizeWorkout();}
+  finally{_woFinalizing=false;}
+}
+// Envoi des vidéos filmées. Renvoie la liste de celles qui n'ont pas pu partir.
+async function _woUploadVideos(list,nom,dateStr){
+  const failed=[];
+  for(let i=0;i<list.length;i++){
+    const{ex,file}=list[i];
+    updateWorkoutSaveOverlay(`Envoi de la vidéo ${i+1}/${list.length} · ${ex.nom}`,i,list.length);
+    let url=null;
+    try{
+      const b64=await fileToBase64(file);
+      const ext=file.name.split('.').pop()||'mp4';
+      const fileName='Video_'+nom+'_'+dateStr+'_'+ex.nom.replace(/[^a-zA-Z0-9]/g,'_').substring(0,30)+'.'+ext;
+      // 3 min : une vidéo de 45 Mo en 4G prend bien plus que les 30 s prévues pour une photo
+      url=await uploadToDrive(b64,fileName,file.type||'video/mp4',180000);
+    }catch(e){console.error('[VIDEO UPLOAD]',ex.nom,e);}
+    if(url){ex.videoUrl=url;ex.videoFile=null;}
+    else failed.push(list[i]);
+  }
+  return failed;
+}
+async function _finalizeWorkout(){
   const rpe=document.getElementById('wo_rpe')?document.getElementById('wo_rpe').value:'';
   const comment=document.getElementById('wo_comment')?document.getElementById('wo_comment').value.trim():'';
   workoutActive=false;
   if(workoutData.length){
     const day=((curProg()||{}).jours||[])[currentDayIdx];
     const sessionName=(day&&(day.nom||'Jour '+(currentDayIdx+1)))||_woSessionName||'Séance';
+    // Séance reprise après une pause ou passée minuit : datée du jour où elle a commencé
+    const woDate=_woStartDate||today();
     // Upload exercise videos to Drive
     const nom=(clientData&&(clientData.first_name||clientData.last_name))?((clientData.first_name||'')+'_'+(clientData.last_name||'')).replace(/\s+/g,'_').replace(/_+$/,''):'client';
-    const dateStr=today().replace(/-/g,'');
-    const videosToUpload=workoutData.filter(ex=>ex.videoFile).map(ex=>({ex,file:ex.videoFile}));
+    const dateStr=woDate.replace(/-/g,'');
+    let videosToUpload=workoutData.filter(ex=>ex.videoFile).map(ex=>({ex,file:ex.videoFile}));
     // Affiche un overlay de chargement pendant upload + save
     showWorkoutSaveOverlay(videosToUpload.length?`Préparation de ${videosToUpload.length} vidéo${videosToUpload.length>1?'s':''}…`:'Enregistrement de ta séance…',0,videosToUpload.length);
-    if(videosToUpload.length){
-      for(let i=0;i<videosToUpload.length;i++){
-        const{ex,file}=videosToUpload[i];
-        updateWorkoutSaveOverlay(`Envoi de la vidéo ${i+1}/${videosToUpload.length} · ${ex.nom}`,i,videosToUpload.length);
-        try{
-          const b64=await fileToBase64(file);
-          const ext=file.name.split('.').pop()||'mp4';
-          const fileName='Video_'+nom+'_'+dateStr+'_'+ex.nom.replace(/[^a-zA-Z0-9]/g,'_').substring(0,30)+'.'+ext;
-          const url=await uploadToDrive(b64,fileName,file.type||'video/mp4');
-          if(url)ex.videoUrl=url;
-        }catch(e){console.error('[VIDEO UPLOAD]',ex.nom,e);}
+    let videoLost=0;
+    while(videosToUpload.length){
+      const failed=await _woUploadVideos(videosToUpload,nom,dateStr);
+      if(!failed.length)break;
+      // Plus d'échec silencieux : la cliente choisit de réessayer ou d'enregistrer sans la vidéo
+      const noms=failed.map(f=>'• '+f.ex.nom).join('\n');
+      if(confirm('Vidéo non envoyée — réessaie en wifi.\n\n'+noms+'\n\nOK : réessayer l\'envoi maintenant\nAnnuler : enregistrer la séance sans '+(failed.length>1?'ces vidéos':'cette vidéo'))){
+        videosToUpload=failed;continue;
       }
-      updateWorkoutSaveOverlay('Enregistrement de ta séance…',videosToUpload.length,videosToUpload.length);
+      videoLost=failed.length;break;
     }
+    if(videoLost||videosToUpload.length)updateWorkoutSaveOverlay('Enregistrement de ta séance…',1,1);
     const exercises=workoutData.map(ex=>{
       const o={nom:ex.nom,sets:ex.sets.filter(s=>s.done||s.kg||s.repsActual||s.rirActual||s.kgL||s.kgR||s.repsL||s.repsR).map(s=>{
         const r={kg:s.kg||'',reps:s.repsActual||'',rir:s.rirActual||'',load:s.kg||''};
@@ -4385,7 +4715,7 @@ async function finalizeWorkout(){
       return o;
     });
     console.log('[WORKOUT SAVE]',JSON.stringify(exercises));
-    const trainRow={coach_id:clientData.coach_id,client_id:clientData.id,session_name:sessionName,date:today(),type:'strength',exercises};
+    const trainRow={coach_id:clientData.coach_id,client_id:clientData.id,session_name:sessionName,date:woDate,type:'strength',exercises};
     if(rpe)trainRow.cycle=rpe;
     if(comment)trainRow.comment=comment;
     const{error}=await db.from('train_logs').insert(trainRow);
@@ -4400,22 +4730,23 @@ async function finalizeWorkout(){
       return;
     }
     clearWorkoutPause();
-    workoutPaused=false;workoutElapsed=0;workoutStart=null;_woSessionName='';
+    workoutPaused=false;workoutElapsed=0;workoutStart=null;_woSessionName='';_woStartDate='';
+    let rpeErr=null;
     if(rpe||comment){
-      const existing=dailyLogs.find(l=>l.date===today());
       const extra={'RPE séance':rpe};if(comment)extra['Commentaire séance']=comment;
-      const mergedData=existing?{...existing.data,...extra}:extra;
-      if(existing)await db.from('daily_logs').update({data:mergedData}).eq('id',existing.id);
-      else await db.from('daily_logs').insert({coach_id:clientData.coach_id,client_id:clientData.id,date:today(),data:mergedData});
+      try{rpeErr=(await saveDailyLog(woDate,extra)).error;}catch(e){rpeErr=e;}
+      if(rpeErr)console.error('[RPE SÉANCE]',rpeErr);
     }
-    const{data:tlData}=await db.from('train_logs').select('*').eq('client_id',clientData.id).order('date',{ascending:false}).limit(30);
-    trainLogs=tlData||[];
-    const{data:nl}=await db.from('daily_logs').select('*').eq('client_id',clientData.id).order('date',{ascending:false}).limit(90);
-    dailyLogs=nl||[];
+    // Même limite que le chargement initial (200), sinon l'historique se raccourcit
+    const{data:tlData,error:tlErr}=await db.from('train_logs').select('*').eq('client_id',clientData.id).order('date',{ascending:false}).limit(200);
+    if(!tlErr)trainLogs=tlData||[];
+    await reloadDailyLogs();
     // Gamification: award points for workout
     await awardPoints('workout_complete',50,{session:sessionName});
     hideWorkoutSaveOverlay();
-    toast('Séance enregistrée !');
+    if(videoLost)toast('Séance enregistrée — vidéo non envoyée');
+    else if(rpeErr)toast('Séance enregistrée — ton ressenti n\'a pas pu être enregistré');
+    else toast('Séance enregistrée !');
   }
   switchTab('Home');
 }
@@ -4625,7 +4956,7 @@ function renderNutriList(){
   currentPlanIdx=null;
   nutriView='list';toggleFab();_ftClearSaveBar();_tblWide(false);
   let h=`<div style="display:flex;gap:8px;margin-bottom:16px"><button class="btn-gold" style="flex:1;padding:14px 16px;font-size:14px" onclick="openFoodTracker()">📝 Tracking alimentaire</button></div>`;
-  if(!plans.length){h+=`<div class="empty"><div class="empty-icon">🍽️</div><div class="empty-text">Aucun plan nutrition assigné.</div></div>`;document.getElementById('nutriContent').innerHTML=h;return;}
+  if(!plans.length){h+=_loadFailed.plans?_loadFailMsg('Ton plan nutrition'):`<div class="empty"><div class="empty-icon">🍽️</div><div class="empty-text">Aucun plan nutrition assigné.</div></div>`;document.getElementById('nutriContent').innerHTML=h;return;}
   plans.forEach((p,i)=>{
     const hideMacros=!!(p.hide_macros||p.hideMacros);
     const nJours=(p.jours||[]).length;
@@ -4865,7 +5196,7 @@ async function delWater(id){
   waterLogs=waterLogs.filter(l=>String(l.id)!==String(id));
   _waterRerender();
   try{
-    const{error}=await db.from('water_logs').delete().eq('id',id);
+    const error=_rowsErr(await db.from('water_logs').delete().eq('id',id).select('id'));
     if(error)throw error;
   }catch(e){console.error('[WATER DEL]',e);waterLogs=prev;_waterRerender();toast&&toast('Erreur suppression');}
 }
@@ -4943,7 +5274,7 @@ async function delSalt(id){
   saltLogs=saltLogs.filter(l=>String(l.id)!==String(id));
   _saltRerender();
   try{
-    const{error}=await db.from('salt_logs').delete().eq('id',id);
+    const error=_rowsErr(await db.from('salt_logs').delete().eq('id',id).select('id'));
     if(error)throw error;
   }catch(e){console.error('[SALT DEL]',e);saltLogs=prev;_saltRerender();toast&&toast('Erreur suppression');}
 }
@@ -5356,7 +5687,7 @@ async function addRecipeToMeal(id){
 async function deleteRecipe(id){
   const rec=clientRecipes.find(r=>r.id===id);if(!rec)return;
   if(!confirm('Supprimer la recette « '+rec.nom+' » ?'))return;
-  const{error}=await db.from('client_recipes').delete().eq('id',id);
+  const error=_rowsErr(await db.from('client_recipes').delete().eq('id',id).select('id'));
   if(error){toast('Erreur: '+error.message);return;}
   clientRecipes=clientRecipes.filter(r=>r.id!==id);
   _ftRenderResults();
@@ -5432,6 +5763,11 @@ function _recSearch(term){
   const box=document.getElementById('recAddResults');if(!box)return;
   const q=String(term||'').toLowerCase().trim();
   if(!q){box.innerHTML='';return;}
+  if(!_coachAlimsOk){
+    box.innerHTML='<div style="font-size:11px;color:var(--text3);padding:2px">Chargement des aliments…</div>';
+    ensureCoachAlims().then(ok=>{if(ok)_recSearch(document.getElementById('recAddSearch')?.value??term);else box.innerHTML='<div style="font-size:11px;color:var(--text3);padding:2px">Pas de connexion — réessaie</div>';});
+    return;
+  }
   const m=coachAlims.filter(a=>String(a.nom||'').toLowerCase().includes(q)).slice(0,6);
   box.innerHTML=m.length?m.map(a=>'<div class="card" style="padding:9px 12px;margin-bottom:5px;cursor:pointer;display:flex;align-items:center;gap:8px" onclick="_recAddAlim('+JSON.stringify(String(a.id))+')">'
       +'<div style="flex:1;min-width:0;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+_recEsc(a.nom)+'</div>'
@@ -5451,12 +5787,12 @@ async function recSheetSave(){
   if(!nom){toast('Donne un nom à ta recette');return;}
   const instr=String(document.getElementById('recInstr')?.value||'').trim();
   _recDraft.instr=instr;
-  let{error}=await db.from('client_recipes').update({nom:nom,items:_recDraft.items,instr}).eq('id',rec.id);
+  let error=_rowsErr(await db.from('client_recipes').update({nom:nom,items:_recDraft.items,instr}).eq('id',rec.id).select('id'));
   let instrPerdues=false;
   if(error&&/instr/i.test(error.message||'')){
     // Colonne « instr » pas encore en base : on enregistre le reste
     instrPerdues=true;
-    ({error}=await db.from('client_recipes').update({nom:nom,items:_recDraft.items}).eq('id',rec.id));
+    error=_rowsErr(await db.from('client_recipes').update({nom:nom,items:_recDraft.items}).eq('id',rec.id).select('id'));
   }
   if(error){toast('Erreur: '+error.message);return;}
   rec.nom=nom;
@@ -5608,6 +5944,13 @@ function _ftRenderResults(){
     } else {
       h=recents.map(_ftFoodRow).join('');
     }
+  } else if(!_coachAlimsOk){
+    // Base d'aliments pas encore là (chargée en arrière-plan) : on l'attend puis on réaffiche
+    h=`<div class="empty" style="padding:30px"><div class="spinner" style="margin:0 auto 12px"></div><div class="empty-text">Chargement des aliments…</div></div>`;
+    ensureCoachAlims().then(ok=>{
+      if(ok)_ftRenderResults();
+      else{const e=document.getElementById('ftResults');if(e)e.innerHTML=_loadFailMsgAlims();}
+    });
   } else {
     const term=(_ftSearchTerm||'').toLowerCase().trim();
     const pool=_ftShowScans?coachAlims:coachAlims.filter(a=>!_ftIsScan(a));
@@ -5633,10 +5976,11 @@ function _ftRenderSaveBar(){
   if(!n){if(bar)bar.remove();return;}
   if(!bar){bar=document.createElement('div');bar.id='ftSaveBar';document.body.appendChild(bar);}
   bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:150;padding:12px 16px calc(12px + var(--safe-b));background:linear-gradient(to top,var(--bg) 72%,transparent);display:flex;justify-content:center;pointer-events:none';
-  bar.innerHTML=`<button class="btn-gold" style="max-width:420px;width:100%;padding:15px;font-size:15px;box-shadow:0 6px 20px rgba(var(--gold-rgb),.4);pointer-events:auto" onclick="confirmAddSelected()">Sauvegarder (${n})</button>`;
+  bar.innerHTML=`<button class="btn-gold" style="max-width:420px;width:100%;padding:15px;font-size:15px;box-shadow:0 6px 20px rgba(var(--gold-rgb),.4);pointer-events:auto" onclick="confirmAddSelected(this)">Sauvegarder (${n})</button>`;
 }
 function _ftClearSaveBar(){const b=document.getElementById('ftSaveBar');if(b)b.remove();}
-async function confirmAddSelected(){
+function confirmAddSelected(btn){return _fzOnce('addfood',btn,_confirmAddSelected);}
+async function _confirmAddSelected(){
   const entries=Object.values(_ftSelected);
   if(!entries.length)return;
   const rows=entries.map(e=>{const a=e.aliment;return{coach_id:clientData.coach_id,client_id:clientData.id,date:ftDate,meal:_ftCurrentMeal,aliment_nom:a.nom,aliment_id:_ftIsUuid(a.id)?a.id:null,qte_g:e.qte_g,kcal:a.kcal,prot:a.prot,carb:a.carb,fat:a.fat,fibres:fibNum(a.fibres)};});
@@ -6002,6 +6346,12 @@ async function _bcStartCamera(){
   const setStatus=(html)=>{const s=document.getElementById('bcStatus');if(s)s.innerHTML=html;};
   const video=document.getElementById('bcVideo');
   if(!video)return;
+  // 0. Librairies de scan chargées seulement maintenant (ZXing + html5-qrcode, depuis vendor/)
+  if(typeof window.ZXingBrowser==='undefined'||typeof window.Html5Qrcode==='undefined'){
+    setStatus('Chargement du scanner…');
+    await loadScanLibs();
+    if(!document.getElementById('bcVideo'))return;   // scanner fermé entre-temps
+  }
   // 1. Détecte le support natif (toutes les formats 1D + QR pour bonus)
   let nativeFormats=[];
   if('BarcodeDetector' in window){
@@ -6298,6 +6648,8 @@ function _ftScanNorm(s){return String(s==null?'':s).toLowerCase().normalize('NFD
    catégorie) mais reste lisible par toutes les clientes du coach. */
 async function _shareScannedFood(c){
   if(!c||!c.nom)return;
+  // Sans la base d'aliments à jour, on ne peut pas savoir s'il est déjà partagé : on s'abstient
+  if(!(await ensureCoachAlims()))return;
   try{
     const nom=c.brand?(c.brand+' — '+c.nom):c.nom;
     const cle=_ftScanNorm(nom);
@@ -6351,7 +6703,7 @@ async function deleteFoodLog(id){
   if(!confirm('Supprimer cet aliment ?'))return;
   _delFoodBusy=true;
   try{
-    const{error}=await db.from('food_logs').delete().eq('id',id);
+    const error=_rowsErr(await db.from('food_logs').delete().eq('id',id).select('id'));
     if(error){toast('Erreur: '+error.message);return;}
     foodLogs=foodLogs.filter(l=>String(l.id)!==String(id));
     toast('Aliment supprimé ✓');
@@ -6774,6 +7126,11 @@ function foodSubCategory(alim){
 }
 
 function showFoodSwap(planIdx,dayIdx,ri,ai){
+  if(!_coachAlimsOk){
+    toast('Chargement des aliments…');
+    ensureCoachAlims().then(ok=>{if(ok)showFoodSwap(planIdx,dayIdx,ri,ai);else toast('Pas de connexion — réessaie');});
+    return;
+  }
   const p=plans[planIdx],day=(p.jours||[])[dayIdx];
   if(!day)return;
   const meal=day.repas[ri];
@@ -6994,7 +7351,7 @@ function _renderDynQuestionInput(q,inpId,value){
       return`<input type="text" class="form-input" id="${inpId}" value="${String(v).replace(/"/g,'&quot;')}" placeholder="Ta réponse...">`;
     case 'number':{
       const step=q.step||1;const unit=q.unit||'';
-      return`<div style="display:flex;align-items:center;gap:8px"><input type="number" step="${step}" class="form-input" id="${inpId}" value="${v||''}" placeholder="Ex: ${step<1?'7.5':'10'}" style="flex:1">${unit?`<span style="font-size:13px;color:var(--text3);font-weight:600">${unit}</span>`:''}</div>`;
+      return`<div style="display:flex;align-items:center;gap:8px"><input type="text" inputmode="decimal" autocomplete="off" class="form-input" id="${inpId}" value="${v||''}" placeholder="Ex: ${step<1?'7,5':'10'}" style="flex:1">${unit?`<span style="font-size:13px;color:var(--text3);font-weight:600">${unit}</span>`:''}</div>`;
     }
     case 'rating':{
       const scale=q.scale||5;const cur=parseInt(v)||0;
@@ -7024,13 +7381,13 @@ function _renderDynQuestionInput(q,inpId,value){
   }
 }
 function setYesNo(inpId,val){
-  const hid=document.getElementById(inpId);if(hid)hid.value=val;
+  const hid=document.getElementById(inpId);if(hid){hid.value=val;_fzFire(hid);}
   const yes=document.getElementById(inpId+'_yes');const no=document.getElementById(inpId+'_no');
   if(yes){yes.style.borderColor=val==='Oui'?'var(--gold)':'var(--border)';yes.style.background=val==='Oui'?'var(--gold)':'var(--white)';yes.style.color=val==='Oui'?'white':'var(--text2)';}
   if(no){no.style.borderColor=val==='Non'?'var(--gold)':'var(--border)';no.style.background=val==='Non'?'var(--gold)':'var(--white)';no.style.color=val==='Non'?'white':'var(--text2)';}
 }
 function setChoiceOpt(inpId,val){
-  const hid=document.getElementById(inpId);if(hid)hid.value=val;
+  const hid=document.getElementById(inpId);if(hid){hid.value=val;_fzFire(hid);}
   const btns=document.querySelectorAll('[id^="'+inpId+'_"]');
   btns.forEach(b=>{const isSel=b.textContent===val;b.style.borderColor=isSel?'var(--gold)':'var(--border)';b.style.background=isSel?'var(--gold)':'var(--white)';b.style.color=isSel?'white':'var(--text2)';});
 }
@@ -7041,7 +7398,7 @@ function renderReponses(rep){
     const val=rep[q.id];
     if(!val)return;
     h+=`<div style="margin-bottom:10px">`;
-    h+=`<div style="font-size:10px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;display:flex;align-items:center;gap:5px"><i class="fas ${q.icon}" style="font-size:10px"></i>${q.section}</div>`;
+    h+=`<div style="font-size:10px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;display:flex;align-items:center;gap:5px">${faIco(q.icon,10)}${q.section}</div>`;
     h+=`<div style="font-size:13px;color:var(--text);line-height:1.5;white-space:pre-wrap;padding:8px 12px;background:var(--bg2);border-radius:8px">${val}</div>`;
     h+=`</div>`;
   });
@@ -7072,7 +7429,7 @@ function showBilanForm(editBilanId){
   h+=`<div class="form-group"><label class="form-label">Photos (max 15)</label><div class="photo-grid" id="photoGrid"></div></div>`;
 
   // Q1 - Attitude gauge
-  h+=`<div class="bilan-section-title"><i class="fas fa-brain"></i> ATTITUDE</div>`;
+  h+=`<div class="bilan-section-title">${faIco('fa-brain')} ATTITUDE</div>`;
   h+=`<div class="form-group"><div class="bilan-q-label">Ton attitude cette semaine a-t-elle été le reflet de tes objectifs ?</div>`;
   h+=`<div class="bilan-gauge" id="gaugeAttitude">`;
   for(let i=1;i<=10;i++)h+=`<div class="bilan-gauge-dot${rep.attitude&&i<=rep.attitude?' active':''}" onclick="setGauge(${i})" data-val="${i}">${i}</div>`;
@@ -7081,17 +7438,17 @@ function showBilanForm(editBilanId){
   // Questions dynamiques (bilan)
   bilanQuestions.forEach(q=>{
     const req=q.required?'<span style="color:color-mix(in srgb,#dc2626 var(--ink,100%),var(--text));font-weight:800" title="Obligatoire">*</span>':'';
-    h+=`<div class="bilan-section-title"><i class="fas ${q.icon||'fa-circle'}"></i> ${q.section||''} ${req}</div>`;
+    h+=`<div class="bilan-section-title">${faIco(q.icon)} ${q.section||''} ${req}</div>`;
     h+=`<div class="form-group"><div class="bilan-q-label">${q.label||''}</div>`;
     h+=_renderDynQuestionInput(q,'bilan_'+q.id,rep[q.id]);
     h+=`</div>`;
   });
 
   // Mensurations optionnelles
-  h+=`<div class="bilan-section-title"><i class="fas fa-ruler"></i> MENSURATIONS <span class="bilan-optional-tag">Optionnel</span></div>`;
-  h+=`<div class="form-group"><div class="bilan-q-label">Biceps (cm)</div><input type="number" step="0.1" class="form-input" id="bilanBiceps" placeholder="Ex: 35.5" value="${rep.biceps||''}"></div>`;
-  h+=`<div class="form-group"><div class="bilan-q-label">Tour de nombril (cm)</div><input type="number" step="0.1" class="form-input" id="bilanNombril" placeholder="Ex: 82" value="${rep.nombril||''}"></div>`;
-  h+=`<div class="form-group"><div class="bilan-q-label">Tour de poitrine (cm)</div><input type="number" step="0.1" class="form-input" id="bilanPoitrine" placeholder="Ex: 98" value="${rep.poitrine||''}"></div>`;
+  h+=`<div class="bilan-section-title">${faIco('fa-ruler')} MENSURATIONS <span class="bilan-optional-tag">Optionnel</span></div>`;
+  h+=`<div class="form-group"><div class="bilan-q-label">Biceps (cm)</div><input type="text" inputmode="decimal" autocomplete="off" class="form-input" id="bilanBiceps" placeholder="Ex: 35,5" value="${rep.biceps||''}"></div>`;
+  h+=`<div class="form-group"><div class="bilan-q-label">Tour de nombril (cm)</div><input type="text" inputmode="decimal" autocomplete="off" class="form-input" id="bilanNombril" placeholder="Ex: 82" value="${rep.nombril||''}"></div>`;
+  h+=`<div class="form-group"><div class="bilan-q-label">Tour de poitrine (cm)</div><input type="text" inputmode="decimal" autocomplete="off" class="form-input" id="bilanPoitrine" placeholder="Ex: 98" value="${rep.poitrine||''}"></div>`;
 
   if(rep.attitude)bilanAttitude=rep.attitude;
   h+=`<button class="btn-gold" onclick="submitBilan()" style="margin-top:16px;margin-bottom:40px">${editing?'Mettre à jour':'Envoyer le bilan'}</button>`;
@@ -7100,10 +7457,12 @@ function showBilanForm(editBilanId){
   renderPhotoGrid();
   // Auto-resize textareas with content
   document.querySelectorAll('#bilanContent textarea').forEach(ta=>{if(ta.value){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';}});
+  if(!editing)_draftBilanRestore();   // bilan commencé et pas envoyé : on le remet
 }
 let bilanAttitude=0;
 function setGauge(val){
   bilanAttitude=val;
+  _draftBilanSave();
   document.querySelectorAll('#gaugeAttitude .bilan-gauge-dot').forEach(d=>{
     const v=parseInt(d.dataset.val);
     d.classList.toggle('active',v<=val);
@@ -7146,15 +7505,17 @@ async function submitBilan(){
   const missing=[];
   bilanQuestions.forEach(q=>{
     const e=document.getElementById('bilan_'+q.id);
-    const val=e?(e.value||'').trim():'';
+    let val=e?(e.value||'').trim():'';
+    if(q.type==='number')val=val.replace(',','.');   // virgule acceptée, enregistrée avec un point comme avant
     if(val)rep[q.id]=val;
     if(q.required&&!val)missing.push(q.section||q.label);
   });
   if(missing.length){toast('Champs obligatoires : '+missing.slice(0,3).join(', ')+(missing.length>3?'…':''));return;}
   // Mensurations optionnelles
-  const bic=document.getElementById('bilanBiceps').value;if(bic)rep.biceps=bic;
-  const nom=document.getElementById('bilanNombril').value;if(nom)rep.nombril=nom;
-  const poi=document.getElementById('bilanPoitrine').value;if(poi)rep.poitrine=poi;
+  const _dec=id=>String(document.getElementById(id).value||'').trim().replace(',','.');
+  const bic=_dec('bilanBiceps');if(bic)rep.biceps=bic;
+  const nom=_dec('bilanNombril');if(nom)rep.nombril=nom;
+  const poi=_dec('bilanPoitrine');if(poi)rep.poitrine=poi;
   // Acquisition du verrou + désactivation visuelle du bouton (UX feedback)
   _bilanSubmitting=true;
   const submitBtn=document.querySelector('#bilanContent button.btn-gold');
@@ -7173,13 +7534,14 @@ async function submitBilan(){
     //    SANS attendre Drive : une photo lente/HS ne doit jamais faire perdre le bilan ni la notif coach.
     let bilanId=bilanEditId;
     if(wasEdit){
-      const{error}=await db.from('bilans').update({titre,date:d,photos:keptUrls,reponses:rep,read:false}).eq('id',bilanEditId);
+      const error=_rowsErr(await db.from('bilans').update({titre,date:d,photos:keptUrls,reponses:rep,read:false}).eq('id',bilanEditId).select('id'));
       if(error){toast('Erreur: '+error.message);return;}
     } else {
       const{data,error}=await db.from('bilans').insert({coach_id:clientData.coach_id,client_id:clientData.id,titre,date:d,photos:keptUrls,reponses:rep,read:false}).select('id').single();
       if(error){toast('Erreur: '+error.message);return;}
       bilanId=data&&data.id;
     }
+    if(!wasEdit)_draftBilanClear();   // bilan enregistré : le brouillon n'a plus lieu d'être
 
     // 2) Bilan sauvegardé → on notifie le coach (Discord) et on crédite les points immédiatement.
     //    Isolé dans son propre try : un souci de gamification ne doit pas masquer le succès du bilan.
@@ -7188,8 +7550,10 @@ async function submitBilan(){
         await awardPoints('bilan_submit',75,{date:d});
         if(photoCount>0) await awardPoints('bilan_photo',50,{photos:photoCount});
       }catch(pe){console.warn('[bilan points]',pe);}
+      // keepalive : la notification part même si la cliente ferme l'app juste après.
       enTetesFonction().then(h=>fetch(SUPA+'/functions/v1/notify-webhook',{
         method:'POST',
+        keepalive:true,
         headers:h,
         body:JSON.stringify({
           coach_id:clientData.coach_id,
@@ -7298,7 +7662,7 @@ function rateDotsField(id,label,max,value){
   return`<div class="suivi-field"><div class="suivi-field-label">${label} <span>${sub}</span></div><input type="hidden" id="${id}" value="${v||''}">${dots}${jaugeLegendeHTML(label,max)}</div>`;
 }
 function setRateDot(id,val){
-  const hid=document.getElementById(id);if(hid)hid.value=val;
+  const hid=document.getElementById(id);if(hid){hid.value=val;_fzFire(hid);}
   const wrap=document.getElementById(id+'_dots');if(!wrap)return;
   wrap.setAttribute('data-val',val);
   wrap.querySelectorAll('.rate-dot').forEach(d=>{const dv=parseInt(d.dataset.val);d.classList.toggle('active',dv<=val);});
@@ -7339,6 +7703,7 @@ function renderSuivi(){
   h+=_renderSuiviChart();
   document.getElementById('suiviContent').innerHTML=h;
   if(suiviView==='table')_wkUpdateAvg();
+  else _draftDailyRestore();   // saisie pas encore envoyée de ce jour : on la remet
 }
 function _renderSuiviForm(){
   const log=dailyLogs.find(l=>l.date===suiviDate);
@@ -7367,12 +7732,12 @@ function _renderSuiviForm(){
     } else {
       // number (default)
       const step=q.step||0.1;const unit=q.unit?`<span> (${q.unit})</span>`:'';
-      h+=`<div class="suivi-field"><div class="suivi-field-label">${q.label}${unit}${subLabel}${req}</div><input type="number" step="${step}" id="dq_${_slug(q.id)}" value="${d[q.id]||''}" placeholder="Ex: ${step<1?'7.5':'10'}"></div>`;
+      h+=`<div class="suivi-field"><div class="suivi-field-label">${q.label}${unit}${subLabel}${req}</div><input type="text" inputmode="decimal" autocomplete="off" id="dq_${_slug(q.id)}" value="${d[q.id]??''}" placeholder="Ex: ${step<1?'7,5':'10'}"></div>`;
     }
   });
   h+=`<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
-    <button class="btn-gold" onclick="saveSuivi(false)">Enregistrer le rapport complet</button>
-    <button class="btn-outline" onclick="saveSuivi(true)">⚖️ Enregistrer seulement la pesée</button>
+    <button class="btn-gold" onclick="saveSuivi(false,this)">Enregistrer le rapport complet</button>
+    <button class="btn-outline" onclick="saveSuivi(true,this)">⚖️ Enregistrer seulement la pesée</button>
     <div style="font-size:11px;color:var(--text3);text-align:center;line-height:1.4">Tu peux enregistrer ta pesée le matin, puis compléter le reste du rapport le soir.</div>
   </div></div>`;
   return h;
@@ -7468,8 +7833,7 @@ function _wkCellInput(q,qi,di,day,val){
   if(q.type==='percent'){
     return`<input type="number" inputmode="numeric" min="0" max="100" step="5" value="${esc(v)}" placeholder="—" ${attrs}>`;
   }
-  const step=q.step||1;
-  return`<input type="number" inputmode="decimal" step="${step}" value="${esc(v)}" placeholder="—" ${attrs}>`;
+  return`<input type="text" inputmode="decimal" autocomplete="off" value="${esc(v)}" placeholder="—" ${attrs}>`;
 }
 function _renderSuiviTable(){
   const esc=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -7529,10 +7893,17 @@ function _renderSuiviTable(){
     <div class="wk-row wk-arow">${avg}</div>
   </div></div></div>`;
   h+=`<div class="wk-hint"><span style="font-size:13px">↔</span><span>Fais défiler le tableau vers la droite pour voir toutes les colonnes — la colonne des jours reste visible. Vider une case n'efface rien : pour corriger une valeur, remplace-la.</span></div>`;
-  h+=`<button class="btn-gold" id="wkSaveBtn" style="margin-top:12px;opacity:.5" disabled onclick="saveSuiviWeek()">Enregistrer la semaine</button>`;
+  h+=`<button class="btn-gold" id="wkSaveBtn" style="margin-top:12px;opacity:.5" disabled onclick="saveSuiviWeek(this)">Enregistrer la semaine</button>`;
   return h;
 }
+let _wkSaving=false;
 async function saveSuiviWeek(){
+  if(_wkSaving)return;      // anti-double-appui
+  _wkSaving=true;
+  try{await _saveSuiviWeek();}
+  finally{_wkSaving=false;_wkSyncSaveBtn();}
+}
+async function _saveSuiviWeek(){
   const byId={};activeDailyQuestions().forEach(q=>{byId[q.id]=q;});
   // Prépare les données jour par jour. Une case vidée est ignorée (elle n'efface
   // pas la valeur déjà enregistrée), donc un jour peut se retrouver sans rien à écrire.
@@ -7564,22 +7935,19 @@ async function saveSuiviWeek(){
   const btn=document.getElementById('wkSaveBtn');
   if(btn){btn.disabled=true;btn.textContent='Enregistrement…';}
   for(const{date,data} of todo){
-    const existing=dailyLogs.find(l=>l.date===date);
-    const merged=existing?{...existing.data,...data}:data;
-    const res=existing
-      ? await db.from('daily_logs').update({data:merged}).eq('id',existing.id)
-      : await db.from('daily_logs').insert({coach_id:clientData.coach_id,client_id:clientData.id,date,data:merged});
-    if(res.error){
-      console.error('[SAVE SEMAINE]',res.error,{date});
-      toast('Erreur d\'enregistrement : '+(res.error.message||res.error));
-      _wkSyncSaveBtn();
+    let err=null;
+    try{err=(await saveDailyLog(date,data)).error;}catch(e){err=e;}
+    if(err){
+      console.error('[SAVE SEMAINE]',err,{date});
+      toast('Erreur d\'enregistrement : '+(err.message||err));
+      await reloadDailyLogs();
       return;
     }
+    delete _wkEdits[date];   // jour enregistré : un nouvel essai ne le renverra pas
   }
   const touchedToday=dates.includes(today());
   _wkEdits={};
-  const{data:nl}=await db.from('daily_logs').select('*').eq('client_id',clientData.id).order('date',{ascending:false}).limit(90);
-  dailyLogs=nl||[];
+  await reloadDailyLogs();
   toast(cleared?'Enregistré ✓ — une case vidée n\'efface pas ce qui est déjà enregistré'
     :(dates.length>1?dates.length+' jours enregistrés ✓':'Journée enregistrée ✓'));
   // Mêmes points que le questionnaire, uniquement sur la journée du jour
@@ -7614,7 +7982,9 @@ function renderChart(data){
   return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--gold)" stop-opacity=".25"/><stop offset="100%" stop-color="var(--gold)" stop-opacity="0"/></linearGradient></defs>${grid}<polygon points="${area}" fill="url(#cg)"/><polyline points="${pts}" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${coords.map((c,i)=>i===coords.length-1?`<circle cx="${c.x}" cy="${c.y}" r="4.5" fill="var(--gold)"/>`:`<circle cx="${c.x}" cy="${c.y}" r="2.5" fill="var(--gold)" opacity=".5"/>`).join('')}${dates}</svg>`;
 }
 
-async function saveSuivi(weighInOnly){
+// Les deux boutons (rapport complet / pesée) partagent le même verrou : un seul enregistrement à la fois
+function saveSuivi(weighInOnly,btn){return _fzOnce('suivi',btn,()=>_saveSuivi(weighInOnly));}
+async function _saveSuivi(weighInOnly){
   const data={date:suiviDate};
   if(weighInOnly){
     // Pesée seule : on n'enregistre QUE le poids. Les autres champs (dont le slider %
@@ -7623,7 +7993,7 @@ async function saveSuivi(weighInOnly){
     const wq=qs.find(q=>q.id==='Poids')||qs.find(q=>(q.unit||'').toLowerCase()==='kg');
     if(!wq){toast('La pesée n\'est pas activée dans ton rapport');return;}
     const wEl=wq?document.getElementById('dq_'+_slug(wq.id)):null;
-    const wv=wEl?parseFloat((wEl.value||'').trim()):NaN;
+    const wv=wEl?parseFloat((wEl.value||'').trim().replace(',','.')):NaN;
     if(isNaN(wv)){toast('Saisis ton poids pour enregistrer la pesée');return;}
     data[wq.id]=wv;
   } else {
@@ -7633,29 +8003,24 @@ async function saveSuivi(weighInOnly){
       const raw=(el.value||'').trim();
       if(raw===''){if(q.required)missing.push(q.label||q.id);return;}
       if(q.type==='textarea'||q.type==='yesno'||q.type==='choice'){data[q.id]=raw;}
-      else{const num=parseFloat(raw);if(!isNaN(num))data[q.id]=num;}
+      else{const num=parseFloat(raw.replace(',','.'));if(!isNaN(num))data[q.id]=num;}
     });
     if(missing.length){toast('Champs requis : '+missing.slice(0,3).join(', '));return;}
   }
 
-  const existing=dailyLogs.find(l=>l.date===suiviDate);
-  const mergedData=existing?{...existing.data,...data}:data;
-  let error;
-  if(existing){
-    const{error:e}=await db.from('daily_logs').update({data:mergedData}).eq('id',existing.id);
-    error=e;
-  } else {
-    const{error:e}=await db.from('daily_logs').insert({coach_id:clientData.coach_id,client_id:clientData.id,date:suiviDate,data:mergedData});
-    error=e;
-  }
+  // Met à jour la ligne du jour (la plus récente s'il y en a deux), n'en crée jamais une de plus
+  let error=null;
+  try{error=(await saveDailyLog(suiviDate,data)).error;}catch(e){error=e;}
   if(error){
-    console.error('[SAVE SUIVI]',error,{client_id:clientData.id,date:suiviDate});
+    console.error('[SAVE SUIVI]',error,{date:suiviDate});
     toast('Erreur d\'enregistrement : '+(error.message||String(error)));
     return;
   }
+  // Brouillon : la pesée seule ne vide que le poids, le rapport complet vide tout
+  if(weighInOnly)_draftDailyForget(suiviDate,Object.keys(data).filter(k=>k!=='date'));
+  else _draftDailyClear(suiviDate);
   toast(weighInOnly?'Pesée enregistrée ✓ — pense à compléter ton rapport ce soir':'Données enregistrées !');
-  const{data:nl}=await db.from('daily_logs').select('*').eq('client_id',clientData.id).order('date',{ascending:false}).limit(90);
-  dailyLogs=nl||[];
+  await reloadDailyLogs();
   // Gamification : les 25 pts "rapport quotidien" ne sont crédités qu'au rapport COMPLET (pas à la pesée seule).
   if(!weighInOnly) await awardPoints('daily_report',25,{date:suiviDate});
   if(data['Poids']) await awardPoints('weight_logged',15,{weight:data['Poids']});
@@ -7879,6 +8244,7 @@ function renderEstResult(est,plan_macros){
 async function saveEstToLog(){
   const est=window._lastEstimation;if(!est)return;
   const btn=document.getElementById('estSaveBtn');
+  if(btn.disabled)return;   // anti-double-appui
   btn.disabled=true;btn.textContent='Enregistrement...';
 
   const avgKcal=Math.round((est.kcal_min+est.kcal_max)/2);
@@ -7892,19 +8258,18 @@ async function saveEstToLog(){
   const estEntry={nom:est.nom,kcal:avgKcal,prot:avgProt,carb:avgCarb,fat:avgFat,...(hasFib?{fibres:avgFib}:{}),items:est.items||[],timestamp:new Date().toISOString()};
   const ctxLine=`[Estimation IA] ${est.nom} : ~${avgKcal} kcal (P${avgProt} G${avgCarb} L${avgFat}${hasFib?' Fi'+avgFib:''})`;
 
-  const existing=dailyLogs.find(l=>l.date===today());
-  let data=existing?{...existing.data}:{};
-  // Append to meal_estimations array
-  if(!data.meal_estimations)data.meal_estimations=[];
-  data.meal_estimations.push(estEntry);
-  // Append to Contexte
-  data['Contexte']=data['Contexte']?data['Contexte']+'\n'+ctxLine:ctxLine;
+  // Ajout à la journée en partant des données relues en base (jamais d'un cache périmé)
+  const addEst=cur=>{
+    const data={...cur};
+    data.meal_estimations=Array.isArray(data.meal_estimations)?data.meal_estimations.concat([estEntry]):[estEntry];
+    data['Contexte']=data['Contexte']?data['Contexte']+'\n'+ctxLine:ctxLine;
+    return data;
+  };
 
   try{
-    if(existing)await db.from('daily_logs').update({data}).eq('id',existing.id);
-    else await db.from('daily_logs').insert({coach_id:clientData.coach_id,client_id:clientData.id,date:today(),data});
-    const{data:nl}=await db.from('daily_logs').select('*').eq('client_id',clientData.id).order('date',{ascending:false}).limit(90);
-    dailyLogs=nl||[];
+    const{error}=await saveDailyLog(today(),addEst);
+    if(error)throw new Error(error.message||String(error));
+    await reloadDailyLogs();
     btn.textContent='Enregistre !';
     toast('Estimation enregistree dans ton suivi');
     setTimeout(()=>closeMealEstimator(),1200);
@@ -7925,24 +8290,28 @@ async function loadGamification(){
       db.from('point_transactions').select('*').eq('client_id',clientData.id).order('created_at',{ascending:false}).limit(50),
       db.from('notifications').select('*').eq('client_id',clientData.id).order('created_at',{ascending:false}).limit(30)
     ]);
-    if(r1.data){
+    if(r1.error){
+      // Lecture impossible (réseau…) : on ne remet RIEN à zéro et on ne crée rien
+      console.warn('[GAMIF] lecture des points',r1.error.message||r1.error);
+    } else if(r1.data){
       clientPoints={total_points:r1.data.total_points,monthly_points:r1.data.monthly_points,usable_balance:r1.data.usable_balance,level:r1.data.level,leaderboard_opt_in:r1.data.leaderboard_opt_in};
     } else {
-      await db.from('client_points').insert({client_id:clientData.id,coach_id:clientData.coach_id,total_points:0,monthly_points:0,usable_balance:0,level:'bronze'});
+      // La base a répondu qu'il n'y a pas encore de ligne : on la crée
+      const{error:insErr}=await db.from('client_points').insert({client_id:clientData.id,coach_id:clientData.coach_id,total_points:0,monthly_points:0,usable_balance:0,level:'bronze'});
+      if(insErr)console.warn('[GAMIF] création des points',insErr.message);
       clientPoints={total_points:0,monthly_points:0,usable_balance:0,level:'bronze',leaderboard_opt_in:true};
     }
-    clientBadges=r2.data||[];
-    pointTransactions=r3.data||[];
-    gamifNotifications=r4.data||[];
-    unreadNotifs=(r4.data||[]).filter(n=>!n.read).length;
+    if(!r2.error)clientBadges=r2.data||[];
+    if(!r3.error)pointTransactions=r3.data||[];
+    if(!r4.error){gamifNotifications=r4.data||[];unreadNotifs=(r4.data||[]).filter(n=>!n.read).length;}
     const[r5,r6,r7]=await Promise.all([
       db.from('client_points').select('client_id,monthly_points,level,clients(first_name)').eq('coach_id',clientData.coach_id).eq('leaderboard_opt_in',true).order('monthly_points',{ascending:false}).limit(10),
       db.from('coach_rewards').select('*').eq('coach_id',clientData.coach_id).eq('active',true).order('cost'),
       db.from('reward_requests').select('*').eq('client_id',clientData.id).order('created_at',{ascending:false}).limit(20)
     ]);
-    gamifLeaderboard=(r5.data||[]).map(r=>({client_id:r.client_id,first_name:r.clients?.first_name||'?',monthly_points:r.monthly_points,level:r.level}));
-    coachRewards=r6.data||[];
-    myRewardRequests=r7.data||[];
+    if(!r5.error)gamifLeaderboard=(r5.data||[]).map(r=>({client_id:r.client_id,first_name:r.clients?.first_name||'?',monthly_points:r.monthly_points,level:r.level}));
+    if(!r6.error)coachRewards=r6.data||[];
+    if(!r7.error)myRewardRequests=r7.data||[];
   }catch(e){console.error('[GAMIF LOAD]',e);}
   updateNotifBadge();
 }
@@ -7965,15 +8334,18 @@ async function awardPoints(action,points,metadata){
     if(dailyCapped.includes(action)&&todayTx.length>=1)return;
     if(action==='exercise_progression'&&todayTx.length>=10)return;
     if(action==='complementary_activity'&&todayTx.length>=2)return;
+    // Total relu en base juste avant d'écrire : jamais à partir d'un total en cache
+    // (un cache à zéro après un chargement raté effacerait les points de la cliente)
+    const{data:cur,error:rdErr}=await db.from('client_points').select('total_points,monthly_points,usable_balance,level').eq('client_id',clientData.id).maybeSingle();
+    if(rdErr||!cur){console.warn('[AWARD] points non relus, rien n\'est écrit',rdErr&&rdErr.message);return;}
     const{error:txErr}=await db.from('point_transactions').insert({client_id:clientData.id,coach_id:clientData.coach_id,action,points,metadata:metadata||{}});
-    if(txErr)return;
-    const oldLevel=clientPoints.level;
-    clientPoints.total_points+=points;
-    clientPoints.monthly_points+=points;
-    clientPoints.usable_balance+=points;
-    const newLv=getLevel(clientPoints.total_points);
-    clientPoints.level=newLv.key;
-    await db.from('client_points').update({total_points:clientPoints.total_points,monthly_points:clientPoints.monthly_points,usable_balance:clientPoints.usable_balance,level:newLv.key,updated_at:new Date().toISOString()}).eq('client_id',clientData.id);
+    if(txErr){console.warn('[AWARD] transaction',txErr.message);return;}
+    const oldLevel=cur.level||clientPoints.level;
+    const tot=(parseInt(cur.total_points)||0)+points,mon=(parseInt(cur.monthly_points)||0)+points,bal=(parseInt(cur.usable_balance)||0)+points;
+    const newLv=getLevel(tot);
+    const upErr=_rowsErr(await db.from('client_points').update({total_points:tot,monthly_points:mon,usable_balance:bal,level:newLv.key,updated_at:new Date().toISOString()}).eq('client_id',clientData.id).select('id'));
+    if(upErr){console.error('[AWARD] total non mis à jour',upErr.message);return;}
+    clientPoints.total_points=tot;clientPoints.monthly_points=mon;clientPoints.usable_balance=bal;clientPoints.level=newLv.key;
     pointTransactions.unshift({action,points,metadata:metadata||{},created_at:new Date().toISOString()});
     showPointsToast(points,actionLabel(action));
     if(oldLevel!==newLv.key)showLevelUpAnimation(newLv.key);
@@ -8137,7 +8509,8 @@ function openNotifPage(){
 }
 function closeNotifPage(){document.getElementById('notifPage').classList.remove('show');}
 async function markAllNotifsRead(){
-  await db.from('notifications').update({read:true}).eq('client_id',clientData.id).eq('read',false);
+  const res=await db.from('notifications').update({read:true}).eq('client_id',clientData.id).eq('read',false).select('id');
+  if(res.error||(unreadNotifs>0&&!(res.data||[]).length)){toast('Notifications non mises à jour — réessaie');return;}
   gamifNotifications.forEach(n=>n.read=true);
   unreadNotifs=0;
   updateNotifBadge();
@@ -8397,7 +8770,8 @@ function toggleCourseVideo(uid){
 }
 
 async function toggleLeaderboard(optIn){
-  await db.from('client_points').update({leaderboard_opt_in:optIn}).eq('client_id',clientData.id);
+  const error=_rowsErr(await db.from('client_points').update({leaderboard_opt_in:optIn}).eq('client_id',clientData.id).select('id'));
+  if(error){toast('Choix non enregistré : '+error.message);if(typeof renderBonus==='function')renderBonus();return;}
   clientPoints.leaderboard_opt_in=optIn;
 }
 
@@ -8512,6 +8886,134 @@ function renderHomeLevelStrip(){
   </div>`;
 }
 
+/* ===== SAISIE EN COURS =====
+   Un champ modifié et pas encore envoyé (bilan, rapport, tableau de la semaine, ajout
+   d'aliment, activité, tchat, profil…) : la mise à jour automatique ne recharge pas la
+   page, elle propose un bandeau « Mettre à jour » que la cliente touche quand elle veut. */
+const _fzDirtyEls=new Set();
+function _fzTrackDirty(el){
+  if(!el||!el.tagName||!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))return;
+  if(el.type==='checkbox'||el.type==='radio'||el.type==='file'||el.type==='search')return;   // enregistrés aussitôt / pas des saisies
+  if(/search/i.test(el.id||''))return;                                                       // champs de recherche
+  _fzDirtyEls.add(el);
+}
+document.addEventListener('input',e=>_fzTrackDirty(e.target),true);
+document.addEventListener('change',e=>_fzTrackDirty(e.target),true);
+function _fzShown(el){const t=el.type==='hidden'?el.parentElement:el;return !!t&&t.getClientRects().length>0;}
+function _fzFormBusy(){
+  for(const el of Array.from(_fzDirtyEls)){
+    if(!document.body.contains(el)){_fzDirtyEls.delete(el);continue;}   // formulaire envoyé ou fermé
+    if(!_fzShown(el))continue;                                            // écran masqué
+    if(el.type==='hidden'||el.type==='range'||el.tagName==='SELECT')return true;
+    if(String(el.value||'').trim()!=='')return true;
+  }
+  try{if(typeof _wkEditCount==='function'&&_wkEditCount()>0)return true;}catch(e){}
+  try{if(_ftSelected&&Object.keys(_ftSelected).length&&document.getElementById('ftSaveBar'))return true;}catch(e){}
+  return false;
+}
+// Les jauges (points cliquables) écrivent dans un champ caché : on prévient comme une saisie
+function _fzFire(el){try{if(el)el.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}}
+
+/* ===== BROUILLONS (bilan hebdo + rapport quotidien) =====
+   Enregistrés dans le téléphone à chaque saisie, clé par cliente + date. Réponses texte et
+   chiffres seulement (pas les photos). Effacés après un envoi réussi, purgés après 7 jours. */
+const DRAFT_PREFIX='fz_draft_';
+const DRAFT_MAX_AGE=7*86400000;
+function _draftKey(kind,date){return DRAFT_PREFIX+kind+'_'+(clientData&&clientData.id)+'_'+date;}
+function _draftGet(key){try{const d=JSON.parse(localStorage.getItem(key)||'null');if(!d||!d.vals)return null;if(Date.now()-(d.ts||0)>DRAFT_MAX_AGE){localStorage.removeItem(key);return null;}return d;}catch(e){return null;}}
+function _draftPut(key,vals,extra){try{localStorage.setItem(key,JSON.stringify({ts:Date.now(),vals,...(extra||{})}));}catch(e){}}
+function _draftDel(key){try{localStorage.removeItem(key);}catch(e){}}
+function _draftPurge(){
+  try{
+    const old=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);if(!k||k.indexOf(DRAFT_PREFIX)!==0)continue;
+      let d=null;try{d=JSON.parse(localStorage.getItem(k));}catch(e){}
+      if(!d||Date.now()-(d.ts||0)>DRAFT_MAX_AGE)old.push(k);
+    }
+    old.forEach(k=>localStorage.removeItem(k));
+  }catch(e){}
+}
+_draftPurge();
+// Remet une valeur dans un champ du formulaire, jauges et boutons compris
+let _draftRestoring=false;
+// Renvoie true si la valeur affichée a changé
+function _draftSetField(id,val){
+  const el=document.getElementById(id);if(!el||val==null)return false;
+  if(String(el.value)===String(val))return false;
+  _fzTrackDirty(el);
+  if(document.getElementById(id+'_dots')){setRateDot(id,parseInt(val)||0);return true;}
+  if(document.getElementById(id+'_yes')){setYesNo(id,val);return true;}
+  if(el.type==='hidden'&&document.getElementById(id+'_0')){setChoiceOpt(id,val);return true;}
+  el.value=val;
+  if(el.type==='range'){const v=document.getElementById(id+'_val'),f=document.getElementById(id+'_fill');if(v)v.textContent=val+'%';if(f)f.style.width=val+'%';}
+  if(el.tagName==='TEXTAREA'&&val){el.style.height='auto';el.style.height=el.scrollHeight+'px';}
+  return true;
+}
+// --- Rapport quotidien (vue questionnaire) ---
+function _draftDailyIds(){return activeDailyQuestions().map(q=>'dq_'+_slug(q.id));}
+function _draftDailySave(){
+  if(_draftRestoring)return;
+  if(suiviView!=='form'||!suiviDate||!document.getElementById('suiviContent'))return;
+  const vals={};
+  activeDailyQuestions().forEach(q=>{const el=document.getElementById('dq_'+_slug(q.id));if(el)vals[q.id]=el.value;});
+  _draftPut(_draftKey('daily',suiviDate),vals);
+}
+function _draftDailyRestore(){
+  const d=_draftGet(_draftKey('daily',suiviDate));if(!d)return;
+  let n=0;
+  _draftRestoring=true;
+  try{activeDailyQuestions().forEach(q=>{if(q.id in d.vals&&_draftSetField('dq_'+_slug(q.id),d.vals[q.id]))n++;});}
+  finally{_draftRestoring=false;}
+  if(n)toast('Brouillon restauré');
+}
+function _draftDailyClear(date){_draftDel(_draftKey('daily',date));}
+function _draftDailyForget(date,ids){
+  const k=_draftKey('daily',date),d=_draftGet(k);if(!d)return;
+  ids.forEach(id=>delete d.vals[id]);
+  if(Object.keys(d.vals).length)_draftPut(k,d.vals);else _draftDel(k);
+}
+// --- Bilan hebdomadaire (nouveau bilan) ---
+const _BILAN_MESURES=['bilanBiceps','bilanNombril','bilanPoitrine'];
+function _draftBilanSave(){
+  if(_draftRestoring)return;
+  if(bilanEditMode||!document.getElementById('bilanDate'))return;
+  const vals={attitude:bilanAttitude||0};
+  bilanQuestions.forEach(q=>{const el=document.getElementById('bilan_'+q.id);if(el)vals['q:'+q.id]=el.value;});
+  _BILAN_MESURES.forEach(id=>{const el=document.getElementById(id);if(el)vals[id]=el.value;});
+  const date=document.getElementById('bilanDate').value||today();
+  // une seule ébauche de bilan à la fois : on retire celle d'une autre date
+  _draftBilanKeys().forEach(k=>{if(k!==_draftKey('bilan',date))_draftDel(k);});
+  _draftPut(_draftKey('bilan',date),vals,{date});
+}
+function _draftBilanKeys(){
+  const pre=DRAFT_PREFIX+'bilan_'+(clientData&&clientData.id)+'_',out=[];
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(pre)===0)out.push(k);}}catch(e){}
+  return out;
+}
+function _draftBilanRestore(){
+  if(bilanEditMode)return;
+  let best=null;
+  _draftBilanKeys().forEach(k=>{const d=_draftGet(k);if(d&&(!best||d.ts>best.ts))best=d;});
+  if(!best)return;
+  const v=best.vals;
+  _draftRestoring=true;
+  try{
+    if(best.date){const de=document.getElementById('bilanDate');if(de)de.value=best.date;}
+    if(v.attitude)setGauge(parseInt(v.attitude)||0);
+    bilanQuestions.forEach(q=>{if(('q:'+q.id) in v)_draftSetField('bilan_'+q.id,v['q:'+q.id]);});
+    _BILAN_MESURES.forEach(id=>{if(id in v)_draftSetField(id,v[id]);});
+  }finally{_draftRestoring=false;}
+  toast('Brouillon restauré');
+}
+function _draftBilanClear(){_draftBilanKeys().forEach(_draftDel);}
+// Une seule écoute pour les deux formulaires : chaque saisie met le brouillon à jour
+document.addEventListener('input',e=>{
+  const t=e.target;if(!t||!t.closest)return;
+  if(t.closest('#bilanContent'))_draftBilanSave();
+  else if(t.closest('#suiviContent')&&suiviView==='form'&&/^dq_/.test(t.id||''))_draftDailySave();
+},true);
+
 /* ===== PWA AUTO-UPDATE ===== */
 (function initPWA(){
   const APP_VERSION_KEY='fz_app_version';
@@ -8522,6 +9024,36 @@ function renderHomeLevelStrip(){
   // une fois la séance terminée.
   function _fzSessionBusy(){return (typeof workoutActive!=='undefined'&&workoutActive)||(typeof runningActive!=='undefined'&&runningActive);}
 
+  // Bandeau discret : la cliente met à jour quand elle a fini sa saisie
+  function showUpdateBanner(v){
+    let b=document.getElementById('updateBanner');
+    if(!b){
+      b=document.createElement('div');b.id='updateBanner';
+      b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(var(--tab-h,64px) + var(--safe-b,0px) + 10px);z-index:950;max-width:520px;margin:0 auto;background:var(--dark);color:#fff;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25)';
+      document.body.appendChild(b);
+    }
+    b.innerHTML='<span style="flex:1;line-height:1.35">Nouvelle version disponible</span><button id="updateBannerBtn" style="background:var(--gold);color:var(--on-gold);border:none;border-radius:9px;padding:8px 12px;font-weight:800;font-size:12.5px;font-family:var(--font);cursor:pointer">Mettre à jour</button>';
+    b.querySelector('#updateBannerBtn').onclick=()=>{
+      if(_fzSessionBusy()){toast('Termine ou mets ta séance en pause avant de mettre à jour');return;}
+      applyUpdate(v);
+    };
+  }
+  function applyUpdate(v){
+    if(v)localStorage.setItem(APP_VERSION_KEY,v);
+    // Clear SW cache and reload
+    if(navigator.serviceWorker&&navigator.serviceWorker.controller){
+      navigator.serviceWorker.controller.postMessage({type:'CLEAR_CACHE'});
+    }
+    // Also unregister + re-register to force new SW
+    if(navigator.serviceWorker){
+      navigator.serviceWorker.getRegistration().then(reg=>{
+        if(reg)reg.update().then(()=>location.reload(),()=>location.reload());
+        else location.reload();
+      });
+    } else {
+      location.reload();
+    }
+  }
   // Check version.json and force update if version changed
   function checkForUpdate(){
     fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(data=>{
@@ -8532,20 +9064,10 @@ function renderHomeLevelStrip(){
         // nouvelle version → la mise à jour sera détectée et appliquée au prochain
         // passage au premier plan, une fois la séance finie.
         if(_fzSessionBusy())return;
-        localStorage.setItem(APP_VERSION_KEY,data.v);
-        // Clear SW cache and reload
-        if(navigator.serviceWorker&&navigator.serviceWorker.controller){
-          navigator.serviceWorker.controller.postMessage({type:'CLEAR_CACHE'});
-        }
-        // Also unregister + re-register to force new SW
-        if(navigator.serviceWorker){
-          navigator.serviceWorker.getRegistration().then(reg=>{
-            if(reg)reg.update().then(()=>location.reload());
-            else location.reload();
-          });
-        } else {
-          location.reload();
-        }
+        // Saisie en cours (formulaire modifié, pas encore envoyé) : pas de rechargement,
+        // un bandeau « Mettre à jour » que la cliente touche quand elle veut.
+        if(_fzFormBusy()){showUpdateBanner(data.v);return;}
+        applyUpdate(data.v);
       }
     }).catch(()=>{});
   }
@@ -8568,7 +9090,11 @@ function renderHomeLevelStrip(){
         if(nw)nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller)nw.postMessage({type:'SKIP_WAITING'});});
       });
     }).catch(()=>{});
-    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!_fzSessionBusy())location.reload();});
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      if(_fzSessionBusy())return;
+      if(_fzFormBusy()){showUpdateBanner(null);return;}
+      location.reload();
+    });
   }
 
   // Detect environment
@@ -8722,20 +9248,40 @@ function chatDayLabel(k){
   return isNaN(d)?k:d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
 }
 
+/* Messages pas encore partis, gardés dans le téléphone (clé dédiée) : renvoyés au
+   prochain chargement du fil. Le local_id évite tout doublon côté serveur. */
+function _chatUnsentKey(){return 'fz_chat_unsent_'+(clientData&&clientData.id);}
+function _chatUnsentGet(){try{const a=JSON.parse(localStorage.getItem(_chatUnsentKey())||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}}
+function _chatUnsentSet(a){try{if(a.length)localStorage.setItem(_chatUnsentKey(),JSON.stringify(a.slice(-50)));else localStorage.removeItem(_chatUnsentKey());}catch(e){}}
+function _chatUnsentAdd(m){const a=_chatUnsentGet().filter(x=>x.local_id!==m.local_id);a.push({local_id:m.local_id,body:m.body,created_at:m.created_at,coach_id:m.coach_id,client_id:m.client_id});_chatUnsentSet(a);}
+function _chatUnsentDel(localId){_chatUnsentSet(_chatUnsentGet().filter(x=>x.local_id!==localId));}
+
 async function loadChat(){
   if(!clientData||!clientData.id)return;
+  // Les 200 messages les PLUS RÉCENTS (puis remis dans l'ordre chronologique)
   const{data,error}=await db.from('messages').select('*')
-    .eq('client_id',clientData.id).order('created_at',{ascending:true}).limit(200);
+    .eq('client_id',clientData.id).order('created_at',{ascending:false}).limit(200);
   if(error){console.warn('[CHAT] chargement:',error.message);return;}
   // On conserve les messages encore en cours d'envoi / en échec, absents du serveur
   const enAttente=chatMsgs.filter(m=>m._pending||m._failed);
-  const srv=data||[];
+  const srv=(data||[]).slice().reverse();
   chatMsgs=srv.concat(enAttente.filter(p=>!srv.some(m=>m.local_id&&m.local_id===p.local_id)));
+  // Messages restés dans le téléphone (envoi raté, app fermée) : on les renvoie
+  const aRenvoyer=[];
+  _chatUnsentGet().forEach(u=>{
+    if(u.client_id&&u.client_id!==clientData.id)return;
+    if(srv.some(m=>m.local_id===u.local_id)){_chatUnsentDel(u.local_id);return;}
+    let m=chatMsgs.find(x=>x.local_id===u.local_id);
+    if(!m){m={...u,sender:'client',kind:'text',read_by_client:true,read_by_coach:false,_failed:true};chatMsgs.push(m);}
+    if(!m._pending)aRenvoyer.push(u.local_id);
+  });
+  chatMsgs.sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
   _chatLoaded=true;
   chatCount();
   chatWire();
   chatSubscribe();
   if(document.getElementById('tabChat')?.classList.contains('active'))chatPaint();
+  aRenvoyer.forEach(id=>chatFlush(id));
 }
 
 function chatCount(){
@@ -8844,6 +9390,7 @@ async function chatSend(){
     local_id:localId,read_by_client:true,read_by_coach:false,
     created_at:new Date().toISOString(),_pending:true
   });
+  _chatUnsentAdd(chatMsgs[chatMsgs.length-1]);   // gardé dans le téléphone tant qu'il n'est pas parti
   inp.value='';chatGrow(inp);
   chatPaint();
   await chatFlush(localId);
@@ -8855,13 +9402,15 @@ async function chatFlush(localId){
   m._pending=true;m._failed=false;chatPaint(false);
   const payload={coach_id:m.coach_id,client_id:m.client_id,sender:'client',body:m.body,
                  kind:'text',local_id:m.local_id,read_by_client:true,read_by_coach:false};
-  const{data,error}=await db.from('messages').insert(payload).select().single();
+  let data=null,error=null;
+  try{({data,error}=await db.from('messages').insert(payload).select().single());}
+  catch(e){error=e;}
   const j=chatMsgs.findIndex(x=>x.local_id===localId);if(j<0)return;
   if(error){
     // 23505 : la ligne existe déjà (retry après un timeout réseau) → c'est un succès
-    if(error.code==='23505'){chatMsgs[j]._pending=false;chatMsgs[j]._failed=false;}
-    else{chatMsgs[j]._pending=false;chatMsgs[j]._failed=true;console.warn('[CHAT] envoi:',error.message);}
-  } else chatMsgs[j]={...data};
+    if(error.code==='23505'){chatMsgs[j]._pending=false;chatMsgs[j]._failed=false;_chatUnsentDel(localId);}
+    else{chatMsgs[j]._pending=false;chatMsgs[j]._failed=true;_chatUnsentAdd(chatMsgs[j]);console.warn('[CHAT] envoi:',error.message);}
+  } else {chatMsgs[j]={...data};_chatUnsentDel(localId);}
   chatPaint(false);
 }
 function chatRetry(localId){chatFlush(localId);}

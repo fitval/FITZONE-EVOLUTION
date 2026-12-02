@@ -1035,13 +1035,42 @@ const DRIVE_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbwyZmpo87o-gyp
 async function uploadToDrive(base64, fileName, mimeType){
   try{
     mimeType = mimeType || 'image/jpeg';
-    const res = await fetch(DRIVE_UPLOAD_URL, {method:'POST', redirect:'follow', body: JSON.stringify({base64, fileName, mimeType})});
+    const { data: { session } } = await db.auth.getSession();
+    const access_token = session ? session.access_token : '';
+    const res = await fetch(DRIVE_UPLOAD_URL, {method:'POST', redirect:'follow', body: JSON.stringify({base64, fileName, mimeType, access_token})});
     const text = await res.text();
     const json = JSON.parse(text);
     if (json.success && json.files && json.files[0]) return json.files[0].url;
     console.error('[DRIVE]', json.error); return null;
   } catch(e){ console.error('[DRIVE]', e); return null; }
 }
+// En-têtes des fonctions Supabase : jeton de session de la cliente connectée.
+async function enTetesFonction(){
+  const { data: { session } } = await db.auth.getSession();
+  const h = { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY };
+  h['Authorization'] = 'Bearer ' + (session ? session.access_token : SUPABASE_KEY);
+  return h;
+}
+
+// Photo réduite à 1600 px de côté (JPEG) avant envoi : plus rapide et plus fiable sur mobile.
+function imageReduite(file){
+  return new Promise((resolve) => {
+    if (!file.type || !file.type.startsWith('image/')) { resolve(null); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.82).split(',')[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
 function fileToBase64(file){
   return new Promise((resolve,reject) => {
     const r = new FileReader();
@@ -1063,6 +1092,11 @@ window._qPhotos = {};
 window.addEventListener('DOMContentLoaded', async () => {
   const token = new URLSearchParams(window.location.search).get('token');
   if (!token) { showState('blocked'); return; }
+
+  // La fiche n'est lisible que connectée : sans session, on passe par la page de connexion,
+  // qui ramène ici tant que le questionnaire n'est pas rempli.
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) { window.location.href = 'client-login.html'; return; }
 
   const { data: clients } = await db.from('clients').select('*').eq('token', token).limit(1);
   if (!clients || !clients.length) { showState('blocked'); return; }
@@ -1087,7 +1121,14 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   } catch(e){ console.error('[CONTRACT CHECK]', e); }
 
-  // Chargement des questions extras + personnalisation v2 définies par le coach
+  await chargerQuestionsCoach();
+  showState('app');
+  restaurerBrouillon();
+  updateProgress();
+});
+
+// Questions extras + personnalisation v2 définies par le coach (aussi après la signature du contrat).
+async function chargerQuestionsCoach() {
   try {
     const { data: sData } = await db.from('settings').select('q_integration,q_integration_v2').eq('coach_id', clientData.coach_id).limit(1);
     if (sData && sData[0]) {
@@ -1100,10 +1141,68 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     }
   } catch(e){ console.error('[Q_INTEGRATION]', e); }
+}
 
-  showState('app');
-  updateProgress();
-});
+/* ===== Brouillon : les réponses sont gardées sur le téléphone jusqu'à l'envoi =====
+   (pas les photos). Effacé après un envoi réussi, oublié au bout de 14 jours. */
+const BROUILLON_CLE = 'fz_qdraft_' + (new URLSearchParams(window.location.search).get('token') || '');
+let _brouillonTimer = null;
+function sauverBrouillon() {
+  clearTimeout(_brouillonTimer);
+  _brouillonTimer = setTimeout(() => {
+    try {
+      const champs = {};
+      document.querySelectorAll('#appState input, #appState select, #appState textarea').forEach(el => {
+        if (!el.id || el.type === 'file' || el.type === 'hidden') return;
+        champs[el.id] = (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value;
+      });
+      localStorage.setItem(BROUILLON_CLE, JSON.stringify({
+        t: Date.now(), step: currentStep, champs, selectedValues, selectedDays, selectedExclusions
+      }));
+    } catch (e) { /* stockage plein ou indisponible : pas de brouillon */ }
+  }, 400);
+}
+function effacerBrouillon() { try { localStorage.removeItem(BROUILLON_CLE); } catch (e) {} }
+function restaurerBrouillon() {
+  let b = null;
+  try { b = JSON.parse(localStorage.getItem(BROUILLON_CLE) || 'null'); } catch (e) {}
+  if (!b) return;
+  if (Date.now() - (b.t || 0) > 14 * 864e5) { effacerBrouillon(); return; }
+  Object.entries(b.champs || {}).forEach(([id, v]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!v; else el.value = v;
+  });
+  Object.entries(b.selectedValues || {}).forEach(([name, value]) => {
+    const btn = name === 'motivation'
+      ? document.querySelector(`[onclick="selectScale('motivation',${Number(value)},this)"]`)
+      : document.querySelector(`[onclick="selectChoice(this,'${name}','${value}')"]`);
+    if (btn) btn.click(); else selectedValues[name] = value;
+  });
+  (b.selectedDays || []).forEach(d => {
+    const el = document.querySelector(`[onclick="toggleDay(this,'${d}')"]`);
+    if (el && !el.classList.contains('selected')) el.click();
+  });
+  if (Array.isArray(b.selectedExclusions)) {
+    selectedExclusions = b.selectedExclusions.slice();
+    document.querySelectorAll('[data-excl]').forEach(el => el.classList.toggle('selected', selectedExclusions.includes(el.dataset.excl)));
+  }
+  const step = Math.min(Math.max(parseInt(b.step) || 1, 1), TOTAL_STEPS);
+  if (step > 1) {
+    document.getElementById('step-' + currentStep).classList.remove('active');
+    currentStep = step;
+    document.getElementById('step-' + currentStep).classList.add('active');
+    if (currentStep === TOTAL_STEPS && typeof buildRecap === 'function') buildRecap();
+  }
+  const info = document.createElement('div');
+  info.textContent = 'Brouillon restauré : tes réponses précédentes ont été reprises (pas les photos).';
+  info.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:9999;max-width:90vw;text-align:center';
+  document.body.appendChild(info);
+  setTimeout(() => info.remove(), 4500);
+}
+document.addEventListener('input', sauverBrouillon, true);
+document.addEventListener('change', sauverBrouillon, true);
+document.addEventListener('click', sauverBrouillon, true);
 
 let extraQuestions = [];
 function slugify(s){return String(s||'').replace(/[^a-zA-Z0-9]/g,'_').slice(0,40)||'q';}
@@ -1283,8 +1382,9 @@ async function qPhotoPick(qid, idPrefix, input){
   if (!window._qPhotos[qid]) window._qPhotos[qid] = [];
   const list = window._qPhotos[qid];
   for (const f of input.files) {
-    const b64 = await fileToBase64(f);
-    list.push({base64: b64, name: f.name || ('photo_'+Date.now()+'.jpg'), mime: f.type || 'image/jpeg'});
+    const reduite = await imageReduite(f);
+    const b64 = reduite || await fileToBase64(f);
+    list.push({base64: b64, name: f.name || ('photo_'+Date.now()+'.jpg'), mime: reduite ? 'image/jpeg' : (f.type || 'image/jpeg')});
   }
   input.value = ''; // reset so user can re-pick same file
   _qPhotoRenderGrid(qid, idPrefix);
@@ -1319,7 +1419,7 @@ async function _uploadPendingPhotos(){
       const ext = (p.mime && p.mime.includes('png')) ? '.png' : '.jpg';
       const fileName = 'Questionnaire_'+nom+'_'+qid+'_'+(i+1)+ext;
       const url = await uploadToDrive(p.base64, fileName, p.mime);
-      if (url) urls.push(url);
+      if (url) urls.push(url); else out._echecs = (out._echecs || 0) + 1;
     }
     if (urls.length) out[qid] = urls;
   }
@@ -1539,12 +1639,21 @@ async function submitForm() {
     return;
   }
   // Upload photos (questions de type photo) puis fusion dans extra_questions
+  // Une photo non envoyée bloque l'envoi : sinon une photo demandée manquerait sans que personne le sache.
   try {
     btn.textContent = '⏳ Envoi des photos…';
     const photoUrlsByQid = await _uploadPendingPhotos();
+    const echecs = photoUrlsByQid._echecs || 0;
+    delete photoUrlsByQid._echecs;
+    if (echecs) throw new Error(echecs + ' photo(s) non envoyée(s). Vérifie ta connexion (le wifi aide) puis renvoie : tes réponses sont gardées.');
     Object.entries(photoUrlsByQid).forEach(([qid, urls]) => { payload.extra_questions[qid] = urls; });
     btn.textContent = '⏳ Envoi en cours…';
-  } catch (e) { console.error('[QUESTIONNAIRE photos]', e); }
+  } catch (e) {
+    console.error('[QUESTIONNAIRE photos]', e);
+    btn.disabled = false; btn.textContent = '✅ Envoyer mon questionnaire';
+    alert(e.message);
+    return;
+  }
 
   const token = new URLSearchParams(window.location.search).get('token');
   try {
@@ -1556,10 +1665,13 @@ async function submitForm() {
     const result = await resp.json();
     if (!resp.ok || result.error) { throw new Error(result.error || 'Erreur serveur'); }
     // Notification webhooks (fire-and-forget)
+    effacerBrouillon();
     if (clientData && clientData.coach_id) {
+      // keepalive : l'envoi continue même si la page change juste après.
       fetch(SUPABASE_URL + '/functions/v1/notify-webhook', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + SUPABASE_KEY },
+        keepalive: true,
+        headers: await enTetesFonction(),
         body: JSON.stringify({
           coach_id: clientData.coach_id,
           event: 'questionnaire_submitted',
@@ -1600,7 +1712,7 @@ function showContractSigning(contract) {
     <div style="text-align:center;margin-bottom:20px">
       <div style="font-size:40px;margin-bottom:8px">📄</div>
       <div style="font-size:22px;font-weight:800;color:#0f172a">Signature du contrat</div>
-      <div style="font-size:13px;color:#64748b;margin-top:4px">Questionnaire reçu ✓ — Dernière étape : signer ton contrat de coaching</div>
+      <div style="font-size:13px;color:#64748b;margin-top:4px">Première étape : signer ton contrat de coaching, puis le questionnaire</div>
     </div>
     <div style="background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:24px;margin-bottom:20px;max-height:50vh;overflow-y:auto;line-height:1.6">${contract.content_snapshot || '<em>Contrat vide</em>'}</div>
     <div style="background:#f8fafc;border-radius:12px;padding:16px;margin-bottom:16px">
@@ -1667,17 +1779,12 @@ async function signContract() {
   `;
 }
 async function proceedToQuestionnaire() {
-  // Charge les questions extras si configurées
-  try {
-    const { data: sData } = await db.from('settings').select('q_integration').eq('coach_id', clientData.coach_id).limit(1);
-    if (sData && sData[0] && Array.isArray(sData[0].q_integration) && sData[0].q_integration.length) {
-      extraQuestions = sData[0].q_integration;
-      renderExtraQuestions();
-    }
-  } catch(e){ console.error('[Q_INTEGRATION]', e); }
+  // Mêmes questions (dont personnalisées et photos) que lors d'un chargement normal de la page
+  await chargerQuestionsCoach();
   const cs = document.getElementById('contractState');
   if (cs) cs.style.display = 'none';
   showState('app');
+  restaurerBrouillon();
   updateProgress();
   window.scrollTo({ top: 0 });
 }

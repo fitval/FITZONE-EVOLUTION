@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import Anthropic from "npm:@anthropic-ai/sdk@0.39.0";
+import { clientIA, erreurIA, ReponseCoupee, ReponseRefusee } from "../_shared/ia.ts";
 import { clientAdmin, exigerCoach, Refus, reponseRefus } from "../_shared/securite.ts";
 
 const corsHeaders = {
@@ -264,7 +264,7 @@ RÈGLES IMPORTANTES :
 12. MAXIMUM ${maxFoods} aliments par repas dans "alims". C'est une limite STRICTE à ne jamais dépasser.
 Le champ "from_db" indique si l'aliment vient de la base du coach (true) ou est ajouté par l'IA (false).`;
 
-    const client = new Anthropic({ apiKey });
+    const client = clientIA(apiKey);
 
     // Stream from Claude (avoids SDK timeout) but collect all text server-side
     let fullText = "";
@@ -273,11 +273,17 @@ Le champ "from_db" indique si l'aliment vient de la base du coach (true) ou est 
       max_tokens: 20000,
       messages: [{ role: "user", content: prompt }],
     });
+    let stopReason: string | null = null;
     for await (const event of stream) {
       if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
         fullText += event.delta.text;
+      } else if (event.type === "message_delta") {
+        stopReason = event.delta.stop_reason ?? stopReason;
       }
     }
+    // Réponse coupée ou refusée : on le dit, au lieu de « réparer » un plan incomplet.
+    if (stopReason === "max_tokens") throw new ReponseCoupee();
+    if (stopReason === "refusal") throw new ReponseRefusee();
 
     // Server-side JSON repair
     const plan = repairAndParseJSON(fullText);
@@ -329,11 +335,11 @@ Le champ "from_db" indique si l'aliment vient de la base du coach (true) ou est 
 
   } catch (err: unknown) {
     if (err instanceof Refus) return reponseRefus(err);
-    const errMsg = err instanceof Error ? err.message : String(err);
-    console.error("generate-meal-plan error:", errMsg);
+    console.error("generate-meal-plan error:", err instanceof Error ? err.message : String(err));
+    const e = erreurIA(err);
     return new Response(
-      JSON.stringify({ error: errMsg }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ error: e.message, truncated: e.truncated || undefined }),
+      { status: e.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });

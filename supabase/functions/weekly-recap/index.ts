@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import Anthropic from "npm:@anthropic-ai/sdk@0.39.0";
+import { avecEffort, clientIA, erreurIA, texteReponse, MODELE_STANDARD } from "../_shared/ia.ts";
 import { clientAdmin, exigerCoach, Refus, reponseRefus } from "../_shared/securite.ts";
 
 // Récap hebdo : le dashboard calcule les chiffres, l'IA n'écrit que le commentaire.
@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const client = new Anthropic({ apiKey });
+    const client = clientIA(apiKey);
 
     const prompt = `Tu écris pour un coach sportif qui ouvre la fiche d'un de ses clients. Il veut comprendre en 15 secondes comment ce client a utilisé l'application cette semaine, et quoi lui dire.
 
@@ -69,32 +69,14 @@ FORMAT (exactement 3 parties, pas de titres en gras, pas de markdown) :
 
 Maximum 130 mots au total.`;
 
-    const message = await client.messages.create({
-      model: "claude-opus-5",
-      max_tokens: 6000, // large : sur Opus 5 le raisonnement est actif par défaut et partage ce budget
+    const message = await client.messages.create(avecEffort({
+      model: MODELE_STANDARD,
+      max_tokens: 6000, // le raisonnement partage ce budget
       messages: [{ role: "user", content: prompt }],
-    });
+    }, "medium"));
 
-    // Le classifieur de sûreté peut refuser : content est alors vide
-    if (message.stop_reason === "refusal") {
-      return new Response(
-        JSON.stringify({ error: "Résumé refusé par le modèle" }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const summary = message.content
-      .filter((b) => b.type === "text")
-      .map((b) => (b as { text: string }).text)
-      .join("\n")
-      .trim();
-
-    if (!summary) {
-      return new Response(
-        JSON.stringify({ error: "Réponse vide du modèle" }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    // Réponse coupée, refusée ou vide → erreur explicite (voir _shared/ia.ts).
+    const summary = texteReponse(message);
 
     return new Response(
       JSON.stringify({ summary, model: message.model, usage: message.usage }),
@@ -103,9 +85,10 @@ Maximum 130 mots au total.`;
   } catch (err) {
     if (err instanceof Refus) return reponseRefus(err);
     console.error("[WEEKLY-RECAP]", err);
+    const e = erreurIA(err);
     return new Response(
-      JSON.stringify({ error: (err as Error).message || "Erreur inconnue" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ error: e.message }),
+      { status: e.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });
