@@ -112,6 +112,10 @@ body { background:var(--bg); color:var(--text); font-family:var(--font); height:
 .tab-btn svg { width:24px; height:24px; transition:all .2s; }
 .tab-btn.active { color:var(--text); }
 .tab-btn.active svg { color:var(--gold); }
+.tab-btn { position:relative; }
+.tab-badge { position:absolute; top:5px; left:calc(50% + 5px); min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:#e5484d; color:#fff; font-size:10px; font-weight:800; font-style:normal; display:none; align-items:center; justify-content:center; border:2px solid var(--white); box-sizing:content-box; line-height:1; }
+.tab-btn.alerte, .tab-btn.alerte svg { color:#e5484d !important; }
+.tab-btn.alerte .tab-badge { display:flex; }
 .tab-section { display:none; }
 .tab-section.active { display:block; }
 
@@ -646,6 +650,28 @@ body.wo-wide .pf2-left .pf2-nr .pf2-c { background:rgba(var(--gold-rgb),.06); }
 /* Notification bell */
 .notif-bell { position:relative; width:36px; height:36px; border-radius:50%; background:var(--white); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
 .notif-bell svg { width:18px; height:18px; color:var(--text2); }
+#chatWa:empty { display:none; }
+.chat-wa { flex:0 0 auto; width:42px; height:42px; border-radius:50%; border:1.5px solid var(--border); background:var(--white); color:var(--text2); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+.chat-wa:active { background:var(--bg); }
+.chat-wa svg { width:19px; height:19px; }
+.push-card { display:flex; align-items:center; gap:12px; padding:12px 14px; margin-bottom:12px; border-radius:var(--r-sm); background:rgba(var(--gold-rgb),.08); border:1px solid rgba(var(--gold-rgb),.25); }
+.push-card.muted { background:var(--white); border-color:var(--border); }
+.push-ico { width:34px; height:34px; border-radius:10px; background:rgba(var(--gold-rgb),.16); color:var(--gold); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.push-ico svg { width:17px; height:17px; }
+.push-txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.push-txt b { font-size:14px; font-weight:700; }
+.push-txt small { font-size:12px; color:var(--text3); line-height:1.4; }
+.push-btn { padding:8px 14px; border-radius:9px; border:none; background:var(--gold); color:#fff; font-size:13px; font-weight:700; font-family:var(--font); cursor:pointer; flex-shrink:0; }
+.push-btn:disabled { opacity:.6; }
+.home-links { display:flex; flex-direction:column; gap:10px; margin:18px 0 8px; }
+.home-link { display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:14px 16px; border-radius:var(--r-sm); border:1px solid var(--border); background:var(--white); color:var(--text); font-family:var(--font); cursor:pointer; }
+.home-link:active { transform:scale(.99); }
+.home-link-ico { width:38px; height:38px; border-radius:10px; background:rgba(var(--gold-rgb),.12); color:var(--gold); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.home-link-ico svg { width:19px; height:19px; }
+.home-link-txt { flex:1; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.home-link-txt b { font-size:15px; font-weight:700; }
+.home-link-txt small { font-size:12.5px; color:var(--text3); }
+.home-link-chev { width:18px; height:18px; color:var(--text3); flex-shrink:0; }
 .notif-badge { position:absolute; top:-2px; right:-2px; min-width:16px; height:16px; border-radius:8px; background:var(--red); color:white; font-size:9px; font-weight:800; display:flex; align-items:center; justify-content:center; padding:0 4px; }
 
 /* Roadmap client (lecture seule) — UNE LIGNE PAR SEMAINE, scroll horizontal.
@@ -888,6 +914,58 @@ body.wo-wide .pf2-body { max-height:none; }
 .cal-entry-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal-entry-detail{font-size:11px;color:var(--text3)}
 .cal-day-detail{background:var(--white);border-radius:14px;padding:16px;margin-top:12px}
+
+/* ===== Roadmap en chemin ===== */
+.rp-vide{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:30px 20px;border:1px dashed var(--border);border-radius:var(--r-sm);background:var(--white);color:var(--text3);font-size:13px}
+.rp-vide svg{width:30px;height:30px;color:var(--gold);margin-bottom:4px}
+.rp-vide b{font-size:15px;color:var(--text)}
+.rp-entete{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:10px}
+.rp-ent-l small{display:block;font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text3);margin-bottom:2px}
+.rp-ent-l b{font-size:22px;font-weight:800;color:var(--text)}
+.rp-ent-l b span{font-size:15px;font-weight:600;color:var(--text3)}
+.rp-barre{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin-bottom:22px}
+.rp-barre i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--gold),var(--gold-light,#e8b84a))}
+.rp-phase{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--ph);color:var(--text);white-space:nowrap}
+.rp-chemin{position:relative;padding-bottom:10px}
+.rp-etape{display:flex;gap:14px;position:relative}
+.rp-rail{position:relative;width:28px;flex-shrink:0;display:flex;justify-content:center}
+.rp-rail::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%);background:var(--gold)}
+.rp-etape.avenir .rp-rail::before{background:none;border-left:2px dashed var(--border);width:0}
+.rp-etape.encours .rp-rail::before{background:linear-gradient(var(--gold) 0 30px,transparent 30px);}
+.rp-etape.encours .rp-rail::after{content:'';position:absolute;top:30px;bottom:0;left:50%;transform:translateX(-50%);border-left:2px dashed var(--border)}
+.rp-etape:last-child .rp-rail::before,.rp-etape:last-child .rp-rail::after{bottom:auto;height:22px}
+.rp-noeud{position:relative;z-index:1;margin-top:16px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--white);border:2px solid var(--border);box-sizing:border-box}
+.rp-etape.fait .rp-noeud{background:var(--gold);border-color:var(--gold);color:#fff}
+.rp-etape.fait .rp-noeud svg{width:12px;height:12px}
+.rp-etape.encours .rp-noeud{margin-top:18px;width:26px;height:26px;border:3px solid var(--gold);box-shadow:0 0 0 6px rgba(var(--gold-rgb),.16)}
+.rp-etape.encours .rp-noeud i{width:10px;height:10px;border-radius:50%;background:var(--gold);animation:rpPulse 2s ease-in-out infinite}
+@keyframes rpPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.6);opacity:.6}}
+.rp-carte{flex:1;min-width:0;margin:8px 0;padding:12px 14px;border-radius:var(--r-sm);background:var(--white);border:1px solid var(--border);cursor:pointer;transition:box-shadow .15s}
+.rp-etape.fait .rp-carte{background:transparent}
+.rp-etape.avenir .rp-carte{background:transparent;border-style:dashed;opacity:.8}
+.rp-etape.encours .rp-carte{cursor:default;padding:16px;border:1.5px solid rgba(var(--gold-rgb),.45);box-shadow:0 8px 24px rgba(var(--gold-rgb),.14)}
+.rp-etape.ouvert:not(.encours) .rp-carte{background:var(--white);opacity:1}
+.rp-tete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rp-titre{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-width:0}
+.rp-titre b{font-size:15px;font-weight:700;color:var(--text)}
+.rp-etape.encours .rp-titre b{font-size:18px;font-weight:800}
+.rp-titre small{font-size:12px;color:var(--text3)}
+.rp-badge{flex-basis:100%;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--gold)}
+.rp-chev{color:var(--text3);display:flex;transition:transform .2s}
+.rp-chev svg{width:18px;height:18px}
+.rp-etape.ouvert .rp-chev{transform:rotate(180deg)}
+.rp-resume{font-size:12.5px;color:var(--text2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.rp-kv{padding:9px 11px;border-radius:10px;background:var(--bg);min-width:0}
+.rp-kv span{display:block;font-size:10.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--text3);margin-bottom:3px}
+.rp-kv b{display:block;font-size:13.5px;font-weight:700;color:var(--text);line-height:1.35;word-break:break-word}
+.rp-note{margin-top:10px;padding:11px 13px;border-radius:10px;border-left:3px solid var(--gold);background:rgba(var(--gold-rgb),.07);font-size:13.5px;line-height:1.5;color:var(--text)}
+.rp-note span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--gold);margin-bottom:3px}
+.rp-rien{font-size:12.5px;color:var(--text3);margin-top:8px}
+.rp-chg{display:flex;align-items:center;gap:8px;margin:12px 0 2px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--text3)}
+.rp-plus{display:flex;align-items:center;gap:6px;margin:0 0 6px 42px;padding:6px 0;border:none;background:none;font-size:13px;font-weight:600;color:var(--text2);font-family:var(--font);cursor:pointer}
+.rp-plus svg{width:16px;height:16px;transform:rotate(180deg)}
+.rp-plus.ouvert svg{transform:none}
 </style>
 </head>
 <body>
@@ -930,7 +1008,8 @@ body.wo-wide .pf2-body { max-height:none; }
       <div id="homeCards"></div>
     </div>
     <div id="tabChat" class="tab-section">
-      <div style="padding-top:20px"><button class="back-btn" onclick="switchTab('Home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Retour</button><div class="card-label" style="color:var(--text3)">MESSAGERIE</div><div style="font-size:24px;font-weight:800;margin-bottom:14px" id="chatTitle">Mon coach</div></div>
+      <div style="padding-top:20px"><div class="card-label" style="color:var(--text3)">MESSAGERIE</div><div style="font-size:24px;font-weight:800;margin-bottom:14px" id="chatTitle">Mon coach</div></div>
+      <div id="chatPush"></div>
       <div id="chatContent"></div>
     </div>
     <div id="tabTrain" class="tab-section">
@@ -1000,14 +1079,11 @@ body.wo-wide .pf2-body { max-height:none; }
     <button class="tab-btn" onclick="switchTab('Nutri')" id="btnNutri">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 010 8h-1"/><path d="M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg><span>Nutrition</span>
     </button>
+    <button class="tab-btn" onclick="switchTab('Chat')" id="btnChat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20.5l1.5-4.6A8.4 8.4 0 0 1 3.6 12 8.5 8.5 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/></svg><span>Mon coach</span><b class="tab-badge" id="tabChatBadge"></b>
+    </button>
     <button class="tab-btn" onclick="switchTab('Calendar')" id="btnCalendar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Roadmap</span>
-    </button>
-    <button class="tab-btn" onclick="switchTab('Tracker')" id="btnTracker" style="display:none">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Suivis</span>
-    </button>
-    <button class="tab-btn" onclick="switchTab('Bonus')" id="btnBonus">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>Bonus</span>
     </button>
   </div>
 </div>
@@ -1595,10 +1671,9 @@ async function loadData(){
   if(ok(pCal,'calendar'))calendarEvents=pCal.data||[];
   _loadFailed=failed;
   _syncLoadBanner();
-  if(chatAllowed())loadChat();   // messagerie coach (non bloquant : l'app s'ouvre sans attendre le fil)
+  {const bc=document.getElementById('btnChat');if(bc)bc.style.display=chatAllowed()?'':'none';}
+  if(chatAllowed()){loadChat();pushSync();if(location.hash==='#coach'){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>switchTab('Chat'),0);}}   // messagerie coach (non bloquant : l'app s'ouvre sans attendre le fil)
   if(trackerAllowed()){           // suivis d'habitudes : onglet ouvert par le coach (clients.show_tracker)
-    const bt=document.getElementById('btnTracker');if(bt)bt.style.display='';
-    const tb=document.querySelector('.tab-bar');if(tb)tb.classList.add('six');
     loadHabits().then(()=>{const sec=document.getElementById('tabTracker');if(sec&&sec.classList.contains('active'))renderTrackerTab();});
   }
   // Base d'aliments : en arrière-plan, après l'ouverture de l'app
@@ -1624,13 +1699,15 @@ function switchTab(name){
   document.querySelectorAll('.tab-section').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('tab'+name).classList.add('active');
-  const btn=document.getElementById('btn'+name);if(btn)btn.classList.add('active');
+  const btn=document.getElementById('btn'+name);
+  if(btn&&btn.style.display!=='none')btn.classList.add('active');
+  else document.getElementById('btnHome').classList.add('active');   // Bilan, Bonus, Suivi… : ouverts depuis l'accueil
   document.getElementById('scrollArea').scrollTop=0;
   if(name==='Home')renderHome();
   else if(name==='Train')renderTrainPreview();
   else if(name==='Nutri')renderNutriList();
-  else if(name==='Bilan'){renderBilanList();document.getElementById('btnHome').classList.add('active');}
-  else if(name==='Chat'){renderChat();document.getElementById('btnHome').classList.add('active');}
+  else if(name==='Bilan')renderBilanList();
+  else if(name==='Chat')renderChat();
   else if(name==='Suivi')renderSuivi();
   else if(name==='Learn')renderLearn();
   else if(name==='Bonus')renderBonus();
@@ -1827,13 +1904,13 @@ function renderHome(){
     :'Modifier mes données du jour';
   // Accès au chat — mis en avant quand le coach a répondu (masquable par le coach : clients.show_chat)
   const chatBell=document.getElementById('chatBell');if(chatBell)chatBell.style.display=chatAllowed()?'':'none';
-  if(chatAllowed())html+=`<div class="card fade-up" id="chatHomeCard" onclick="switchTab('Chat')" style="animation-delay:.03s;cursor:pointer;display:flex;align-items:center;gap:14px${chatUnread?';border:2px solid var(--gold);background:var(--gold-pale)':''}">
+  if(chatAllowed()&&chatUnread)html+=`<div class="card fade-up" id="chatHomeCard" onclick="switchTab('Chat')" style="animation-delay:.03s;cursor:pointer;display:flex;align-items:center;gap:14px${chatUnread?';border:2px solid var(--gold);background:var(--gold-pale)':''}">
     <div style="width:40px;height:40px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;flex:0 0 auto">
       <svg viewBox="0 0 24 24" fill="none" stroke="var(--on-gold)" stroke-width="2" style="width:20px;height:20px"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
     </div>
     <div style="flex:1;min-width:0">
       <div style="font-size:15px;font-weight:800">${chatUnread?`${chatUnread} nouveau${chatUnread>1?'x':''} message${chatUnread>1?'s':''}`:'Mon coach'}</div>
-      <div style="font-size:12.5px;color:var(--text3)">${chatUnread?'Touche pour lire':'Poser une question, envoyer une photo'}</div>
+      <div style="font-size:12.5px;color:var(--text3)">Touche pour lire</div>
     </div>
     <div style="font-size:18px;color:var(--text3)">›</div>
   </div>`;
@@ -1902,6 +1979,17 @@ function renderHome(){
       </div>
     </div>`;
   });
+
+  // Accès secondaires, en bas de l'accueil : Bonus (niveau, points, récompenses) et suivis d'habitudes
+  const lien=(fn,titre,sous,ico)=>`<button class="home-link fade-up" onclick="${fn}">
+      <span class="home-link-ico">${ico}</span>
+      <span class="home-link-txt"><b>${titre}</b><small>${sous}</small></span>
+      <svg class="home-link-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+    </button>`;
+  html+=`<div class="home-links">`;
+  if(trackerAllowed())html+=lien("switchTab('Tracker')",'Mes suivis','Habitudes et objectifs du quotidien','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>');
+  html+=lien("switchTab('Bonus')",'Bonus','Niveau, points et récompenses','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>');
+  html+=`</div>`;
 
   document.getElementById('homeCards').innerHTML=html;
 }
@@ -2775,7 +2863,17 @@ function rmCurrentWeekIdx(startDate){
   const todayMon=rmWeekRange(new Date(),1).monday;
   return Math.max(1,Math.floor((todayMon-base)/(7*86400000))+1);
 }
-function renderClientRoadmap(){
+/* Roadmap : un chemin vertical. Semaines passées (validées), semaine en cours (mise en avant,
+   tout le détail), semaines à venir (en pointillés). Une étiquette marque chaque changement de phase.
+   Toucher une semaine passée ou à venir déplie son détail. */
+let _rmOuvert=new Set(),_rmToutPasse=false;
+const RM_DETAILS=[
+  {k:'nut',l:'Nutrition'},{k:'apports',l:'Calories'},{k:'poids',l:'Poids'},{k:'pas',l:'Pas'},
+  {k:'cardio',l:'Cardio'},{k:'depense',l:'Dépense'},{k:'training',l:'Entraînement'},{k:'events',l:'Événement'}
+];
+function rmToggle(i){_rmOuvert.has(i)?_rmOuvert.delete(i):_rmOuvert.add(i);renderClientRoadmap(true);}
+function rmToutPasse(){_rmToutPasse=!_rmToutPasse;renderClientRoadmap(true);}
+function renderClientRoadmap(garderPosition){
   const el=document.getElementById('roadmapContent');if(!el)return;
   const W=clientRoadWeeks||{};
   const sd=clientData&&clientData.start_date;
@@ -2783,72 +2881,66 @@ function renderClientRoadmap(){
   const filled=n=>{const r=W[n];return r&&typeof r==='object'&&Object.keys(r).some(k=>String(r[k]==null?'':r[k]).trim()!=='');};
   const lastFilled=nums.filter(filled).sort((a,b)=>b-a)[0]||0;
   if(!sd||!lastFilled){
-    el.innerHTML=`<div style="background:var(--white);border:1px dashed var(--border);border-radius:var(--r-sm);padding:22px 18px;text-align:center;color:var(--text3);font-size:13px;line-height:1.5">🗺️ Ta roadmap apparaîtra ici<br><span style="font-size:12px">dès que ton coach l'aura remplie.</span></div>`;
+    el.innerHTML=`<div class="rp-vide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20l-5.4-2.7A1 1 0 0 1 3 16.4V4.6a1 1 0 0 1 1.4-.9L9 6m0 14l6-3m-6 3V6m6 11l4.6 2.3a1 1 0 0 0 1.4-.9V7.6a1 1 0 0 0-.6-.9L15 4m0 13V4m0 0L9 6"/></svg><b>Ta roadmap arrive bientôt</b><span>Ton coach prépare ton plan semaine par semaine.</span></div>`;
     return;
   }
   const cur=rmCurrentWeekIdx(sd);
   const last=Math.max(lastFilled,Math.min(cur,lastFilled+1));
-  const rows=[];for(let i=1;i<=last;i++)rows.push(i);
   const val=(i,k)=>{const v=(W[i]||{})[k];return v==null?'':String(v).replace(/\s+/g,' ').trim();};
-  const used=k=>rows.some(i=>val(i,k)!=='');
-  const fmtD=d=>d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+  const fmtJ=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
   const fmtNum=v=>{const n=parseFloat(String(v).replace(/[^\d.,-]/g,'').replace(',','.'));return isNaN(n)?v:n.toLocaleString('fr-FR');};
-  // Une colonne par info, dans l'ordre de l'onglet Roadmap du coach.
-  // Chaque semaine tient sur UNE ligne : on scrolle horizontalement.
-  const COLS=[
-    {k:'phase',l:'Phase',w:160},
-    {k:'nut',l:'Nutrition',w:170},
-    {k:'poids',l:'Poids',w:80,num:1},
-    {k:'apports',l:'Kcal',w:150},
-    {k:'cardio',l:'Cardio',w:150},
-    {k:'pas',l:'Pas',w:88,num:1,fmt:fmtNum},
-    {k:'depense',l:'Dépense',w:110},
-    {k:'training',l:'Training',w:170},
-    {k:'events',l:'Événement',w:170},
-    {k:'notes',l:'Note du coach',w:240}
-  ].filter(c=>used(c.k));
+  const phaseChip=p=>p?`<span class="rp-phase" style="--ph:${RM_PHASE_STRONG[p]||'rgba(var(--gold-rgb),.25)'}">${rmEsc(p)}</span>`:'';
+  const ICO_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  const details=i=>{
+    const lignes=RM_DETAILS.map(d=>{const v=val(i,d.k);return v?`<div class="rp-kv"><span>${d.l}</span><b>${rmEsc(d.k==='pas'?fmtNum(v):v)}</b></div>`:'';}).join('');
+    const note=val(i,'notes');
+    return (lignes?`<div class="rp-grid">${lignes}</div>`:'')+(note?`<div class="rp-note"><span>Le mot du coach</span>${rmEsc(note)}</div>`:'')+
+      (!lignes&&!note?`<div class="rp-rien">Pas encore de consigne pour cette semaine.</div>`:'');
+  };
+  const resume=i=>{const r=['apports','pas','training'].map(k=>val(i,k)).filter(Boolean).slice(0,2);return r.map(v=>rmEsc(v)).join(' · ');};
 
-  const head=COLS.map(c=>`<div class="rm2-c rm2-h" style="width:${c.w}px">${rmEsc(c.l)}</div>`).join('');
-  let left='',body='';
-  rows.forEach(i=>{
-    const{monday}=rmWeekRange(sd,i);
-    const isCur=i===cur;
+  // Semaines passées repliées au-delà des 2 dernières
+  const premierVisible=_rmToutPasse?1:Math.max(1,cur-2);
+  let h='';
+  if(premierVisible>1)h+=`<button class="rp-plus" onclick="rmToutPasse()">${CHEV}Voir les ${premierVisible-1} semaine${premierVisible>2?'s':''} précédente${premierVisible>2?'s':''}</button>`;
+  else if(_rmToutPasse&&cur>3)h+=`<button class="rp-plus ouvert" onclick="rmToutPasse()">${CHEV}Masquer les semaines précédentes</button>`;
+  let phPrec=premierVisible>1?val(premierVisible-1,'phase'):'';
+  for(let i=premierVisible;i<=last;i++){
+    const etat=i<cur?'fait':i===cur?'encours':'avenir';
+    const{monday}=rmWeekRange(sd,i);const dim=new Date(monday);dim.setDate(dim.getDate()+6);
     const ph=val(i,'phase');
-    const bg=(!isCur&&ph&&RM_PHASE_BG[ph])?` style="background:${RM_PHASE_BG[ph]}"`:'';
-    const rc=`rm2-row${isCur?' cur':''}`;
-    left+=`<div class="${rc}"${bg}><div class="rm2-c rm2-w" style="width:var(--rm-w)"><b>S${i}</b><small>${fmtD(monday)}</small></div></div>`;
-    body+=`<div class="${rc}"${bg}>`+COLS.map(c=>{
-      const v=val(i,c.k);
-      const st=`style="width:${c.w}px"`;
-      if(!v)return`<div class="rm2-c" ${st}><span class="rm2-mut">—</span></div>`;
-      if(c.k==='phase')return`<div class="rm2-c" ${st}><span class="rm2-ph" style="background:${RM_PHASE_STRONG[v]||'var(--gold-pale)'}" title="${rmEsc(v)}">${rmEsc(v)}</span></div>`;
-      const cls='rm2-c'+(c.num?' rm2-num':(c.w>=150?' rm2-txt':''));
-      return`<div class="${cls}" ${st}><span title="${rmEsc(v)}">${rmEsc(c.fmt?c.fmt(v):v)}</span></div>`;
-    }).join('')+`</div>`;
-  });
-
-  el.innerHTML=`<div class="rm-legend">
-      <span class="rm-cur-dot"></span> Semaine en cours : <b>S${cur}</b>
-      <span style="margin-left:auto;font-size:11px;color:var(--text3)">${rows.length} semaine${rows.length>1?'s':''}</span>
-    </div>
-    <div class="rm2">
-      <div class="rm2-head">
-        <div class="rm2-head-fix"><div class="rm2-c rm2-h" style="width:var(--rm-w)">Sem</div></div>
-        <div class="rm2-hscroll" id="rmHead"><div class="rm2-inner"><div class="rm2-row" style="height:var(--rm-head)">${head}</div></div></div>
+    if(ph&&ph!==phPrec)h+=`<div class="rp-etape ${etat}"><div class="rp-rail"></div><div class="rp-chg">${i===1?'Départ':'Nouvelle phase'} ${phaseChip(ph)}</div></div>`;
+    if(ph)phPrec=ph;
+    const ouvert=etat==='encours'||_rmOuvert.has(i);
+    const noeud=etat==='fait'?`<div class="rp-noeud">${ICO_OK}</div>`:`<div class="rp-noeud">${etat==='encours'?'<i></i>':''}</div>`;
+    h+=`<div class="rp-etape ${etat}${ouvert?' ouvert':''}" ${etat==='encours'?'id="rpCur"':''}>
+      <div class="rp-rail">${noeud}</div>
+      <div class="rp-carte" ${etat!=='encours'?`onclick="rmToggle(${i})"`:''}>
+        <div class="rp-tete">
+          <div class="rp-titre">
+            ${etat==='encours'?'<span class="rp-badge">Cette semaine</span>':''}
+            <b>Semaine ${i}</b><small>${fmtJ(monday)} – ${fmtJ(dim)}</small>
+          </div>
+          ${etat!=='encours'?`<span class="rp-chev">${CHEV}</span>`:''}
+        </div>
+        ${!ouvert&&resume(i)?`<div class="rp-resume">${resume(i)}</div>`:''}
+        ${ouvert?details(i):''}
       </div>
-      <div class="rm2-body" id="rmBody">
-        <div class="rm2-left">${left}</div>
-        <div class="rm2-right" id="rmScroll"><div class="rm2-inner">${body}</div></div>
-      </div>
+    </div>`;
+  }
+  const total=last,pct=Math.min(100,Math.round(Math.min(cur,total)/total*100));
+  const phCur=val(Math.min(cur,last),'phase');
+  el.innerHTML=`<div class="rp-entete">
+      <div class="rp-ent-l"><small>Progression</small><b>Semaine ${Math.min(cur,total)} <span>sur ${total}</span></b></div>
+      ${phCur?phaseChip(phCur):''}
     </div>
-    <div class="rm-hint"><span style="font-size:13px">↔</span><span>Fais défiler le tableau vers la droite pour voir toutes les infos de la semaine — la colonne des semaines reste visible.</span></div>`;
-  // L'en-tête suit le scroll horizontal du corps
-  const sc=document.getElementById('rmScroll'),hd=document.getElementById('rmHead');
-  if(sc&&hd)sc.addEventListener('scroll',()=>{hd.scrollLeft=sc.scrollLeft;},{passive:true});
-  // Se positionner sur la semaine en cours
-  const bd=document.getElementById('rmBody');
-  const curRow=bd&&bd.querySelector('.rm2-left .rm2-row.cur');
-  if(bd&&curRow)setTimeout(()=>{bd.scrollTop=Math.max(0,curRow.offsetTop-70);},60);
+    <div class="rp-barre"><i style="width:${pct}%"></i></div>
+    <div class="rp-chemin">${h}</div>`;
+  if(!garderPosition){
+    const c=document.getElementById('rpCur'),sa=document.getElementById('scrollArea');
+    if(c&&sa&&cur>2)setTimeout(()=>{sa.scrollTop=Math.max(0,c.offsetTop-140);},60);
+  }
 }
 function renderCalendar(){
   if(calendarView==='month')renderCalendarMonth();
@@ -9291,8 +9383,10 @@ function chatCount(){
     if(chatUnread>0){el.style.display='flex';el.textContent=chatUnread>9?'9+':chatUnread;}
     else el.style.display='none';
   }
-  const card=document.getElementById('chatHomeCard');
-  if(card&&typeof renderHome==='function'&&document.getElementById('tabHome')?.classList.contains('active'))renderHome();
+  const tb=document.getElementById('btnChat'),tbb=document.getElementById('tabChatBadge');
+  if(tb){tb.classList.toggle('alerte',chatUnread>0);if(tbb)tbb.textContent=chatUnread>9?'9+':String(chatUnread||'');}
+  try{if(navigator.setAppBadge){chatUnread>0?navigator.setAppBadge(chatUnread):navigator.clearAppBadge();}}catch(e){}
+  if(typeof renderHome==='function'&&document.getElementById('tabHome')?.classList.contains('active'))renderHome();
 }
 
 /* Souscription temps réel + reprise au retour au premier plan */
@@ -9341,10 +9435,13 @@ function renderChat(){
   // L'app client ne charge pas le nom du coach : libellé générique.
   el.innerHTML=`<div class="chat-list" id="chatList"></div>
     <div class="chat-composer">
+      <span id="chatWa"></span>
       <textarea id="chatInput" rows="1" placeholder="Écris à ton coach…" oninput="chatGrow(this)"></textarea>
       <button class="chat-send" id="chatSendBtn" onclick="chatSend()" aria-label="Envoyer">${CHAT_SEND_ICO}</button>
     </div>`;
   if(!_chatLoaded)loadChat(); else {chatPaint();chatMarkRead();}
+  chatWaRender();
+  pushRender();
 }
 
 function chatPaint(scroll){
@@ -9353,7 +9450,7 @@ function chatPaint(scroll){
     l.innerHTML=`<div class="card" style="text-align:center;padding:28px 20px">
       <div style="font-size:34px;margin-bottom:8px">💬</div>
       <div style="font-size:15px;font-weight:800;margin-bottom:4px">Écris à ton coach</div>
-      <div style="font-size:13px;color:var(--text3);line-height:1.5">Une question sur ta séance, ton plan alimentaire, une photo à envoyer&nbsp;? C'est ici.</div>
+      <div style="font-size:13px;color:var(--text3);line-height:1.5">Une question sur ta séance ou ton plan alimentaire&nbsp;? C'est ici.${_coachWa?'<br>Pour une photo ou une vidéo, touche l\'appareil photo en bas à gauche.':''}</div>
     </div>`;
     return;
   }
@@ -9410,7 +9507,7 @@ async function chatFlush(localId){
     // 23505 : la ligne existe déjà (retry après un timeout réseau) → c'est un succès
     if(error.code==='23505'){chatMsgs[j]._pending=false;chatMsgs[j]._failed=false;_chatUnsentDel(localId);}
     else{chatMsgs[j]._pending=false;chatMsgs[j]._failed=true;_chatUnsentAdd(chatMsgs[j]);console.warn('[CHAT] envoi:',error.message);}
-  } else {chatMsgs[j]={...data};_chatUnsentDel(localId);}
+  } else {chatMsgs[j]={...data};_chatUnsentDel(localId);pushPrevenir(data.id);}
   chatPaint(false);
 }
 function chatRetry(localId){chatFlush(localId);}
@@ -9427,6 +9524,113 @@ async function chatMarkRead(){
   chatMsgs.forEach(m=>{if(m.sender!=='client')m.read_by_client=true;});
   chatCount();
 }
+/* ===== PHOTOS ET VIDÉOS : WHATSAPP =====
+   Le tchat reste en texte. Les photos et vidéos partent sur WhatsApp (numéro saisi par le
+   coach dans ses Paramètres : settings.whatsapp), après un message qui l'explique. */
+let _coachWa=undefined;   // undefined = pas encore lu ; '' = aucun numéro
+async function chatWaLoad(){
+  if(_coachWa!==undefined||!clientData||!clientData.coach_id)return;
+  try{
+    const{data,error}=await db.from('settings').select('whatsapp').eq('coach_id',clientData.coach_id).maybeSingle();
+    _coachWa=!error&&data&&data.whatsapp?String(data.whatsapp).replace(/[^\d]/g,''):'';
+  }catch(e){_coachWa='';}
+}
+async function chatWaRender(){
+  await chatWaLoad();
+  const el=document.getElementById('chatWa');if(!el)return;
+  el.innerHTML=_coachWa?`<button class="chat-wa" onclick="chatWaOpen()" aria-label="Envoyer une photo ou une vidéo" title="Envoyer une photo ou une vidéo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </button>`:'';
+}
+function chatWaOpen(){
+  if(!_coachWa)return;
+  const txt=encodeURIComponent('Bonjour, voici mes photos / vidéos ('+(clientData.first_name||'')+')');
+  openModal(`<div style="background:var(--white);color:var(--text);border-radius:20px;padding:26px 22px 14px;width:min(360px,calc(100vw - 40px));box-shadow:0 20px 60px rgba(0,0,0,.35)">
+    <div style="width:52px;height:52px;border-radius:14px;background:rgba(37,211,102,.12);color:#1a9e4b;display:flex;align-items:center;justify-content:center;margin:0 auto 14px">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </div>
+    <div style="font-size:18px;font-weight:800;text-align:center;margin-bottom:10px">Tu vas ouvrir WhatsApp</div>
+    <div style="font-size:14px;line-height:1.55;color:var(--text2);text-align:center;margin-bottom:6px">WhatsApp sert <b>uniquement pour tes photos et vidéos</b>. Ton coach les regarde au moment de ton bilan.</div>
+    <div style="font-size:14px;line-height:1.55;color:var(--text2);text-align:center;margin-bottom:18px">Pour écrire à ton coach, reste ici, dans l'onglet <b>Mon coach</b>.</div>
+    <a href="https://wa.me/${_coachWa}?text=${txt}" target="_blank" rel="noopener" onclick="closeModal()" class="btn-gold" style="display:block;text-align:center;text-decoration:none;padding:14px;font-size:15px;border-radius:var(--r-sm)">Ouvrir WhatsApp</a>
+    <button onclick="closeModal()" style="display:block;width:100%;margin-top:8px;padding:12px;border:none;background:none;font-size:14px;font-weight:600;color:var(--text3);font-family:var(--font)">Annuler</button>
+  </div>`);
+}
+
+/* ===== NOTIFICATIONS (web push) =====
+   La cliente active les notifications une fois par appareil. Chaque message du coach
+   arrive ensuite sur son téléphone, même app fermée. iPhone : uniquement quand l'app
+   est installée sur l'écran d'accueil (iOS 16.4 ou plus récent). */
+const VAPID_PUBLIC='BAbvtZNgSFTl29QexKptytHrHeN67h0wL7fSvh3TuVTnYRhqv_4kvgmluR8V_3jrHkMqE_-rFOMF17UcawO5-Mc';
+function _pushB64(s){const t=s.replace(/-/g,'+').replace(/_/g,'/');const b=atob(t+'='.repeat((4-t.length%4)%4));return Uint8Array.from(b,c=>c.charCodeAt(0));}
+function pushEtat(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+    const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+    const installee=window.matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+    return ios&&!installee?'installer':'impossible';
+  }
+  return Notification.permission;   // 'default' | 'granted' | 'denied'
+}
+async function _pushAppel(corps){
+  const r=await fetch(SUPA+'/functions/v1/push',{method:'POST',headers:await enTetesFonction(),body:JSON.stringify(corps)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||('Erreur '+r.status));
+  return j;
+}
+async function pushAbonner(test){
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:_pushB64(VAPID_PUBLIC)});
+  await _pushAppel({action:'abonner',subscription:sub.toJSON()});
+  try{localStorage.setItem('fz_push_sync',today());}catch(e){}
+  if(test)await _pushAppel({action:'tester'});
+}
+async function pushActiver(){
+  const btn=document.getElementById('pushBtn');if(btn){btn.disabled=true;btn.textContent='Activation…';}
+  try{
+    const p=await Notification.requestPermission();
+    if(p!=='granted'){pushRender();return;}
+    await pushAbonner(true);
+    toast('Notifications activées ✓');
+  }catch(e){
+    console.warn('[PUSH]',e);
+    toast('Activation impossible : '+(e.message||e));
+  }
+  pushRender();
+}
+// Au démarrage : appareil déjà autorisé → abonnement renvoyé une fois par jour (il peut changer)
+async function pushSync(){
+  if(VAPID_PUBLIC.startsWith('__'))return;
+  if(pushEtat()!=='granted')return;
+  try{if(localStorage.getItem('fz_push_sync')===today())return;}catch(e){}
+  try{await pushAbonner(false);}catch(e){console.warn('[PUSH] synchro',e);}
+}
+function pushRender(){
+  const el=document.getElementById('chatPush');if(!el)return;
+  if(VAPID_PUBLIC.startsWith('__')){el.innerHTML='';return;}
+  const e=pushEtat();
+  const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+  if(e==='default')el.innerHTML=`<div class="push-card"><span class="push-ico">${ico}</span><div class="push-txt"><b>Active les notifications</b><small>Pour savoir tout de suite quand ton coach te répond.</small></div><button class="push-btn" id="pushBtn" onclick="pushActiver()">Activer</button></div>`;
+  else if(e==='installer')el.innerHTML=`<div class="push-card"><span class="push-ico">${ico}</span><div class="push-txt"><b>Reçois les réponses de ton coach</b><small>Ajoute l'app à ton écran d'accueil pour activer les notifications.</small></div><button class="push-btn" onclick="pushTuto()">Comment ?</button></div>`;
+  else if(e==='denied')el.innerHTML=`<div class="push-card muted"><span class="push-ico">${ico}</span><div class="push-txt"><b>Notifications bloquées</b><small>Autorise-les dans les réglages du téléphone (Notifications › FITZONE) pour être prévenue des réponses.</small></div></div>`;
+  else el.innerHTML='';
+}
+function pushTuto(){
+  const ua=navigator.userAgent;
+  const safari=/^((?!CriOS|FxiOS|OPiOS|mercury).)*Safari/i.test(ua)&&!/CriOS/.test(ua);
+  showPwaTutorial(safari?'ios-safari':'ios-chrome');
+}
+// Prévient le coach (notification sur son ordinateur) qu'un message vient de partir
+async function pushPrevenir(messageId){
+  if(!messageId||VAPID_PUBLIC.startsWith('__'))return;
+  try{await fetch(SUPA+'/functions/v1/push',{method:'POST',keepalive:true,headers:await enTetesFonction(),body:JSON.stringify({action:'message',message_id:messageId})});}catch(e){}
+}
+// Ouverture depuis une notification : onglet Mon coach
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
+  const d=e.data||{};
+  if(d.type==='FZ_OPEN'&&String(d.url||'').includes('#coach')&&clientData&&chatAllowed())switchTab('Chat');
+  if(d.type==='FZ_PUSH'&&clientData&&chatAllowed())loadChat();
+});
 </script>
 </body>
 </html>

@@ -84,7 +84,9 @@ const db = createClient(SUPA, KEY);
   liées aux clientes : `daily_<id>` (journaux), `bilans_<id>`, `trainlog_<id>`, `road_<id>` / `road_obj_<id>`,
   `fz_plans`, `fz_progs`, ainsi que `fz_exos`, `fz_seances`, `fz_alims`, `fz_repas`, `fz_modules`, `fz_team`,
   `fz_settings`, `fz_finance`, `fz_commissions`. Ce navigateur contient donc des données sensibles.
-- `client.html` n'y garde que des préférences d'affichage.
+- `client.html` y garde des préférences d'affichage et des **brouillons de saisie** (rapport, bilan, messages
+  pas encore partis), effacés après envoi ou au bout de 7 jours : le téléphone de la cliente contient donc
+  temporairement ses propres données de suivi.
 
 ## Modules du dashboard
 1. **Overview** — Stats, actions rapides

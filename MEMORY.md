@@ -704,3 +704,40 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - Testé au navigateur avec un harness (`fetch` de `client.html` + `eval` du bloc, deux séances mock) :
   carte et bandeau rendus, `node --check` OK sur les scripts inline.
 - `version.json` passe à `2026112401`.
+
+### Session 2026-12-02 — Fiabilité, notifications, onglet « Mon coach », roadmap en chemin
+**Règles à suivre désormais**
+- Dashboard : jamais de `confirm`/`prompt`/`alert` natifs → `fzConfirm`, `fzPrompt`, `fzAlert` (async).
+  `dbDelete` et `dbSave` renvoient `{ok,message}` : n'afficher « ✓ » que si `ok`. Une écriture qui touche
+  0 ligne (RLS) est un échec : `.select('id')` puis vérifier la longueur.
+- Dashboard : navigation dans l'historique du navigateur (`navPush`, `navReplace`, `allerPage`) — le bouton
+  « précédent » revient à l'écran d'avant, ferme un builder ouvert, et demande avant de perdre une saisie.
+- Dashboard : roadmap enregistrée automatiquement (1,2 s), copie de secours `road_dirty_<id>`.
+- Builders plan / programme : modifications non enregistrées détectées par comparaison à une « photo »
+  (`pfSnap`, `progSnap`) ; points d'arrêt : `showPage`, `goBack`, `openDet`, fermeture, précédent, onglet.
+- Carte « À relancer » : masquage par cliente dans `coach_data` (clé `relance_masques`).
+- Commissions : aussi dans `coach_data` (clé `commissions`).
+- App cliente : librairies dans `fitzone_deploy/vendor/` (versions figées dans le nom) ; `sw.js` met les pages
+  en cache (réseau d'abord) pour s'ouvrir sans réseau. Changer `APP_CACHE` (sw.js) et `version.json` à chaque
+  publication de l'app cliente.
+- App cliente : brouillons dans le téléphone (`fz_draft_<type>_<cliente>_<date>`, 7 jours, sans photos) ;
+  questionnaire : `fz_qdraft_<token>` (14 jours). Messages non partis : `fz_chat_unsent_<id>`.
+- IA : modèles dans `supabase/functions/_shared/ia.ts` (`claude-haiku-5-5`, `claude-sonnet-5-5`, jamais de
+  suffixe de date), réglage d'effort par `avecEffort`, erreurs traduites par `erreurIA`.
+- Fiches coach : créées uniquement par `create-coach-account` (plus de création depuis la page de connexion).
+
+**Notifications (web push)**
+- Fonction `push` (`--no-verify-jwt`, appelant vérifié par `exigerCompte`) : actions `abonner`, `desabonner`,
+  `tester`, `message`. Chiffrement et signature écrits dans `_shared/webpush.ts` (Web Crypto, sans bibliothèque).
+- Table `push_abonnements` (un appareil par ligne), fermée aux clients et coachs : seule la fonction y accède.
+- Clés : `VAPID_PUBLIC_KEY` (aussi dans `client.html` et `dashboard.html`, publique) et `VAPID_PRIVATE_KEY`
+  (secret Supabase + Bitwarden). Changer de clés = toutes les clientes doivent réactiver les notifications.
+- iPhone : notifications seulement si l'app est installée sur l'écran d'accueil (iOS 16.4+).
+- Le dashboard enregistre le même `sw.js` que l'app cliente (un seul service worker par dossier).
+
+**App cliente**
+- Barre : Accueil · Entraînement · Nutrition · Mon coach · Roadmap. Bonus et Mes suivis : boutons en bas de l'accueil.
+- « Mon coach » rouge + pastille quand le coach écrit ; pastille sur l'icône de l'app (`setAppBadge`).
+- La cliente ne voit jamais si le coach a lu ses messages. Le coach peut « Marquer comme non lu ».
+- Photos / vidéos : icône appareil photo → message d'explication → WhatsApp (`settings.whatsapp`, Paramètres du coach).
+- Roadmap en chemin (passé / en cours / à venir, changements de phase), `renderClientRoadmap`.

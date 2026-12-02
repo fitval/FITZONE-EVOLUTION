@@ -4,7 +4,7 @@
 // - Icônes, manifest, librairie du CDN utilisée par client-login.html : réseau d'abord, cache en secours.
 // - JAMAIS de cache pour Supabase (base, comptes, fonctions), Google (Drive, Apps Script, images) ni le reste.
 // Changer APP_CACHE à chaque version publiée : l'activation purge tous les anciens caches.
-const APP_CACHE='fz-app-2026120201';
+const APP_CACHE='fz-app-2026120202';
 const VENDOR_CACHE='fz-vendor-v1';
 const KEEP=[APP_CACHE,VENDOR_CACHE];
 
@@ -107,4 +107,45 @@ self.addEventListener('fetch',e=>{
     return;
   }
   // Le reste du site : pas d'interception
+});
+
+/* ===== NOTIFICATIONS (web push) =====
+   Le contenu arrive chiffré ; il est déchiffré par le navigateur avant d'arriver ici.
+   { title, body, url, tag, badge } — badge : pastille sur l'icône de l'app (iPhone, Android, ordinateur). */
+self.addEventListener('push',e=>{
+  let d={};
+  try{d=e.data?e.data.json():{};}catch(_){d={body:e.data?e.data.text():''};}
+  const titre=d.title||'FITZONE EVOLUTION';
+  const opts={
+    body:d.body||'',
+    tag:d.tag||'fz',
+    renotify:true,
+    icon:'icons/icon-192.png',
+    badge:'icons/icon-192.png',
+    data:{url:d.url||'client.html'}
+  };
+  e.waitUntil((async()=>{
+    // L'app est déjà ouverte et visible sur le bon écran : pas de notification en double
+    const fen=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const visible=fen.some(c=>c.visibilityState==='visible'&&c.focused&&d.url&&c.url.split('#')[0]===new URL(d.url,self.location).href.split('#')[0]);
+    if(d.badge&&self.navigator&&self.navigator.setAppBadge){try{await self.navigator.setAppBadge(1);}catch(_){}}
+    fen.forEach(c=>c.postMessage({type:'FZ_PUSH',tag:d.tag||''}));
+    // iPhone exige d'afficher une notification à chaque envoi : on n'en saute une que si l'app est au premier plan
+    if(visible&&d.tag!=='fz-test')return;
+    await self.registration.showNotification(titre,opts);
+  })());
+});
+
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const cible=new URL((e.notification.data&&e.notification.data.url)||'client.html',self.location).href;
+  e.waitUntil((async()=>{
+    const fen=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const meme=fen.find(c=>c.url.split('#')[0]===cible.split('#')[0]);
+    if(meme){
+      try{meme.postMessage({type:'FZ_OPEN',url:cible});}catch(_){}
+      return meme.focus();
+    }
+    return self.clients.openWindow(cible);
+  })());
 });
