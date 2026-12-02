@@ -764,3 +764,8 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - Libellés : menu en français (Accueil, Clients, Formation…) ; vocabulaire « client » au masculin dans le dashboard (choix du coach, 02/12), tables `titles`/`actMap` de `showPage` alignées.
 - Onglets du bas de la fiche (`.sh-tabs`) : 52 px de haut, texte 14 px, les 12 tiennent à 1440 px.
 - Graphique « Séries par groupe musculaire » : la barre a `flex:none;width:100%` (avec `flex:1` dans une colonne, sa hauteur tombait à 0).
+
+### Refonte « pro » sans emojis — suite (02/12/2026, en ligne)
+- Dashboard lots 5 à 7 : listes de la bibliothèque en tableaux `.lt-*` (initiales `ltIni`, noms des clients retrouvés par `ltNoms`), un seul bouton de création par page (dans la barre du haut), builders sans emojis ni doublons Retour/Enregistrer, paiements et marketing en couleurs neutres, paramètres sur deux colonnes, toasts sans emojis dans le source (type `'err'` passé explicitement), `.main{min-width:0}` (évite le débordement de la page Marketing), `icoHydrate` ajoute `ico-l` pour l'espace icône/texte.
+- App client : même langage (icônes SVG au trait fin, 3 styles de boutons, cartes à bordure fine, aucune emoji affichée). Les emojis qui sont des données (activités, rayons de courses, niveaux/badges, suivis) restent en base et s'affichent sur une pastille neutre ou en icône. Accueil : la carte « Prochain bilan » et le grand graphique des pas ont été retirés (info reprise sur la ligne Bilan et en petite courbe).
+- Ne pas réintroduire d'emojis dans l'interface (dashboard comme app client) : utiliser `ico('nom')` / `<i data-ico=nom></i>`.
