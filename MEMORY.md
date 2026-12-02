@@ -731,7 +731,8 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
   `tester`, `message`. Chiffrement et signature écrits dans `_shared/webpush.ts` (Web Crypto, sans bibliothèque).
 - Table `push_abonnements` (un appareil par ligne), fermée aux clients et coachs : seule la fonction y accède.
 - Clés : `VAPID_PUBLIC_KEY` (aussi dans `client.html` et `dashboard.html`, publique) et `VAPID_PRIVATE_KEY`
-  (secret Supabase + Bitwarden). Changer de clés = toutes les clientes doivent réactiver les notifications.
+  (secret Supabase uniquement, pas de copie : décision du 02/12/2026). Si elle est perdue : régénérer la paire,
+  mettre la nouvelle clé publique dans les deux pages ; chaque cliente doit alors réactiver les notifications.
 - iPhone : notifications seulement si l'app est installée sur l'écran d'accueil (iOS 16.4+).
 - Le dashboard enregistre le même `sw.js` que l'app cliente (un seul service worker par dossier).
 
