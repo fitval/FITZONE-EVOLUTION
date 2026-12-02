@@ -1681,7 +1681,8 @@ async function loadData(){
 }
 
 // Le coach peut désactiver le tchat pour ce client (clients.show_chat=false). Absent = activé.
-function chatAllowed(){return !clientData||clientData.show_chat!==false;}
+// Le tchat « Mon coach » est toujours disponible (décision du 02/12/2026 : clients.show_chat n'est plus utilisé).
+function chatAllowed(){return true;}
 
 /* ===== TABS ===== */
 function switchTab(name){
