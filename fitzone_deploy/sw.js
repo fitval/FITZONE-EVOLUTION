@@ -4,7 +4,7 @@
 // - Icônes, manifest, librairie du CDN utilisée par client-login.html : réseau d'abord, cache en secours.
 // - JAMAIS de cache pour Supabase (base, comptes, fonctions), Google (Drive, Apps Script, images) ni le reste.
 // Changer APP_CACHE à chaque version publiée : l'activation purge tous les anciens caches.
-const APP_CACHE='fz-app-2026120205';
+const APP_CACHE='fz-app-2026120301';
 const VENDOR_CACHE='fz-vendor-v1';
 const KEEP=[APP_CACHE,VENDOR_CACHE];
 

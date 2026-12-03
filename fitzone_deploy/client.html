@@ -652,9 +652,11 @@ body.wo-wide .pf2-left .pf2-nr .pf2-c { background:rgba(var(--gold-rgb),.06); }
 .notif-bell { position:relative; width:36px; height:36px; border-radius:50%; background:var(--white); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
 .notif-bell svg { width:18px; height:18px; color:var(--text2); }
 #chatWa:empty { display:none; }
-.chat-wa { flex:0 0 auto; width:42px; height:42px; border-radius:50%; border:1.5px solid var(--border); background:var(--white); color:var(--text2); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+#chatWa:empty { display:none; }
+#chatWa { flex:0 0 100%; }
+.chat-wa { display:inline-flex; align-items:center; gap:7px; height:32px; padding:0 13px; border-radius:16px; border:1.5px solid var(--border); background:var(--white); color:var(--text2); font-size:13px; font-weight:600; font-family:var(--font); cursor:pointer; }
 .chat-wa:active { background:var(--bg); }
-.chat-wa svg { width:19px; height:19px; }
+.chat-wa svg { width:16px; height:16px; }
 .push-card { display:flex; align-items:center; gap:12px; padding:12px 14px; margin-bottom:12px; border-radius:var(--r-sm); background:rgba(var(--gold-rgb),.08); border:1px solid rgba(var(--gold-rgb),.25); }
 .push-card.muted { background:var(--white); border-color:var(--border); }
 .push-ico { width:34px; height:34px; border-radius:10px; background:rgba(var(--gold-rgb),.16); color:var(--gold); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
@@ -786,6 +788,7 @@ body.wo-wide .pf2-body { max-height:none; }
    est fixe au-dessus de la barre d'onglets, et remonte avec le clavier grâce
    à --kb, calculé depuis visualViewport. */
 .chat-list { display:flex; flex-direction:column; gap:7px; padding-bottom:76px; }
+.chat-list.has-wa { padding-bottom:116px; }
 .chat-day { align-self:center; font-size:10.5px; font-weight:800; letter-spacing:.3px; text-transform:uppercase; color:var(--text3); background:var(--white); border:1px solid var(--border); border-radius:20px; padding:3px 12px; margin:10px 0 4px; }
 .chat-b { max-width:80%; padding:9px 13px; border-radius:15px; font-size:14px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
 .chat-in { align-self:flex-start; background:var(--white); border:1px solid var(--border); border-bottom-left-radius:4px; color:var(--text); }
@@ -794,7 +797,7 @@ body.wo-wide .pf2-body { max-height:none; }
 .chat-out.failed { background:#ffe4e4; color:#c03030; border:1px solid #ffb4b4; }
 .chat-t { font-size:10px; font-weight:700; opacity:.55; margin-top:4px; text-align:right; }
 .chat-retry { background:none; border:none; padding:0; margin-left:6px; font-size:10px; font-weight:800; color:inherit; text-decoration:underline; cursor:pointer; font-family:var(--font); }
-.chat-composer { position:fixed; left:0; right:0; bottom:max(var(--kb,0px), calc(var(--tab-h) + var(--safe-b))); z-index:101; display:flex; gap:8px; align-items:flex-end; padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px)); background:var(--white); border-top:1px solid var(--border); }
+.chat-composer { position:fixed; left:0; right:0; bottom:max(var(--kb,0px), calc(var(--tab-h) + var(--safe-b))); z-index:101; display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px)); background:var(--white); border-top:1px solid var(--border); }
 @media (min-width:430px) { .chat-composer { left:0; right:0; margin:0 auto; max-width:var(--app-w); } }
 .chat-composer textarea { flex:1; min-height:42px; max-height:120px; resize:none; padding:11px 13px; border:1.5px solid var(--border); border-radius:12px; font-size:15px; font-family:var(--font); background:var(--white); color:var(--text); outline:none; }
 .chat-composer textarea:focus { border-color:var(--gold-border); }
@@ -9802,7 +9805,7 @@ function renderChat(){
   // L'app client ne charge pas le nom du coach : libellé générique.
   el.innerHTML=`<div class="chat-list" id="chatList"></div>
     <div class="chat-composer">
-      <span id="chatWa"></span>
+      <div id="chatWa"></div>
       <textarea id="chatInput" rows="1" placeholder="Écris à ton coach…" oninput="chatGrow(this)"></textarea>
       <button class="chat-send" id="chatSendBtn" onclick="chatSend()" aria-label="Envoyer">${CHAT_SEND_ICO}</button>
     </div>`;
@@ -9817,7 +9820,7 @@ function chatPaint(scroll){
     l.innerHTML=`<div class="card" style="text-align:center;padding:28px 20px">
       <div class="empty-icon"><i data-ico=message-circle></i></div>
       <div style="font-size:16px;font-weight:600;margin-bottom:4px">Écris à ton coach</div>
-      <div style="font-size:13px;color:var(--text3);line-height:1.5">Une question sur ta séance ou ton plan alimentaire&nbsp;? C'est ici.${_coachWa?'<br>Pour une photo ou une vidéo, touche l\'appareil photo en bas à gauche.':''}</div>
+      <div style="font-size:13px;color:var(--text3);line-height:1.5">Une question sur ta séance ou ton plan alimentaire&nbsp;? C'est ici.${_coachWa?'<br>Pour une photo ou une vidéo, touche « Ajouter une photo ou une vidéo ».':''}</div>
     </div>`;
     return;
   }
@@ -9905,9 +9908,10 @@ async function chatWaLoad(){
 async function chatWaRender(){
   await chatWaLoad();
   const el=document.getElementById('chatWa');if(!el)return;
-  el.innerHTML=_coachWa?`<button class="chat-wa" onclick="chatWaOpen()" aria-label="Envoyer une photo ou une vidéo" title="Envoyer une photo ou une vidéo">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+  el.innerHTML=_coachWa?`<button class="chat-wa" onclick="chatWaOpen()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Ajouter une photo ou une vidéo
     </button>`:'';
+  document.getElementById('chatList')?.classList.toggle('has-wa',!!_coachWa);
 }
 function chatWaOpen(){
   if(!_coachWa)return;
@@ -9916,9 +9920,9 @@ function chatWaOpen(){
     <div style="width:52px;height:52px;border-radius:14px;background:rgba(37,211,102,.12);color:#1a9e4b;display:flex;align-items:center;justify-content:center;margin:0 auto 14px">
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
     </div>
-    <div style="font-size:18px;font-weight:800;text-align:center;margin-bottom:10px">Tu vas ouvrir WhatsApp</div>
-    <div style="font-size:14px;line-height:1.55;color:var(--text2);text-align:center;margin-bottom:6px">WhatsApp sert <b>uniquement pour tes photos et vidéos</b>. Ton coach les regarde au moment de ton bilan.</div>
-    <div style="font-size:14px;line-height:1.55;color:var(--text2);text-align:center;margin-bottom:18px">Pour écrire à ton coach, reste ici, dans l'onglet <b>Mon coach</b>.</div>
+    <div style="font-size:18px;font-weight:800;text-align:center;margin-bottom:10px">Dépose ton contenu sur WhatsApp</div>
+    <div style="font-size:14px;line-height:1.55;color:var(--text2);text-align:center;margin-bottom:6px"><b>Attention : uniquement les photos et les vidéos.</b> Ce contenu sera traité lors de ton prochain bilan.</div>
+    <div style="font-size:14px;line-height:1.55;color:var(--text2);text-align:center;margin-bottom:18px">Si tu as quelque chose à écrire à ton coach, écris-le directement ici.</div>
     <a href="https://wa.me/${_coachWa}?text=${txt}" target="_blank" rel="noopener" onclick="closeModal()" class="btn-gold" style="display:block;text-align:center;text-decoration:none;padding:14px;font-size:15px;border-radius:var(--r-sm)">Ouvrir WhatsApp</a>
     <button onclick="closeModal()" style="display:block;width:100%;margin-top:8px;padding:12px;border:none;background:none;font-size:14px;font-weight:600;color:var(--text3);font-family:var(--font)">Annuler</button>
   </div>`);

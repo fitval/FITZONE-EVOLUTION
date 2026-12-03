@@ -169,6 +169,13 @@
 
 ## Historique des sessions
 
+### Session 2026-12-03 — Page Messagerie, dashboard sur téléphone, bouton WhatsApp
+- **Page Messagerie** (`showPage('messagerie')`, menu + barre du bas) : tous les fils, façon WhatsApp. PC et ≥ 600 px : liste à gauche, fil à droite ; < 600 px : une colonne, ouvrir un fil cache la liste (retour = historique du navigateur, état `{p:'messagerie',m:id}`).
+- Les fonctions du fil (`msgLoad`, `msgSend`, `msgMarkRead`…) travaillent sur `_msgCli` (client du fil affiché), plus sur `curClient`. Un seul fil dans la page à la fois (mêmes id `msgThread` / `msgInput`) : ouvrir l'un vide l'autre. `showPage` coupe la souscription du fil (un message n'est « lu » que s'il est à l'écran).
+- Liste : `_mxLast` (dernier message par client, 2000 messages les plus récents) ; souscription `mx-coach` sur les nouveaux messages → liste et pastilles en direct (`mxBadges`). Les raccourcis « message » de l'accueil, de « À relancer » et des notifications ouvrent la Messagerie (le bouton de la fiche reste sur l'onglet Messages).
+- **Téléphone (≤ 820 px)** : barre de navigation du bas `#bnav` (Accueil, Clients, Messages, Bilans, Menu) ; bouton du menu et cloche retirés du haut (pastille des bilans recopiée sur « Bilans »). `viewport-fit=cover` + `env(safe-area-inset-*)`, `maximum-scale=1` (pas de zoom auto de l'iPhone sur les champs). Manifest coach : `manifest-coach.json` (ouvre `dashboard.html`). Tests visuels faits à 360, 720 et 1440 px (iPhone pliable fermé / ouvert, PC).
+- **App client** : bouton texte « Ajouter une photo ou une vidéo » au-dessus de la saisie du tchat → pop-up « Dépose ton contenu sur WhatsApp… » → `wa.me`. Le bouton n'apparaît que si le numéro est saisi dans Paramètres du dashboard (`settings.whatsapp`).
+
 ### Session 2026-03-09
 - Création du système d'auth coach (login.html, protection dashboard)
 - Migration clients vers Supabase

@@ -2,7 +2,14 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Fitzone Coach">
+<meta name="theme-color" content="#1a1916">
+<link rel="manifest" href="manifest-coach.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Fitzone Evolution — Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -853,6 +860,88 @@ body:has(#detPage.show) .toast{bottom:54px}
   .gs .gi{height:26px;font-size:12px}
 }
 
+/* ===== PAGE MESSAGERIE (tous les fils, façon WhatsApp) =====
+   PC : liste des conversations à gauche, fil à droite.
+   Téléphone : une seule colonne ; ouvrir un fil cache la liste (bouton retour). */
+#page-messagerie{padding:0}
+.mx{display:grid;grid-template-columns:340px minmax(0,1fr);height:calc(100vh - 58px);height:calc(100dvh - 58px);background:var(--white)}
+.mx-list{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--border2);background:var(--white)}
+.mx-search{position:relative;padding:12px;border-bottom:1px solid var(--border)}
+.mx-search svg{position:absolute;left:24px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--text3);pointer-events:none}
+.mx-search input{width:100%;height:38px;padding:0 12px 0 36px;border:1px solid var(--border2);border-radius:10px;background:var(--bg2);color:var(--text);font-size:13.5px;font-family:var(--font);outline:none}
+.mx-search input:focus{border-color:var(--gold);background:var(--white)}
+.mx-convs{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.mx-sec{padding:14px 16px 6px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--text3)}
+.mx-row{display:flex;align-items:center;gap:12px;padding:11px 16px;cursor:pointer;border-bottom:1px solid var(--border)}
+.mx-row:hover{background:var(--bg2)}
+.mx-row.on{background:rgba(var(--gold-rgb),.12)}
+.mx-row .c-av,.mx-head .c-av{width:42px;height:42px;font-size:14px}
+.mx-mid{flex:1;min-width:0}
+.mx-top,.mx-bot{display:flex;align-items:center;gap:8px}
+.mx-bot{margin-top:2px}
+.mx-nm{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mx-tm{flex:0 0 auto;font-size:11.5px;color:var(--text3)}
+.mx-pv{flex:1;min-width:0;font-size:12.5px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mx-row.unread .mx-nm{font-weight:750}
+.mx-row.unread .mx-tm{color:#e11d48;font-weight:700}
+.mx-row.unread .mx-pv{color:var(--text);font-weight:500}
+.mx-vide{padding:28px 16px;text-align:center;font-size:13px;color:var(--text3)}
+.mx-conv{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg2)}
+.mx-head{display:flex;align-items:center;gap:10px;padding:9px 14px;min-height:60px;background:var(--white);border-bottom:1px solid var(--border2)}
+.mx-hn{font-size:15px;font-weight:650;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mx-hs{font-size:11.5px;color:var(--text3);min-height:14px}
+.mx-head .mx-back{display:none}
+.mx-hs:empty{display:none}
+.mx-conv .msg-wrap{flex:1;height:auto;min-height:0;border:none;border-radius:0}
+.mx-conv .msg-composer{padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.mx-accueil{margin:auto;text-align:center;color:var(--text3);font-size:13.5px;padding:20px}
+.mx-accueil svg{width:34px;height:34px;color:var(--border2);margin-bottom:8px}
+.sb-badge.red{background:#e11d48;color:#fff}
+
+/* ===== BARRE DE NAVIGATION DU BAS (téléphone uniquement) ===== */
+.bnav{display:none}
+@media (max-width:820px){
+  :root{--bnav-h:58px}
+  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:44;height:calc(var(--bnav-h) + env(safe-area-inset-bottom,0px));padding:0 4px env(safe-area-inset-bottom,0px);background:color-mix(in srgb,var(--white) 94%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--border2)}
+  .bnav button{flex:1;min-width:0;height:var(--bnav-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:none;color:var(--text3);font-size:10.5px;font-weight:600;font-family:var(--font);cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+  .bnav button svg{width:22px;height:22px}
+  .bnav button.on{color:var(--gold-dk)}
+  .bnav .bn-badge{position:absolute;top:5px;left:calc(50% + 5px);min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#e11d48;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .main{padding-bottom:calc(var(--bnav-h) + env(safe-area-inset-bottom,0px))}
+  .toast{bottom:calc(var(--bnav-h) + 12px + env(safe-area-inset-bottom,0px))!important}
+  /* Messagerie : une colonne */
+  .mx{grid-template-columns:minmax(0,1fr);height:calc(100vh - 54px - var(--bnav-h));height:calc(100dvh - 54px - var(--bnav-h) - env(safe-area-inset-bottom,0px))}
+  .mx-list{border-right:none}
+  .mx-conv{display:none}
+  .mx.open .mx-list{display:none}
+  .mx.open .mx-conv{display:flex}
+  .mx-head .mx-back{display:inline-flex;width:36px;height:36px}
+  .mx-lbl{display:none}
+  .mx-conv .msg-composer{padding-bottom:10px}
+}
+/* Téléphone déplié / petite tablette : la liste et le fil côte à côte */
+@media (min-width:600px) and (max-width:820px){
+  .mx{grid-template-columns:280px minmax(0,1fr)}
+  .mx-list{border-right:1px solid var(--border2)}
+  .mx-conv,.mx.open .mx-conv{display:flex}
+  .mx.open .mx-list{display:flex}
+  .mx-head .mx-back{display:none}
+}
+@media (max-width:820px){
+  .msg-b{max-width:84%}
+  /* iPhone : pas de zoom automatique quand on touche une zone de saisie */
+  .msg-composer textarea,.mx-search input{font-size:16px}
+  /* Le menu et les bilans sont dans la barre du bas : la barre du haut ne garde que le titre et l'action */
+  .sb-toggle,.tb-bell{display:none!important}
+  .topbar{padding:0 12px 0 14px;padding-top:env(safe-area-inset-top,0px);height:calc(54px + env(safe-area-inset-top,0px))}
+  /* Accueil : bandeau du coach empilé */
+  .ov-hero{flex-wrap:wrap;gap:12px;padding:14px 16px}
+  .ov-hero>div[style*="flex:1"]{flex:1 1 0;min-width:0}
+  .ov-hero>span{flex:1 1 100%}
+  .ov-hero>span .btn{width:100%;justify-content:center}
+  /* Liste des clients : nom, statut et lien ; le reste est dans la fiche */
+  #page-clients table th:nth-child(n+3):not(:last-child),#clBody td:nth-child(n+3):not(:last-child){display:none}
+}
 </style>
 </head>
 <body>
@@ -874,6 +963,7 @@ body:has(#detPage.show) .toast{bottom:54px}
   <nav class="sb-nav">
     <div class="sb-sec">Accueil</div>
     <div class="sb-item active" onclick="showPage('overview',this)" id="nav-ov"><span class="sb-ico"><i data-ico="home"></i></span>Accueil</div>
+    <div class="sb-item" onclick="showPage('messagerie',this)" id="nav-mx"><span class="sb-ico"><i data-ico="message-circle"></i></span>Messagerie<span class="sb-badge red" id="mxNavBadge" style="display:none">0</span></div>
 
     <div class="sb-sec">Clients</div>
     <div class="sb-item" onclick="toggleSub('sub-clients',this,'arr-cl')" id="nav-cl-p">
@@ -940,6 +1030,14 @@ body:has(#detPage.show) .toast{bottom:54px}
 <!-- Rideau sombre derrière la barre latérale quand elle est ouverte sur téléphone.
      Un appui dessus referme le panneau (il ne s'affiche jamais sur PC). -->
 <div class="sb-overlay" onclick="toggleSidebar()"></div>
+<!-- Téléphone : barre de navigation du bas (cachée sur PC) -->
+<nav class="bnav" id="bnav">
+  <button data-p="overview" onclick="allerPage('overview')"><i data-ico="home"></i><span>Accueil</span></button>
+  <button data-p="clients" onclick="allerPage('clients')"><i data-ico="users"></i><span>Clients</span></button>
+  <button data-p="messagerie" onclick="allerPage('messagerie')"><i data-ico="message-circle"></i><span>Messages</span><span class="bn-badge" id="bnMsgBadge" style="display:none">0</span></button>
+  <button data-p="bilans-all" onclick="allerPage('bilans-all')"><i data-ico="clipboard-list"></i><span>Bilans</span><span class="bn-badge" id="bnBilBadge" style="display:none">0</span></button>
+  <button data-p="menu" onclick="toggleSidebar()"><i data-ico="menu"></i><span>Menu</span></button>
+</nav>
 
 <main class="main">
   <div class="topbar">
@@ -1733,6 +1831,16 @@ body:has(#detPage.show) .toast{bottom:54px}
     </div>
     <div id="mk-tracking"></div>
     <div id="mk-finance" style="display:none"></div>
+  </div>
+
+  <div class="page" id="page-messagerie">
+    <div class="mx" id="mx">
+      <div class="mx-list">
+        <div class="mx-search"><i data-ico="search"></i><input id="mxQ" type="search" placeholder="Rechercher un client" autocomplete="off" oninput="mxPaintList()"></div>
+        <div class="mx-convs" id="mxConvs"></div>
+      </div>
+      <div class="mx-conv" id="mxConv"></div>
+    </div>
   </div>
 
   <div class="page" id="page-notifications">
@@ -3686,6 +3794,7 @@ window.addEventListener('popstate',async e=>{
     }else{
       bldCloseAll();msgUnsubscribe();
       allerPage(st.p||'overview');
+      if(st.p==='messagerie'&&st.m)mxOuvrir(st.m);
     }
   }finally{_navPop=false;}
 });
@@ -3697,13 +3806,15 @@ function showPage(name,el){
   if(superOnly.includes(name)&&!window._perms?.isSuperAdmin){name='overview';el=document.getElementById('nav-ov');}
   document.querySelectorAll('.page').forEach(p=>{p.classList.remove('active');p.style.display='none';});
   document.getElementById('detPage').classList.remove('show');
+  msgUnsubscribe();_mxOpen=null;   // un fil n'est « lu » que s'il est à l'écran
+  document.querySelectorAll('#bnav [data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===name));
   const pg=document.getElementById('page-'+name);if(pg){pg.style.display='block';pg.classList.add('active');}
   sessionStorage.setItem('fz_current_page',name);
   sessionStorage.removeItem('fz_current_client');
   navPush({fz:1,p:name});
   document.querySelectorAll('.sb-item').forEach(n=>n.classList.remove('active'));
   if(el)el.classList.add('active');
-  const titles={overview:'Accueil',clients:'Clients',bilans:'Questionnaires reçus','bilans-all':'Bilans hebdo','nut-plans':'Plans alimentaires','nut-alim':'Aliments','nut-repas':'Repas et recettes','tr-progs':'Programmes','tr-seances':'Séances','tr-exos':'Exercices','tr-muscles':'Schémas musculaires',learning:'Formation',equipe:'Équipe',settings:'Paramètres','q-editor':'Éditeur de questionnaires',contracts:'Contrats',payments:'Paiements',notifications:'Notifications','admin-coaches':'Gestion des coachs','admin-clients':'Clients (tous les coachs)','rec-forms':'Formulaires de recrutement','rec-responses':'Candidatures','reward-requests':'Récompenses',marketing:'Marketing et finances'};
+  const titles={overview:'Accueil',messagerie:'Messagerie',clients:'Clients',bilans:'Questionnaires reçus','bilans-all':'Bilans hebdo','nut-plans':'Plans alimentaires','nut-alim':'Aliments','nut-repas':'Repas et recettes','tr-progs':'Programmes','tr-seances':'Séances','tr-exos':'Exercices','tr-muscles':'Schémas musculaires',learning:'Formation',equipe:'Équipe',settings:'Paramètres','q-editor':'Éditeur de questionnaires',contracts:'Contrats',payments:'Paiements',notifications:'Notifications','admin-coaches':'Gestion des coachs','admin-clients':'Clients (tous les coachs)','rec-forms':'Formulaires de recrutement','rec-responses':'Candidatures','reward-requests':'Récompenses',marketing:'Marketing et finances'};
   document.getElementById('tbTitle').textContent=titles[name]||name;
   document.getElementById('backBtn').style.display='none';
   const nc=`<button class="btn btn-primary" onclick="openNewClientModal()">${ico('plus')}Nouveau client</button>`;
@@ -3728,6 +3839,7 @@ function showPage(name,el){
   if(name==='contracts')renderContractTemplates();
   if(name==='payments')renderPaymentsPage();
   if(name==='notifications')renderNotifications();
+  if(name==='messagerie')mxRender();
 }
 function goBack(){
   if(fzGarde(goBack))return;   // modifications non enregistrées dans un builder
@@ -3884,6 +3996,7 @@ async function openDet(id){
   curClient=allClients.find(c=>c.id===id);if(!curClient)return;
   navPush({fz:1,c:id});
   if(_msgsFor!==id){msgUnsubscribe();_msgs=[];_msgsFor=null;}   // fil du client précédent
+  if(_mxOpen){msgUnsubscribe();_mxOpen=null;const mc=document.getElementById('mxConv');if(mc)mc.innerHTML='';}   // on quitte la page Messagerie
   // Chaque fiche client s'ouvre sur l'accueil de l'onglet Training, pas sur la vue perf du client précédent
   window._trainMain='home';window._perfProgId=null;window._cliProgOpen={};window._cliProgDay={};
   _recapWeekOffset=0;   // le récap s'ouvre sur la semaine en cours
@@ -3907,6 +4020,7 @@ async function openDet(id){
   curQ=qList[0]||null;
   document.querySelectorAll('.page').forEach(p=>{p.classList.remove('active');p.style.display='none';});
   document.getElementById('detPage').classList.add('show');
+  document.querySelectorAll('#bnav [data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p==='clients'));
   if(window._perms?.isSuperAdmin&&!adminCoaches.length) await loadAdminCoaches();
   await _loadQCustomLabels();
   if(curClient?.id!==id)return;   // réponse tardive : une autre fiche a été ouverte entre-temps
@@ -4329,6 +4443,7 @@ function swDet(name,el){
   document.querySelectorAll('#detTabs .tab').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('#detPage .tc').forEach(t=>t.classList.remove('active'));
   if(el)el.classList.add('active');const tc=document.getElementById('tc-'+name);if(tc)tc.classList.add('active');
+  if(el&&fzIsMobile())try{el.scrollIntoView({block:'nearest',inline:'center'});}catch(e){}   // onglet choisi visible dans la bande
   syncSheetTabs();
   if(curClient&&document.getElementById('detPage').classList.contains('show')){
     const c=_navCur?JSON.parse(_navCur):{};
@@ -17658,6 +17773,7 @@ async function openNewClientModal(){
       vérifie donc ce qu'il a réellement modifié.                              */
 
 let _msgs=[];            // fil du client ouvert, du plus ancien au plus récent
+let _msgCli=null;        // client du fil affiché : fiche client (onglet Messages) OU page Messagerie
 let _msgsFor=null;       // client_id du fil chargé
 let _msgUnread={};       // {client_id: nb de messages client non lus}
 let _msgChan=null;       // souscription Realtime en cours
@@ -17696,6 +17812,7 @@ async function loadMsgUnread(){
   });
   _msgUnread=m;window._msgLast=last;
   renderOvMsgs();
+  mxSubscribe();   // pastilles en direct, sur toutes les pages
   // Rafraîchit les pastilles si la liste clients est déjà à l'écran
   if(document.getElementById('clBody')&&document.getElementById('page-clients')?.classList.contains('active')){
     filterCl(document.querySelector('.si input')?.value||'');
@@ -17722,6 +17839,8 @@ setInterval(refreshUnreadBadges,60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshUnreadBadges();});
 
 function renderOvMsgs(){
+  mxBadges();
+  if(document.getElementById('page-messagerie')?.classList.contains('active'))mxPaintList();
   const el=document.getElementById('ovMsgs');if(!el)return;
   const ids=Object.keys(_msgUnread).filter(id=>_msgUnread[id]>0);
   if(!ids.length){el.innerHTML='';return;}
@@ -17732,7 +17851,7 @@ function renderOvMsgs(){
     const ini=c?((c.first_name||'?')[0]+(c.last_name||'?')[0]).toUpperCase():'?';
     const col=(c&&c.avatar_color)||'#c49a2a';
     const prev=last?(last.kind==='text'?(last.body||''):'Pièce jointe'):'';
-    return`<div class="ov-msg-row" onclick="openDetMessages('${id}')">
+    return`<div class="ov-msg-row" onclick="mxOuvrir('${id}')">
       <div class="c-av" style="background:${col};flex:0 0 auto">${ini}</div>
       <div style="flex:1;min-width:0">
         <div style="font-size:13.5px;font-weight:700">${esc(nm)}</div>
@@ -17742,7 +17861,7 @@ function renderOvMsgs(){
     </div>`;
   }).join('');
   const n=ids.length;
-  el.innerHTML=`<div class="card" style="margin-bottom:14px">
+  el.innerHTML=`<div class="card cp" style="margin-bottom:14px">
     <div class="cl">Messages à répondre</div>
     <div style="font-size:12px;color:var(--text3);margin:-2px 0 8px">${n} conversation${n>1?'s':''} en attente</div>
     ${rows}
@@ -17898,7 +18017,7 @@ function renderRelance(){
     else if(pres&&(!act||pres>act))actHtml+=`<div class="live"><i></i>Active dans l’app : repas saisis ${ilYa(pres)}</div>`;
     const tools=masq
       ?`<button class="rl-ib" title="Réafficher dans la liste" onclick="event.stopPropagation();relanceReafficher('${sid}')">${RL_ICO.show}</button>`
-      :`<button class="rl-ib" title="Envoyer un message" onclick="event.stopPropagation();openDetMessages('${sid}')">${RL_ICO.msg}</button>
+      :`<button class="rl-ib" title="Envoyer un message" onclick="event.stopPropagation();mxOuvrir('${sid}')">${RL_ICO.msg}</button>
         <button class="rl-ib" title="Masquer de cette liste" onclick="event.stopPropagation();relanceMenu('${sid}')">${RL_ICO.hide}</button>
         ${_relanceMenu===c.id?`<div class="rl-menu" onclick="event.stopPropagation()">
           <div class="t">Masquer ${esc(c.first_name||'')}</div>
@@ -17944,6 +18063,8 @@ async function openDetMessages(id){
 /* ── Onglet Messages de la fiche client ── */
 function renderMsgTab(){
   const el=document.getElementById('tc-messages');if(!el||!curClient)return;
+  _msgCli=curClient;
+  const mc=document.getElementById('mxConv');if(mc)mc.innerHTML='';   // un seul fil dans la page à la fois (mêmes id)
   const prenom=esc(curClient.first_name||'ton client');
   el.innerHTML=`<div class="msg-bar"><span id="msgBarInfo"></span><button class="msg-unread" id="msgUnreadBtn" onclick="msgMarkUnread()" style="display:none" title="Le fil repasse en gras dans tes messages non lus">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/><circle cx="19" cy="5" r="3" fill="currentColor" stroke="none"/></svg>Marquer comme non lu</button></div>
@@ -17959,8 +18080,8 @@ function renderMsgTab(){
 }
 
 async function msgLoad(){
-  if(!curClient)return;
-  const cid=curClient.id;
+  if(!_msgCli)return;
+  const cid=_msgCli.id;
   _msgsFor=cid;
   // Les 200 PLUS RÉCENTS (tri décroissant), remis ensuite dans l'ordre chronologique
   const{data,error}=await db.from('messages').select('*')
@@ -17988,7 +18109,7 @@ function msgPaint(scroll){
   let h=_msgsMore?`<div style="text-align:center;margin:4px 0 10px"><button class="btn btn-ghost btn-xs" id="msgOlderBtn" onclick="msgLoadOlder()"><i data-ico=arrow-up></i>Charger plus ancien</button></div>`:'',day='';
   _msgs.forEach(m=>{
     const k=msgDayKey(m.created_at);
-    if(k!==day){day=k;h+=`<div class="msg-day">${msgDayLabel(k)}</div>`;}
+    if(k&&k!==day){day=k;h+=`<div class="msg-day">${msgDayLabel(k)}</div>`;}
     const mine=m.sender!=='client';
     const cls=mine?('msg-out'+(m._pending?' pending':'')+(m._failed?' failed':'')):'msg-in';
     const tag=m.sender==='auto'?`<span class="msg-tag" title="Envoyé par une règle automatique — le client le voit comme un message de ta part">auto</span>`:'';
@@ -18002,15 +18123,15 @@ function msgPaint(scroll){
   t.innerHTML=h;
   if(scroll!==false)t.scrollTop=t.scrollHeight;
   const ub=document.getElementById('msgUnreadBtn');
-  if(ub){const nl=_msgNonLu===(curClient&&curClient.id);ub.style.display=_msgs.some(m=>m.sender==='client'&&m.id)&&!nl?'':'none';}
+  if(ub){const nl=_msgNonLu===(_msgCli&&_msgCli.id);ub.style.display=_msgs.some(m=>m.sender==='client'&&m.id)&&!nl?'':'none';}
   const bi=document.getElementById('msgBarInfo');
-  if(bi)bi.textContent=_msgNonLu===(curClient&&curClient.id)?'Marquée comme non lue':'';
+  if(bi)bi.textContent=_msgNonLu===(_msgCli&&_msgCli.id)?'Marquée comme non lue':'';
 }
 
 // Charge la page de messages précédente (plus anciens que le premier affiché)
 async function msgLoadOlder(){
-  if(!curClient||!_msgs.length)return;
-  const cid=curClient.id;
+  if(!_msgCli||!_msgs.length)return;
+  const cid=_msgCli.id;
   const oldest=_msgs.find(m=>m.created_at&&!m._pending);if(!oldest)return;
   const btn=document.getElementById('msgOlderBtn');if(btn){btn.disabled=true;btn.textContent='Chargement…';}
   const{data,error}=await db.from('messages').select('*')
@@ -18027,16 +18148,17 @@ async function msgLoadOlder(){
 
 function msgGrow(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,130)+'px';}
 function msgKey(e){
+  if(fzIsMobile())return;   // téléphone : « retour » va à la ligne, on envoie avec le bouton
   if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();msgSend();}
 }
 
 async function msgSend(){
-  const inp=document.getElementById('msgInput');if(!inp||!curClient)return;
+  const inp=document.getElementById('msgInput');if(!inp||!_msgCli)return;
   const body=inp.value.trim();
   if(!body)return;
   const row={
-    coach_id:curClient.coach_id||currentCoach.id,
-    client_id:curClient.id,
+    coach_id:_msgCli.coach_id||currentCoach.id,
+    client_id:_msgCli.id,
     sender:'coach',
     body,
     kind:'text',
@@ -18068,6 +18190,7 @@ async function msgFlush(localId){
     else{_msgs[j]._pending=false;_msgs[j]._failed=true;console.warn('[MSG] envoi:',error.message);}
   } else {
     _msgs[j]={...data};
+    _mxLast[data.client_id]=data;mxPaintList();
     pushPrevenir(data.id);
   }
   msgPaint(false);
@@ -18106,16 +18229,16 @@ function msgUnsubscribe(){
    Un UPDATE bloqué par une policy manquante renvoie 0 ligne sans erreur :
    on demande donc les lignes modifiées et on log si le compte ne colle pas. */
 async function msgMarkRead(){
-  if(!curClient)return;
-  if(_msgNonLu===curClient.id)return;   // le coach vient de le remettre en « non lu »
+  if(!_msgCli)return;
+  if(_msgNonLu===_msgCli.id)return;   // le coach vient de le remettre en « non lu »
   const nb=_msgs.filter(m=>m.sender==='client'&&!m.read_by_coach).length;
   if(!nb)return;
   const{data,error}=await db.from('messages').update({read_by_coach:true})
-    .eq('client_id',curClient.id).eq('sender','client').eq('read_by_coach',false).select('id');
+    .eq('client_id',_msgCli.id).eq('sender','client').eq('read_by_coach',false).select('id');
   if(error){console.warn('[MSG] marquage lu:',error.message);return;}
   if(!data||!data.length){console.warn('[MSG] marquage lu : 0 ligne modifiée (policy UPDATE ?)');return;}
   _msgs.forEach(m=>{if(m.sender==='client')m.read_by_coach=true;});
-  _msgUnread[curClient.id]=0;
+  _msgUnread[_msgCli.id]=0;
   renderOvMsgs();
   msgPaint(false);
 }
@@ -18124,10 +18247,10 @@ async function msgMarkRead(){
    Le fil reste non lu tant que le coach ne le rouvre pas (pastilles, liste des messages). */
 let _msgNonLu=null;
 async function msgMarkUnread(){
-  if(!curClient)return;
+  if(!_msgCli)return;
   const dernier=[..._msgs].reverse().find(m=>m.sender==='client'&&m.id);
   if(!dernier){toast('Aucun message du client à marquer');return;}
-  const cid=curClient.id;
+  const cid=_msgCli.id;
   const{data,error}=await db.from('messages').update({read_by_coach:false}).eq('id',dernier.id).select('id');
   if(error||!data||!data.length){toast('Impossible de marquer comme non lu'+(error?' : '+error.message:''),'err');return;}
   _msgNonLu=cid;
@@ -18137,6 +18260,142 @@ async function msgMarkUnread(){
   if(typeof loadMsgUnread==='function')loadMsgUnread();
   msgPaint(false);
   toast('Conversation marquée comme non lue');
+}
+
+
+/* ═══════════════ PAGE MESSAGERIE ═══════════════
+   Tous les fils au même endroit. Réutilise les fonctions du fil (msgLoad, msgSend…) :
+   seul le conteneur change (#mxConv au lieu de l'onglet Messages de la fiche).
+   La liste se met à jour en direct (souscription sur les nouveaux messages). */
+let _mxLast={};      // {client_id: dernier message}
+let _mxOpen=null;    // client_id du fil ouvert dans la page
+let _mxChan=null;
+function _mxNom(c){return `${c.first_name||''} ${c.last_name||''}`.trim()||'Client';}
+function _mxIni(c){return ((c.first_name||'?')[0]+(c.last_name||'?')[0]).toUpperCase();}
+function _mxSansAccent(t){return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
+function mxQuand(ts){
+  const d=new Date(ts);if(isNaN(d))return '';
+  const k=localDateStr(d),auj=localDateStr(new Date());
+  if(k===auj)return msgTime(ts);
+  const h=new Date();h.setDate(h.getDate()-1);
+  if(k===localDateStr(h))return 'Hier';
+  const j=(new Date(auj+'T12:00:00')-new Date(k+'T12:00:00'))/86400000;
+  if(j<7)return d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','');
+  return d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+}
+// La pastille « bilans à lire » de la cloche est recopiée sur le bouton Bilans du bas
+(function(){const src=document.getElementById('notifBadge'),dst=document.getElementById('bnBilBadge');if(!src||!dst)return;
+  const sync=()=>{dst.textContent=src.textContent;dst.style.display=(src.style.display!=='none'&&+src.textContent>0)?'':'none';};
+  new MutationObserver(sync).observe(src,{attributes:true,childList:true,characterData:true,subtree:true});sync();})();
+function mxBadges(){
+  const n=Object.values(_msgUnread||{}).filter(x=>x>0).length;
+  ['mxNavBadge','bnMsgBadge'].forEach(id=>{const b=document.getElementById(id);if(b){b.textContent=n;b.style.display=n?'':'none';}});
+}
+async function mxRender(){
+  const tc=document.getElementById('tc-messages');if(tc)tc.innerHTML='';
+  document.getElementById('mx')?.classList.remove('open');
+  mxAccueil();
+  mxPaintList();
+  mxSubscribe();
+  await mxLoadLast();
+}
+async function mxLoadLast(){
+  const{data,error}=await db.from('messages').select('client_id,sender,body,kind,created_at')
+    .order('created_at',{ascending:false}).limit(2000);
+  if(error){console.warn('[MX] liste:',error.message);return;}
+  const last={};(data||[]).forEach(m=>{if(!last[m.client_id])last[m.client_id]=m;});
+  _mxLast=last;
+  mxPaintList();
+}
+function mxPaintList(){
+  const el=document.getElementById('mxConvs');if(!el)return;
+  const q=_mxSansAccent(document.getElementById('mxQ')?.value.trim());
+  const der=id=>_mxLast[id]||(window._msgLast||{})[id]||null;
+  const ok=c=>!q||_mxSansAccent(_mxNom(c)).includes(q);
+  const fils=allClients.filter(c=>der(c.id)&&ok(c))
+    .sort((a,b)=>String(der(b.id).created_at).localeCompare(String(der(a.id).created_at)));
+  const autres=allClients.filter(c=>!der(c.id)&&ok(c)&&(q||c.status==='active'))
+    .sort((a,b)=>_mxNom(a).localeCompare(_mxNom(b),'fr'));
+  const ligne=c=>{
+    const m=der(c.id),n=(_msgUnread||{})[c.id]||0,sid=esc(String(c.id));
+    let pv='Aucun message';
+    if(m){const t=m.kind==='text'?(m.body||''):'Pièce jointe';pv=(m.sender==='client'?'':m.sender==='auto'?'Auto : ':'Toi : ')+t.replace(/\s+/g,' ');}
+    return `<div class="mx-row${n?' unread':''}${c.id===_mxOpen?' on':''}" onclick="mxOuvrir('${sid}')">
+      <div class="c-av" style="background:${esc(c.avatar_color||'#c49a2a')}">${esc(_mxIni(c))}</div>
+      <div class="mx-mid">
+        <div class="mx-top"><span class="mx-nm">${esc(_mxNom(c))}</span>${m?`<span class="mx-tm">${mxQuand(m.created_at)}</span>`:''}</div>
+        <div class="mx-bot"><span class="mx-pv">${esc(pv.slice(0,140))}</span>${n?`<span class="msg-pill" style="margin:0">${n}</span>`:''}</div>
+      </div>
+    </div>`;
+  };
+  let h=fils.map(ligne).join('');
+  if(autres.length)h+=`<div class="mx-sec">${q?'Autres clients':'Démarrer une conversation'}</div>`+autres.map(ligne).join('');
+  el.innerHTML=h||`<div class="mx-vide">${q?'Aucun client ne correspond à cette recherche.':'Aucun client actif pour le moment.'}</div>`;
+}
+function mxAccueil(){
+  const box=document.getElementById('mxConv');if(!box)return;
+  box.innerHTML=`<div class="mx-accueil"><div>${ico('message-circle')}</div>Choisis une conversation dans la liste.</div>`;
+}
+function mxOuvrir(id){
+  const c=allClients.find(x=>x.id===id);if(!c)return;
+  const pg=document.getElementById('page-messagerie');
+  if(!pg?.classList.contains('active')||document.getElementById('detPage').classList.contains('show')){
+    allerPage('messagerie');
+    if(!pg?.classList.contains('active'))return;   // le coach est resté dans un builder
+  }
+  if(_mxOpen!==id||!document.getElementById('msgThread')){
+    _mxOpen=id;
+    const etat={fz:1,p:'messagerie',m:id};
+    const uneColonne=window.matchMedia('(max-width:599px)').matches;
+    if(uneColonne&&!(_navCur&&JSON.parse(_navCur).m))navPush(etat);else navReplace(etat);
+    mxPaintConv(c);
+  }
+  document.getElementById('mx')?.classList.add('open');
+  mxPaintList();
+  if(!fzIsMobile())document.getElementById('msgInput')?.focus({preventScroll:true});
+}
+function mxPaintConv(c){
+  const box=document.getElementById('mxConv');if(!box)return;
+  const tc=document.getElementById('tc-messages');if(tc)tc.innerHTML='';   // un seul fil dans la page (mêmes id)
+  _msgCli=c;
+  const sid=esc(String(c.id)),prenom=esc(c.first_name||'ton client');
+  box.innerHTML=`<div class="mx-head">
+      <button class="btn-icon mx-back" onclick="mxFermer()" title="Retour aux conversations">${ico('arrow-left',18)}</button>
+      <div class="c-av" style="background:${esc(c.avatar_color||'#c49a2a')}">${esc(_mxIni(c))}</div>
+      <div style="flex:1;min-width:0"><div class="mx-hn">${esc(_mxNom(c))}</div><div class="mx-hs" id="msgBarInfo"></div></div>
+      <button class="msg-unread" id="msgUnreadBtn" onclick="msgMarkUnread()" style="display:none" title="Le fil repasse en non lu">${ico('mail')}<span class="mx-lbl">Marquer non lu</span></button>
+      <button class="btn btn-ghost btn-sm" onclick="openDet('${sid}')" title="Ouvrir la fiche client">${ico('user')}<span class="mx-lbl">Fiche</span></button>
+    </div>
+    <div class="msg-wrap">
+      <div class="msg-thread" id="msgThread"><div class="empty" style="margin:auto"><div class="et">Chargement…</div></div></div>
+      <div class="msg-composer">
+        <textarea id="msgInput" rows="1" placeholder="Écrire à ${prenom}…" oninput="msgGrow(this)" onkeydown="msgKey(event)"></textarea>
+        <button class="msg-send" id="msgSendBtn" onclick="msgSend()">Envoyer</button>
+      </div>
+    </div>`;
+  msgLoad();
+}
+// Retour à la liste (téléphone)
+function mxFermer(){
+  const cur=_navCur?JSON.parse(_navCur):null;
+  if(cur&&cur.p==='messagerie'&&cur.m&&history.state&&history.state.m){history.back();return;}
+  msgUnsubscribe();_mxOpen=null;_msgCli=null;
+  document.getElementById('mx')?.classList.remove('open');
+  navReplace({fz:1,p:'messagerie'});
+  mxAccueil();mxPaintList();
+}
+// Nouveaux messages en direct : met à jour la liste et les pastilles, où que soit le coach
+function mxSubscribe(){
+  if(_mxChan)return;
+  _mxChan=db.channel('mx-coach')
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},p=>{
+      const n=p.new;if(!n||!n.client_id)return;
+      _mxLast[n.client_id]=n;
+      const ouvert=_msgChan&&_msgChanFor===n.client_id;
+      if(n.sender==='client'&&!n.read_by_coach&&!ouvert)_msgUnread[n.client_id]=(_msgUnread[n.client_id]||0)+1;
+      renderOvMsgs();
+    })
+    .subscribe();
 }
 
 /* ===== NOTIFICATIONS (web push) =====
@@ -18197,7 +18456,7 @@ async function pushCoachRender(){
 // Clic sur une notification de message : ouvre le fil de la cliente
 function _pushOuvrirDepuisUrl(url){
   const m=String(url||'').match(/#msg=([0-9a-f-]{36})/i);
-  if(m&&allClients.some(c=>c.id===m[1]))openDetMessages(m[1]);
+  if(m&&allClients.some(c=>c.id===m[1]))mxOuvrir(m[1]);
   return !!m;
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
