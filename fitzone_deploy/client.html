@@ -1461,6 +1461,19 @@ body.lq-on .tab-bar{display:none}
 .cm-new{display:flex;gap:8px;margin-top:10px}.cm-new input{flex:1;min-width:0;height:44px;border:1px solid var(--border2);border-radius:22px;padding:0 16px;font-size:16px;font-family:inherit;background:var(--white);color:var(--text)}
 .cm-new button{width:44px;height:44px;border-radius:50%;border:none;background:var(--gold);color:#fff;display:flex;align-items:center;justify-content:center}
 .cm-pf{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 16px}.cm-pf span{font-size:12.5px;color:var(--text3)}
+
+/* Partager mon repas */
+#rpShare{position:fixed;inset:0;z-index:162;background:var(--bg);display:none;flex-direction:column;overflow-y:auto}
+#rpShare .lw-top{padding-top:max(10px,env(safe-area-inset-top))}
+.rp-mac{display:grid;grid-template-columns:repeat(4,1fr);background:var(--white);border:1px solid var(--border);border-radius:16px;padding:12px 4px;text-align:center;margin-top:12px}
+.rp-mac b{display:block;font-size:17px;color:var(--text)}.rp-mac span{font-size:11.5px;color:var(--text3)}
+.rp-mac div:first-child b{color:var(--gold-deep,var(--gold))}
+.rp-it{display:flex;flex-direction:column;background:var(--white);border:1px solid var(--border);border-radius:16px;margin-top:10px;overflow:hidden}
+.rp-it>div{padding:10px 14px;border-bottom:1px solid var(--border)}.rp-it>div:last-child{border-bottom:none}
+.rp-it-n{display:flex;justify-content:space-between;gap:10px}.rp-it-n b{font-size:14px;color:var(--text);font-weight:600}.rp-it-n span{font-size:14px;color:var(--text2);font-weight:700;white-space:nowrap}
+.rp-it-m{font-size:12px;color:var(--text3);margin-top:2px}
+.rp-note{font-size:12.5px;color:var(--text3);line-height:1.45;margin:16px 2px}
+.cm-st-r{gap:0;justify-content:space-between}
 </style>
 </head>
 <body>
@@ -1503,7 +1516,7 @@ body.lq-on .tab-bar{display:none}
       <div id="homeCards"></div>
     </div>
     <div id="tabCommu" class="tab-section">
-      <div class="pg-head"><div class="pg-title">Communauté</div><div class="pg-sub">Les séances des membres FITZONE.</div></div>
+      <div class="pg-head"><div class="pg-title">Communauté</div><div class="pg-sub">Les séances et les repas des membres FITZONE.</div></div>
       <div id="commuContent"></div>
     </div>
     <div id="tabChat" class="tab-section">
@@ -3730,7 +3743,7 @@ async function renderCommu(recharger){
   if(recharger||!_commu.charge||window._commuDirty){window._commuDirty=false;_commu={posts:[],profils:{},likes:{},nbCom:{},fin:false,charge:false};el.innerHTML='<div class="empty"><div class="empty-text">Chargement…</div></div>';await chargerPosts();}
   const moi=await monProfilCommu(false);
   let h=`<div class="cm-me"><div class="cm-av">${_avatar(moi)}</div><div class="cm-me-x"><b>${_e(moi?moi.pseudo:(clientData.first_name||'Toi'))}</b><span>${moi?'Ton profil communauté':'Ton pseudo est créé à ta première publication'}</span></div>${moi?`<button class="cm-lnk" onclick="cmEditProfil()">Modifier</button>`:''}</div>
-  <div class="cm-hint">Termine une séance et coche « Publier dans la communauté » pour la partager ici.</div>`;
+  <div class="cm-hint">Publie une séance en la terminant, ou un repas avec le bouton « Partager » de ton suivi Nutrition.</div>`;
   if(!_commu.posts.length)h+=`<div class="empty"><div class="empty-icon">${ico('users',28)}</div><div class="empty-text">Aucune publication pour l'instant. Lance-toi !</div></div>`;
   h+=_commu.posts.map(cmCarte).join('');
   if(!_commu.fin&&_commu.posts.length)h+=`<button class="btn-outline" style="margin:6px 0 20px" onclick="cmPlus()">Voir plus</button>`;
@@ -3766,10 +3779,12 @@ function cmCarte(p){
   return`<div class="cm-post" id="cm-${p.id}">
     <div class="cm-hd"><div class="cm-av">${_avatar(a)}</div><div class="cm-who"><b>${_e(a.pseudo)}</b><span>${_quand(p.created_at)}</span></div>${moi?`<button class="lw-ib" onclick="cmMenu('${p.id}')" aria-label="Options">${ico('dots',22)}</button>`:''}</div>
     <div onclick="cmOuvrir('${p.id}')" style="cursor:pointer">
-      <div class="cm-ti">${_e(p.titre||'Séance')}</div>${p.texte?`<div class="cm-tx">${_e(p.texte)}</div>`:''}
+      <div class="cm-ti">${_e(p.titre||(p.type==='repas'?'Repas':'Séance'))}</div>${p.texte?`<div class="cm-tx">${_e(p.texte)}</div>`:''}
+      ${p.type==='repas'?`<div class="cm-st cm-st-r"><div><span>Calories</span><b>${+d.kcal||0}</b></div><div><span>Protéines</span><b>${+d.prot||0} g</b></div><div><span>Glucides</span><b>${+d.carb||0} g</b></div><div><span>Lipides</span><b>${+d.fat||0} g</b></div></div>`:''}
       ${p.type==='seance'?`<div class="cm-st"><div><span>Durée</span><b>${_durCourt(d.dur)}</b></div><div><span>Volume</span><b>${(+d.vol||0).toLocaleString('fr-FR')} kg</b></div>${(d.prs||[]).length?`<div class="cm-rec"><span>Records</span><b>${ico('trophy',18)} ${(d.prs||[]).length}</b></div>`:`<div><span>Séries</span><b>${+d.series||0}</b></div>`}</div>`:''}
     </div>
     ${photos.length?`<div class="cm-ph"><div class="cm-car">${photos.map(u=>`<img src="${u}" alt="" loading="lazy">`).join('')}</div>${photos.length>1?`<b class="cm-n">1/${photos.length}</b>`:''}</div>`
+ :(p.type==='repas'&&(d.items||[]).length)?`<div class="cm-ex" onclick="cmOuvrir('${p.id}')">${d.items.slice(0,4).map(i=>`<div><b>${i.qte} g</b> ${_e(i.nom)}</div>`).join('')}${d.items.length>4?`<div class="cm-more">+ ${d.items.length-4} autre${d.items.length>5?'s':''}</div>`:''}</div>`
       :exos.length?`<div class="cm-ex" onclick="cmOuvrir('${p.id}')">${exos.slice(0,4).map(e=>`<div><b>${(e.sets||[]).length} ×</b> ${_e(e.nom)}</div>`).join('')}${exos.length>4?`<div class="cm-more">+ ${exos.length-4} autre${exos.length>5?'s':''}</div>`:''}</div>`:''}
     <div class="cm-ac"><button class="${jaime?'on':''}" onclick="cmLike('${p.id}')">${ico('heart',20)}<span>${lk.length||''}</span></button><button onclick="cmOuvrir('${p.id}',1)">${ico('message-circle',20)}<span>${_commu.nbCom[p.id]||''}</span></button>${cmPeutCopier(p)?`<button onclick="cmCopier('${p.id}')">${ico('copy',19)}<span>Copier</span></button>`:''}</div>
   </div>`;
@@ -3785,7 +3800,7 @@ function _cmMaj(id){const p=_commu.posts.find(x=>x.id===id),el=document.getEleme
 async function cmMenu(id){
   const v=await fzAsk({titre:'Ta publication',boutons:[{l:'Supprimer la publication',v:'del',style:'danger'},{l:'Annuler',v:null}]});
   if(v!=='del')return;
-  const ok=await fzAsk({titre:'Supprimer cette publication ?',texte:'Elle disparaît de la communauté. Ta séance reste dans ton historique.',boutons:[{l:'Supprimer',v:1,style:'danger'},{l:'Annuler',v:null}]});
+  const ok=await fzAsk({titre:'Supprimer cette publication ?',texte:'Elle disparaît de la communauté. Ton historique et ton suivi ne changent pas.',boutons:[{l:'Supprimer',v:1,style:'danger'},{l:'Annuler',v:null}]});
   if(!ok)return;
   const {error}=await db.from('posts').delete().eq('id',id);
   if(error){toast('Suppression impossible');return;}
@@ -3794,7 +3809,8 @@ async function cmMenu(id){
 async function cmOuvrir(id,focus){
   const p=_commu.posts.find(x=>x.id===id);if(!p)return;const d=p.donnees||{},a=_commu.profils[p.client_id]||{pseudo:'Membre'};
   openModal(`<div class="cm-det"><div class="cm-hd"><div class="cm-av">${_avatar(a)}</div><div class="cm-who"><b>${_e(a.pseudo)}</b><span>${_quand(p.created_at)}</span></div></div>
-    <div class="cm-ti">${_e(p.titre||'Séance')}</div>${p.texte?`<div class="cm-tx">${_e(p.texte)}</div>`:''}
+    <div class="cm-ti">${_e(p.titre||(p.type==='repas'?'Repas':'Séance'))}</div>${p.texte?`<div class="cm-tx">${_e(p.texte)}</div>`:''}
+    ${p.type==='repas'?`<div style="margin-top:14px">${(p.photos||[]).map(c=>_urlPhotos[c]).filter(Boolean).map(u=>`<img src="${u}" alt="" style="width:100%;border-radius:14px;margin-bottom:8px">`).join('')}</div>${_macrosHtml(d)}${_itemsHtml(d.items||[])}`:''}
     ${(d.prs||[]).length?`<div class="cm-prs">${d.prs.map(r=>`<div><em>PR</em><b>${_e(r.nom)}</b><span>${_e(r.l)} : ${_e(r.val)}</span></div>`).join('')}</div>`:''}
     ${(d.exos||[]).map(e=>`<div class="cm-dx"><b>${_e(e.nom)}</b>${(e.sets||[]).map((s,k)=>`<div><span>${k+1}</span>${s.kg?_e(String(s.kg))+' kg × ':''}${_e(String(s.reps||''))}${s.kg||!s.reps?'':' reps'}</div>`).join('')}</div>`).join('')}
     ${cmPeutCopier(p)?`<button class="btn-outline" style="margin-top:14px" onclick="closeModal();cmCopier('${p.id}')">Copier cette séance dans mes programmes</button>`:''}
@@ -3849,6 +3865,61 @@ async function cmPfSave(){
   _cmPfBlob=null;window._profilCommu=data;_commu.profils[clientData.id]=data;closeModal();renderCommu();toast('Profil enregistré');
 }
 /*/COMMU*/
+
+/*REPAS*/
+/* ===== Partager mon repas : photos + détail lu dans le suivi (quantités et macros) ===== */
+let _rp=null;
+function _repasItems(meal){
+  return foodLogs.filter(l=>l.date===ftDate&&l.meal===meal).map(l=>{const q=(parseFloat(l.qte_g)||0)/100;
+    return{nom:l.aliment_nom||'Aliment',qte:Math.round(parseFloat(l.qte_g)||0),kcal:Math.round((parseFloat(l.kcal)||0)*q),prot:Math.round((parseFloat(l.prot)||0)*q*10)/10,carb:Math.round((parseFloat(l.carb)||0)*q*10)/10,fat:Math.round((parseFloat(l.fat)||0)*q*10)/10};});
+}
+function _repasTotaux(items){const t={kcal:0,prot:0,carb:0,fat:0};items.forEach(i=>{t.kcal+=i.kcal;t.prot+=i.prot;t.carb+=i.carb;t.fat+=i.fat;});return{kcal:Math.round(t.kcal),prot:Math.round(t.prot),carb:Math.round(t.carb),fat:Math.round(t.fat)};}
+function openShareMeal(meal){
+  const items=_repasItems(meal);
+  if(!items.length){toast('Ajoute d\'abord des aliments à ce repas');return;}
+  _rp={meal,items,photos:[],titre:meal,texte:''};
+  let el=document.getElementById('rpShare');if(!el){el=document.createElement('div');el.id='rpShare';document.body.appendChild(el);}
+  el.style.display='flex';document.body.classList.add('lw-on');renderShareMeal();
+}
+function closeShareMeal(){const el=document.getElementById('rpShare');if(el)el.style.display='none';document.body.classList.remove('lw-on');if(_rp)_rp.photos.forEach(p=>URL.revokeObjectURL(p.url));_rp=null;}
+function _macrosHtml(t){return`<div class="rp-mac"><div><b>${t.kcal}</b><span>kcal</span></div><div><b>${t.prot} g</b><span>Protéines</span></div><div><b>${t.carb} g</b><span>Glucides</span></div><div><b>${t.fat} g</b><span>Lipides</span></div></div>`;}
+function _itemsHtml(items){return`<div class="rp-it">${items.map(i=>`<div><div class="rp-it-n"><b>${_e(i.nom)}</b><span>${i.qte} g</span></div><div class="rp-it-m">${i.kcal} kcal · P ${Math.round(i.prot)} · G ${Math.round(i.carb)} · L ${Math.round(i.fat)}</div></div>`).join('')}</div>`;}
+function renderShareMeal(){
+  const el=document.getElementById('rpShare');if(!el||!_rp)return;const t=_repasTotaux(_rp.items);
+  el.innerHTML=`<div class="lw-top"><button class="lw-ib" onclick="closeShareMeal()" aria-label="Fermer">${ico('x',24)}</button><div class="lw-pt">Partager mon repas</div><span style="width:40px"></span></div>
+  <div class="sv-body">
+    <input class="sv-titre" maxlength="60" placeholder="Nom du repas" value="${_e(_rp.titre)}" oninput="_rp.titre=this.value">
+    <div class="sv-lab">Photos <span>${_rp.photos.length}/6</span></div>
+    <div class="sv-ph">${_rp.photos.map((p,i)=>`<div class="sv-th"><img src="${p.url}" alt=""><button onclick="rpDelPhoto(${i})" aria-label="Retirer">${ico('x',14)}</button></div>`).join('')}${_rp.photos.length<6?`<label class="sv-add">${ico('camera',24)}<span>Ajouter</span><input type="file" accept="image/*" multiple onchange="rpAddPhotos(this)" style="display:none"></label>`:''}</div>
+    <div class="sv-lab">Ce que contient le repas</div>
+    ${_macrosHtml(t)}
+    ${_itemsHtml(_rp.items)}
+    <div class="sv-lab">Commentaire</div>
+    <textarea class="sv-txt" maxlength="1000" placeholder="Ta recette, une astuce…" oninput="_rp.texte=this.value">${_e(_rp.texte)}</textarea>
+    <div class="rp-note">Le repas sera visible par les membres FITZONE, avec les quantités et les macros ci-dessus.</div>
+    <button class="btn-gold" id="rpGo" onclick="rpPublier()">Publier dans la communauté</button>
+  </div>`;
+  icoHydrate(el);
+}
+async function rpAddPhotos(inp){
+  const fs=[...(inp.files||[])].slice(0,6-_rp.photos.length);inp.value='';
+  for(const f of fs){try{const b=await photoReduite(f);_rp.photos.push({blob:b,url:URL.createObjectURL(b)});}catch(e){toast('Une photo n\'a pas pu être lue');}}
+  renderShareMeal();
+}
+function rpDelPhoto(i){const p=_rp.photos.splice(i,1)[0];if(p)URL.revokeObjectURL(p.url);renderShareMeal();}
+async function rpPublier(){
+  if(!_rp)return;const b=document.getElementById('rpGo');const etat=t=>{if(b){b.disabled=true;b.textContent=t;}};const reset=()=>{if(b){b.disabled=false;b.textContent='Publier dans la communauté';}};
+  const prof=await monProfilCommu(true);if(!prof){reset();toast('Profil communauté indisponible, réessaie');return;}
+  let chemins=[];
+  if(_rp.photos.length){etat('Envoi des photos…');try{chemins=await envoyerPhotos(_rp.photos.map(p=>p.blob),'repas');}catch(e){console.error('[PHOTOS]',e);reset();toast('Photos non envoyées, vérifie ta connexion');return;}}
+  etat('Publication…');
+  const t=_repasTotaux(_rp.items);
+  const donnees={repas:_rp.meal,date:ftDate,...t,offre:clientData.offre||'coaching',items:_rp.items.slice(0,40)};
+  const {error}=await db.from('posts').insert([{client_id:clientData.id,type:'repas',titre:((_rp.titre||'').trim()||_rp.meal).slice(0,80),texte:(_rp.texte||'').trim()||null,photos:chemins,donnees}]);
+  if(error){console.error('[POST REPAS]',error);reset();toast(/row-level/.test(error.message||'')?'Limite de publications atteinte pour aujourd\'hui':'Publication impossible, réessaie');return;}
+  window._commuDirty=true;closeShareMeal();toast('Repas publié dans la communauté');
+}
+/*/REPAS*/
 
 function _quitEdit(){
   if(_ed&&_ed.dirty&&!confirm('Quitter sans enregistrer tes modifications ?'))return false;
@@ -7238,6 +7309,7 @@ function _ftTableauHTML(dayLogs){
         <button type="button" onclick="openAddFood('${escMeal}')" title="Ajouter un aliment" style="${miniGold}">+</button>
         <button type="button" onclick="openDuplicateMeal('${escMeal}')" title="Dupliquer ce repas" style="${miniGold};margin-left:4px">⧉</button>
         <button type="button" onclick="openSaveRecipe('${escMeal}')" title="Enregistrer ce repas" style="${miniGold};margin-left:4px"><i data-ico=save data-s=13></i></button>
+        ${items.length?`<button type="button" onclick="openShareMeal('${escMeal}')" title="Partager ce repas" style="${miniGold};margin-left:4px"><i data-ico=share data-s=13></i></button>`:''}
       </td></tr>`;
     if(!items.length){
       h+=`<tr><td style="${cell};color:var(--text3);font-style:italic" colspan="8">Aucun aliment</td></tr>`;
@@ -7283,7 +7355,7 @@ function renderFoodTracker(){
   const isFuture=ftDate>today();
   let h=`<button class="back-btn" onclick="renderNutriList()"><i data-ico=chevron-left></i>Nutrition</button>`;
   h+=`<div class="pg-title" style="margin-bottom:4px">Tracking alimentaire</div>`;
-  h+=`<div style="font-size:13px;color:var(--text3);margin-bottom:14px">${tgtK?'Vise <strong>'+Math.round(tgtK)+' kcal/jour</strong>'+(_co?' fixées par ton coach.':' selon ton plan.'):'Logge tout ce que tu manges pour un suivi précis.'}</div>`;
+  h+=`<div style="font-size:13px;color:var(--text3);margin-bottom:14px">${tgtK?'Vise <strong>'+Math.round(tgtK)+' kcal/jour</strong>'+(_co?(lightUI()?' calculées à partir de ton questionnaire.':' fixées par ton coach.'):' selon ton plan.'):'Logge tout ce que tu manges pour un suivi précis.'}</div>`;
   // Date strip prev / clickable label / next
   h+=`<div style="display:flex;align-items:center;gap:6px;margin-bottom:12px">
     <button onclick="ftShiftDate(-1)" style="width:42px;height:42px;background:var(--white);border:1.5px solid var(--border);border-radius:12px;font-size:18px;color:var(--text2);cursor:pointer;font-family:var(--font)">‹</button>
@@ -7391,6 +7463,7 @@ function renderFoodTracker(){
           <button onclick="openAddFood('${escMeal}')" style="flex:1;padding:11px;background:var(--bg);border:none;font-size:13px;color:var(--gold);font-weight:700;cursor:pointer;font-family:var(--font);display:flex;align-items:center;justify-content:center;gap:5px">+ Ajouter</button>
           <button onclick="openDuplicateMeal('${escMeal}')" style="flex:1;padding:11px;background:var(--bg);border:none;border-left:1px solid var(--border);font-size:13px;color:var(--text2);font-weight:700;cursor:pointer;font-family:var(--font);display:flex;align-items:center;justify-content:center;gap:5px">⧉ Dupliquer</button>
           <button onclick="openSaveRecipe('${escMeal}')" style="flex:1;padding:11px;background:var(--bg);border:none;border-left:1px solid var(--border);font-size:13px;color:var(--text2);font-weight:700;cursor:pointer;font-family:var(--font);display:flex;align-items:center;justify-content:center;gap:5px"><i data-ico=save></i> Enregistrer</button>
+          <button onclick="openShareMeal('${escMeal}')" style="flex:1;padding:11px;background:var(--bg);border:none;border-left:1px solid var(--border);font-size:13px;color:var(--text2);font-weight:700;cursor:pointer;font-family:var(--font);display:flex;align-items:center;justify-content:center;gap:5px"><i data-ico=share></i> Partager</button>
         </div>`;
         h+=`</div>`;
       }
