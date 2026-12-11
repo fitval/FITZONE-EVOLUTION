@@ -3082,7 +3082,8 @@ let currentCoach=null;
 let isAdmin=false;
 
 /* STATE */
-let allClients=[],clFilter='all',curClient=null,curQ=null,newClientTags=[];
+// allClients = clients en coaching ; allLight = membres FITZONE Light (offre 'light'), gardés à part (page Prospects)
+let allClients=[],allLight=[],clFilter='all',curClient=null,curQ=null,newClientTags=[];
 var exos=lsGet('fz_exos',[]);
 var progs=lsGet('fz_progs',[]);
 var alims=lsGet('fz_alims',[]);
@@ -3860,7 +3861,7 @@ async function loadClients(){
     console.warn('loadClients:',error);
     fzLoadErr('Données non chargées : liste des clients.',loadClients);
     if(!allClients.length){const tb=document.getElementById('clBody');if(tb)tb.innerHTML=`<tr><td colspan="7"><div class="empty"><div class="ei"><i data-ico=alert-triangle></i></div><div class="et">Données non chargées</div><div class="es"><button class="btn btn-gold btn-sm" onclick="loadClients()">Réessayer</button></div></div></td></tr>`;return;}
-  }else allClients=data||[];
+  }else{allLight=(data||[]).filter(c=>c.offre==='light');allClients=(data||[]).filter(c=>c.offre!=='light');}
   renderStats();renderClients(allClients);updateNotifBadge();
   // Populate coach filter dropdown
   populateCoachFilter();
@@ -13112,7 +13113,7 @@ async function loadAdminCoaches(){
 async function renderAdminCoaches(){
   if(!window._perms?.isSuperAdmin)return;
   await loadAdminCoaches();
-  const{data:cls}=await db.from('clients').select('id,coach_id');
+  const{data:cls}=await db.from('clients').select('id,coach_id').neq('offre','light');
   const counts={};
   (cls||[]).forEach(c=>{counts[c.coach_id]=(counts[c.coach_id]||0)+1;});
 
@@ -13209,7 +13210,7 @@ async function renderAdminClients(){
   }
   // Load all clients
   const{data}=await db.from('clients').select('*').order('created_at',{ascending:false});
-  adminAllClients=data||[];
+  adminAllClients=(data||[]).filter(c=>c.offre!=='light');   // membres FITZONE Light : pas dans la gestion des clients
 
   const filterCoach=sel.value;
   let filtered=filterCoach==='all'?adminAllClients:adminAllClients.filter(c=>c.coach_id===filterCoach);

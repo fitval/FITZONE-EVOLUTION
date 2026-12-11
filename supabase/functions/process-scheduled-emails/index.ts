@@ -154,7 +154,8 @@ async function processCoach(supabase: SupabaseClient, coach: Coach, rules: Rule[
   const { data: clientsData } = await supabase
     .from("clients")
     .select("id, first_name, last_name, email")
-    .eq("coach_id", coach.id);
+    .eq("coach_id", coach.id)
+    .neq("offre", "light");   // membres FITZONE Light : pas d'emails automatiques du coaching
   const clients: Client[] = (clientsData || []).filter((c) => !!c.email);
   if (!clients.length) return { sent: 0, failed: 0 };
 
