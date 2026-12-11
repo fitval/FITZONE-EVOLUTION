@@ -776,3 +776,20 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - Dashboard lots 5 à 7 : listes de la bibliothèque en tableaux `.lt-*` (initiales `ltIni`, noms des clients retrouvés par `ltNoms`), un seul bouton de création par page (dans la barre du haut), builders sans emojis ni doublons Retour/Enregistrer, paiements et marketing en couleurs neutres, paramètres sur deux colonnes, toasts sans emojis dans le source (type `'err'` passé explicitement), `.main{min-width:0}` (évite le débordement de la page Marketing), `icoHydrate` ajoute `ico-l` pour l'espace icône/texte.
 - App client : même langage (icônes SVG au trait fin, 3 styles de boutons, cartes à bordure fine, aucune emoji affichée). Les emojis qui sont des données (activités, rayons de courses, niveaux/badges, suivis) restent en base et s'affichent sur une pastille neutre ou en icône. Accueil : la carte « Prochain bilan » et le grand graphique des pas ont été retirés (info reprise sur la ligne Bilan et en petite courbe).
 - Ne pas réintroduire d'emojis dans l'interface (dashboard comme app client) : utiliser `ico('nom')` / `<i data-ico=nom></i>`.
+
+### Session 2026-12-11 — La séance se retrouve là où il en était (app cliente)
+- **Bug** : en revenant d'une autre app en pleine séance (tableau ou fiche), la cliente
+  retombait en haut de la séance — donc sur l'en-tête du tableau, qu'on lit comme
+  l'historique des colonnes. Deux causes : `resumeWorkout()` faisait
+  `scrollArea.scrollTop=0`, et tout ré-affichage (`loadProgressionIntro`, case cochée,
+  reprise après que le système a tué l'onglet) reconstruisait le DOM sans remettre la position.
+- **Correctif** : `_woScrollNow()` / `_woScrollRestore()` (page + `#pfBody` + `#pfScroll`),
+  appliqués en fin de `renderActiveWorkout()` — la position est prise avant d'écraser le DOM.
+  `_woScrollReset` force le haut uniquement au démarrage d'une séance.
+- `saveWorkoutPause()` enregistre `view` et `scrolls` ; `resumeWorkout()` remet la vue et la position.
+- `_runAutoResumeWorkout()` au boot : si l'instantané dit `paused:false` (app quittée en pleine
+  séance) et date de moins de 12 h, on rouvre directement la séance. Une pause volontaire
+  (`paused:true`) garde son bouton « Reprendre ».
+- Écouteur `scroll` en capture qui mémorise la position dans `fz_wo_scroll` (effacé par
+  `clearWorkoutPause`) : couvre le cas où l'onglet est tué sans `visibilitychange`.
+- Testé : aller-retour de position exact sur `#scrollArea` / `#pfBody` / `#pfScroll` (137/59/241).
