@@ -73,6 +73,8 @@
 - **`analyze-recipe`** : analyse screenshot de recette via Claude Vision, déployée avec `--no-verify-jwt`
 - **`api`** (déployée le 07/10/2026, `--no-verify-jwt`) : API en lecture seule appelée de serveur à serveur avec une clé `fzk_…` par client (table `api_keys`, empreinte SHA-256, révocation par `revoked_at`, débit 60/min compté par la fonction SQL `api_key_use`, exécutable par la seule clé secrète). Adresse : `/functions/v1/api/v1/{me,program,sessions,diet,bodyweight}`. Contrat JSON dans `docs/api.md` : ne pas renommer les champs, une application externe les lit.
 - **Secret** : `ANTHROPIC_API_KEY` configuré sur Supabase
+- **Emails (Resend)** : expéditeur `noreply@fitzone-evolution.cloud` (domaine OVH, vérifié dans Resend le 11/12/2026, région Irlande) dans les 6 fonctions qui envoient : `create-client-account`, `create-coach-account`, `send-email`, `send-client-email`, `process-scheduled-emails`, `inscription-light`. L'ancien domaine `fitzone-évolution.fr` n'est plus utilisé.
+- **`inscription-light`** (11/12/2026, `--no-verify-jwt`) : inscription libre FITZONE Light depuis `client-login.html?inscription` (lien visible pour tous quand `INSCRIPTION_OUVERTE = true`). Secrets : `TURNSTILE_SECRET_KEY`, `LIGHT_COACH_ID`. Testée de bout en bout le 11/12/2026 (email reçu, connexion).
 - **Clé publishable** : `sb_publishable_...` (pas un JWT standard → raison historique du `--no-verify-jwt`, voir ci-dessous)
 - **Project ref** : `wsrykmutyhjxdnhnyexl`
 - **Réglage `verify_jwt` réel en production** (relevé le 2026-09-16 avec `npx supabase functions list`) — **pas toutes en `--no-verify-jwt`** :
