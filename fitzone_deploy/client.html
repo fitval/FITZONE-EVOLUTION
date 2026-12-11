@@ -1399,6 +1399,68 @@ body.lq-on .tab-bar{display:none}
 .le-ex{display:flex;flex-direction:column;background:var(--white);border:1px solid var(--border);border-radius:16px;overflow:hidden}
 .le-ex>div{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-bottom:1px solid var(--border)}.le-ex>div:last-child{border-bottom:none}
 .le-ex b{font-size:15px;color:var(--text)}.le-ex span{font-size:13px;color:var(--text3)}
+
+/* Fenêtre de choix intégrée */
+.fz-ask{position:fixed;inset:0;z-index:400;display:flex;align-items:flex-end;justify-content:center}
+.fz-ask-bg{position:absolute;inset:0;background:rgba(20,18,14,.45);opacity:0;transition:opacity .2s}
+.fz-ask-box{position:relative;width:100%;max-width:520px;background:var(--white);border-radius:22px 22px 0 0;padding:22px 20px max(20px,env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.9,.3,1)}
+.fz-ask.show .fz-ask-bg{opacity:1}.fz-ask.show .fz-ask-box{transform:none}
+.fz-ask-t{font-size:19px;font-weight:800;color:var(--text)}
+.fz-ask-x{font-size:15px;color:var(--text2);line-height:1.5;margin-top:6px}
+.fz-ask-b{display:flex;flex-direction:column;gap:8px;margin-top:18px}.fz-ask-b button{margin:0}
+.fz-ask-danger{min-height:48px;border:none;border-radius:12px;background:#c03030;color:#fff;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+/* Enregistrer la séance */
+#lwSave{position:fixed;inset:0;z-index:162;background:var(--bg);display:none;flex-direction:column;overflow-y:auto}
+#lwSave .lw-top{padding-top:max(10px,env(safe-area-inset-top))}
+.sv-body{padding:6px 20px max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.sv-titre{border:none;background:none;font-size:26px;font-weight:800;color:var(--text);font-family:inherit;padding:6px 0 10px;outline:none;border-bottom:1.5px solid var(--border2)}
+.sv-st{margin-top:16px}
+.sv-lab{display:flex;justify-content:space-between;font-size:13px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);margin:22px 0 10px}.sv-lab span{font-weight:700;letter-spacing:0}
+.sv-ph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sv-th{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--white)}.sv-th img{width:100%;height:100%;object-fit:cover}
+.sv-th button{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:none;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;padding:0}
+.sv-add{aspect-ratio:1;border-radius:14px;border:1.5px dashed var(--border2);background:var(--white);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text3);font-size:13px;font-weight:700;cursor:pointer}
+.sv-txt{min-height:96px;border:1px solid var(--border2);border-radius:14px;background:var(--white);padding:12px 14px;font-size:16px;font-family:inherit;color:var(--text);resize:vertical}
+.sv-pub{display:flex;align-items:center;gap:14px;margin:20px 0 18px;padding:14px 16px;border-radius:14px;background:var(--white);border:1px solid var(--border);cursor:pointer}
+.sv-pub div{flex:1;display:flex;flex-direction:column;gap:3px}.sv-pub b{font-size:15px;color:var(--text)}.sv-pub span{font-size:12.5px;color:var(--text3);line-height:1.4}
+.sv-pub input{display:none}.sv-pub i{flex-shrink:0;width:48px;height:28px;border-radius:14px;background:var(--border2);position:relative;transition:background .2s}
+.sv-pub i::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.sv-pub input:checked+i{background:var(--gold)}.sv-pub input:checked+i::after{transform:translateX(20px)}
+.sv-del{margin-top:14px;border:none;background:none;color:#c03030;font-weight:700;font-size:15px;font-family:inherit;padding:10px;cursor:pointer}
+.le-tp.damier img{background:repeating-conic-gradient(#3a3631 0 25%,#55504a 0 50%) 0 0/24px 24px}
+/* Communauté */
+.cm-me{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--white);border:1px solid var(--border);margin-bottom:10px}
+.cm-me-x{flex:1;display:flex;flex-direction:column;min-width:0}.cm-me-x b{font-size:15px;color:var(--text)}.cm-me-x span{font-size:12.5px;color:var(--text3)}
+.cm-lnk{border:none;background:none;color:var(--gold-deep,var(--gold));font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}
+.cm-hint{font-size:13px;color:var(--text3);margin:0 2px 16px;line-height:1.45}
+.cm-av{flex-shrink:0;width:44px;height:44px;border-radius:50%;overflow:hidden;background:var(--gold);color:#fff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cm-av img{width:100%;height:100%;object-fit:cover}.cm-av.sm{width:32px;height:32px;font-size:14px}.cm-av.lg{width:96px;height:96px;font-size:36px}
+.cm-post{background:var(--white);border:1px solid var(--border);border-radius:20px;margin-bottom:16px;overflow:hidden}
+.cm-hd{display:flex;align-items:center;gap:12px;padding:14px 14px 0}
+.cm-who{flex:1;display:flex;flex-direction:column;min-width:0}.cm-who b{font-size:15px;color:var(--text)}.cm-who span{font-size:12.5px;color:var(--text3)}
+.cm-ti{font-size:20px;font-weight:800;color:var(--text);padding:12px 16px 0}
+.cm-tx{font-size:15px;color:var(--text2);line-height:1.5;padding:4px 16px 0;white-space:pre-wrap;word-break:break-word}
+.cm-st{display:flex;gap:26px;padding:12px 16px 14px}.cm-st div{display:flex;flex-direction:column;gap:2px}.cm-st span{font-size:12.5px;color:var(--text3)}.cm-st b{font-size:18px;color:var(--text);display:flex;align-items:center;gap:4px}
+.cm-st .cm-rec{margin-left:auto;align-items:flex-end}.cm-rec b svg{color:var(--gold)}
+.cm-ph{position:relative}
+.cm-car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.cm-car::-webkit-scrollbar{display:none}
+.cm-car img{flex:0 0 100%;width:100%;aspect-ratio:4/5;object-fit:cover;scroll-snap-align:start;background:var(--bg)}
+.cm-n{position:absolute;top:12px;right:12px;background:rgba(255,255,255,.9);color:#1a1916;border-radius:12px;padding:3px 10px;font-size:13px;font-weight:700}
+.cm-ex{margin:0 16px;padding:12px 14px;border-radius:14px;background:var(--bg);display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--text);cursor:pointer}
+.cm-ex b{color:var(--text3);font-weight:700}.cm-more{color:var(--text3);font-size:13px}
+.cm-ac{display:flex;gap:6px;padding:8px 8px 10px;border-top:1px solid var(--border);margin-top:12px}
+.cm-ac button{display:flex;align-items:center;gap:6px;border:none;background:none;color:var(--text2);font-size:14px;font-weight:700;font-family:inherit;padding:8px 10px;border-radius:10px;cursor:pointer}
+.cm-ac button.on{color:#d1453b}.cm-ac button.on svg{fill:#d1453b}
+.cm-det .cm-hd{padding:0}.cm-det .cm-ti,.cm-det .cm-tx{padding-left:0;padding-right:0}
+.cm-prs{display:flex;flex-direction:column;gap:6px;margin-top:12px}.cm-prs div{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)}.cm-prs span{color:var(--text3)}
+.cm-prs em{font-style:normal;font-size:11px;font-weight:900;background:var(--gold);color:#1a1916;border-radius:6px;padding:2px 5px}
+.cm-dx{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--bg)}.cm-dx>b{font-size:15px;color:var(--text);display:block;margin-bottom:6px}
+.cm-dx>div{display:flex;gap:12px;font-size:14px;color:var(--text2);padding:3px 0}.cm-dx>div span{width:18px;color:var(--text3);font-weight:700}
+.cm-coms-t{font-size:13px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);margin:22px 0 10px}
+.cm-com{display:flex;gap:10px;margin-bottom:12px;font-size:14px;color:var(--text);line-height:1.4}.cm-com span{display:block;font-size:12px;color:var(--text3);margin-top:2px}.cm-com a{color:#c03030;cursor:pointer}
+.cm-new{display:flex;gap:8px;margin-top:10px}.cm-new input{flex:1;min-width:0;height:44px;border:1px solid var(--border2);border-radius:22px;padding:0 16px;font-size:16px;font-family:inherit;background:var(--white);color:var(--text)}
+.cm-new button{width:44px;height:44px;border-radius:50%;border:none;background:var(--gold);color:#fff;display:flex;align-items:center;justify-content:center}
+.cm-pf{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 16px}.cm-pf span{font-size:12.5px;color:var(--text3)}
 </style>
 </head>
 <body>
@@ -1439,6 +1501,10 @@ body.lq-on .tab-bar{display:none}
       <div class="home-phase" id="homePhase"></div>
       <div class="home-greet"><div class="home-greet-line1">Bonjour,</div><div class="home-greet-line2" id="homeName"></div></div>
       <div id="homeCards"></div>
+    </div>
+    <div id="tabCommu" class="tab-section">
+      <div class="pg-head"><div class="pg-title">Communauté</div><div class="pg-sub">Les séances des membres FITZONE.</div></div>
+      <div id="commuContent"></div>
     </div>
     <div id="tabChat" class="tab-section">
       <div class="pg-head"><div class="pg-title" id="chatTitle">Mon coach</div><div class="pg-sub">Une question sur ta séance ou ton alimentation ? C'est ici.</div></div>
@@ -1511,6 +1577,9 @@ body.lq-on .tab-bar{display:none}
     </button>
     <button class="tab-btn" onclick="switchTab('Nutri')" id="btnNutri">
       <i data-ico=salad></i><span>Nutrition</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('Commu')" id="btnCommu">
+      <i data-ico=users></i><span>Communauté</span>
     </button>
     <button class="tab-btn" onclick="switchTab('Chat')" id="btnChat">
       <i data-ico=message-circle></i><span>Mon coach</span><b class="tab-badge" id="tabChatBadge"></b>
@@ -2278,6 +2347,7 @@ function switchTab(name){
   else if(name==='Nutri')renderNutriList();
   else if(name==='Bilan')renderBilanList();
   else if(name==='Chat')renderChat();
+  else if(name==='Commu')renderCommu();
   else if(name==='Suivi')renderSuivi();
   else if(name==='Learn')renderLearn();
   else if(name==='Bonus')renderBonus();
@@ -3108,40 +3178,21 @@ function lwExMenu(i){
     <button class="danger" onclick="closeModal();lwDelEx(${i})">Retirer l'exercice</button></div></div>`);
 }
 function lwMove(i,d){const a=_lw.exos,t=i+d;[a[i],a[t]]=[a[t],a[i]];_lwOpen=t;_lwSave();renderLw();}
-function lwDelEx(i){const e=_lw.exos[i];if(e.sets.some(s=>s.done)&&!confirm('Retirer « '+e.nom+' » et ses séries validées ?'))return;_lw.exos.splice(i,1);_lwOpen=null;_lwSave();renderLw();}
+async function lwDelEx(i){const e=_lw.exos[i];if(e.sets.some(s=>s.done)&&!(await fzAsk({titre:'Retirer « '+e.nom+' » ?',texte:'Ses séries validées seront retirées de la séance.',boutons:[{l:'Retirer',v:1,style:'danger'},{l:'Annuler',v:null}]})))return;_lw.exos.splice(i,1);_lwOpen=null;_lwSave();renderLw();}
 function lwFiche(i){const e=_lw.exos[i];loadBiblio().then(()=>{const k=(_biblio||[]).findIndex(x=>normExo(x.nom)===normExo(e.nom));if(k>=0)openBibExo(k);});}
 function lwPlus(){
   openModal(`<div class="bib-fiche"><div class="bib-f-t">Séance</div>
     <div class="form-group"><label class="form-label">Nom de la séance</label><input class="form-input" maxlength="40" value="${_e(_lw.nom)}" oninput="_lw.nom=this.value;_lwSave()"></div>
     <div class="lw-menu"><button onclick="closeModal()">OK</button><button class="danger" onclick="closeModal();lwAbandon()">Abandonner la séance</button></div></div>`);
 }
-function lwAbandon(){
-  if(!confirm('Abandonner la séance ? Rien ne sera enregistré.'))return;
+async function lwAbandon(){
+  if(!(await fzAsk({titre:'Abandonner la séance ?',texte:'Rien ne sera enregistré.',boutons:[{l:'Abandonner',v:1,style:'danger'},{l:'Continuer la séance',v:null}]})))return;
+  if(document.getElementById('lwSave'))lwSaveBack();
   _lw=null;_lwRest=null;_lwSave();clearInterval(_lwTick);
   const el=document.getElementById('lwScreen');if(el)el.remove();document.body.classList.remove('lw-on');
   const m=document.getElementById('lwMini');if(m)m.remove();
   trainSubTab='list';switchTab('Train');
 }
-async function lwFinish(){
-  const st=_lwStats();
-  if(!st.n){toast('Valide au moins une série pour terminer');return;}
-  if(st.n<st.tot&&!confirm('Certaines séries ne sont pas validées : elles ne seront pas enregistrées. Terminer la séance ?'))return;
-  const exercises=_lw.exos.map(e=>{const o={nom:e.nom,sets:e.sets.filter(s=>s.done).map(s=>({kg:s.kg||'',reps:s.reps||'',rir:'',load:s.kg||''}))};if(e.note)o.note=e.note;return o;}).filter(e=>e.sets.length);
-  const nom=(_lw.nom||'').trim()||'Séance libre',dur=_lwSec();
-  const fin=_finData(dur,st);   // avant l'enregistrement : les records se comparent à l'historique sans cette séance
-  showWorkoutSaveOverlay('Enregistrement de ta séance…',0,0);
-  const{error}=await db.from('train_logs').insert({coach_id:clientData.coach_id,client_id:clientData.id,session_name:nom,date:_lw.date||today(),type:'strength',exercises});
-  if(error){hideWorkoutSaveOverlay();console.error('[LW SAVE]',error);toast('Enregistrement impossible — ta séance est gardée, réessaie');return;}
-  const{data:tl}=await db.from('train_logs').select('*').eq('client_id',clientData.id).order('date',{ascending:false}).limit(200);
-  if(tl)trainLogs=tl;
-  try{await awardPoints('workout_complete',50,{session:nom});}catch(e){}
-  hideWorkoutSaveOverlay();
-  _lw=null;_lwRest=null;_lwSave();clearInterval(_lwTick);
-  const el=document.getElementById('lwScreen');if(el)el.remove();document.body.classList.remove('lw-on');
-  trainSubTab='list';switchTab('Train');
-  lwEndOpen(fin);
-}
-
 /* ---- Choix des exercices (plein écran, sélection multiple) ---- */
 function lwPick(){
   _lwSel=[];_lwPickQ='';_lwPickMu='';_lwPickEq='';_lwPickSearch=false;_lwPickFilt=false;_lwPickMax=40;
@@ -3351,98 +3402,11 @@ function _finData(dur,st){
   const mus={};exos.forEach(e=>{const m=e.muscle||'Autre';mus[m]=(mus[m]||0)+e.n;});
   return{nom:(_lw.nom||'').trim()||'Séance libre',date:_lw.date||today(),dur,vol:st.vol,series:st.n,exos,prs:_prSeance(),muscles:Object.entries(mus).sort((a,b)=>b[1]-a[1]),prenom:clientData.first_name||''};
 }
-function lwEndOpen(d){
-  _fin={d,photo:null,sel:d.prs.length?'records':'resume'};
-  d.numero=(trainLogs||[]).length;
-  let el=document.getElementById('lwEnd');if(!el){el=document.createElement('div');el.id='lwEnd';document.body.appendChild(el);}
-  el.style.display='flex';document.body.classList.add('lw-on');
-  const prs=d.prs;
-  el.innerHTML=`<div class="le-top"><button class="lw-ib" onclick="lwEndClose()" aria-label="Fermer">${ico('x',24)}</button></div>
-  <div class="le-body">
-    <div class="le-k">Séance terminée</div>
-    <div class="le-t">Bravo${d.prenom?' '+_e(d.prenom):''} !</div>
-    <div class="le-s">${_e(d.nom)}${d.numero?` · ta ${d.numero}<sup>${d.numero===1?'re':'e'}</sup> séance`:''}</div>
-    <div class="lw-stats le-st"><div><span>Durée</span><b>${_lwDur(d.dur)}</b></div><div><span>Volume</span><b>${_lwFmt(d.vol)} kg</b></div><div><span>Séries</span><b>${d.series}</b></div></div>
-    ${prs.length?`<div class="le-h">${prs.length} record${prs.length>1?'s':''} battu${prs.length>1?'s':''}</div><div class="le-prs">${prs.map(p=>`<div class="le-pr"><div class="le-pr-b">PR</div><div class="le-pr-x"><b>${_e(p.nom)}</b><span>${_e(p.l)} : ${_e(p.val)}${p.avant?` <i>(avant ${_e(p.avant)})</i>`:''}</span></div></div>`).join('')}</div>`:''}
-    <div class="le-h">Partager en story</div>
-    <div class="le-tpl" id="leTpl"></div>
-    <div class="le-acts"><button class="btn-gold" onclick="lwShare()">${ico('share',18)} Partager</button><button class="btn-outline" onclick="lwSaveImg()">Enregistrer l'image</button></div>
-    <input type="file" id="lePhoto" accept="image/*" style="display:none" onchange="lwEndPhoto(this)">
-    <div class="le-h">Exercices</div>
-    <div class="le-ex">${d.exos.map(e=>`<div><b>${_e(e.nom)}</b><span>${e.n} série${e.n>1?'s':''}${e.best?' · meilleure '+_e(e.best):''}</span></div>`).join('')}</div>
-    <button class="btn-outline" style="margin-top:22px" onclick="lwEndClose()">Terminer</button>
-  </div>`;
-  icoHydrate(el);
-  renderLeTpl();
-}
 function lwEndClose(){const el=document.getElementById('lwEnd');if(el)el.style.display='none';document.body.classList.remove('lw-on');_fin=null;}
-const STORY_TPL=[['resume','Résumé'],['records','Records'],['muscles','Muscles'],['clair','Clair'],['transparent','Transparent'],['photo','Sur ma photo']];
-function renderLeTpl(){
-  const box=document.getElementById('leTpl');if(!box||!_fin)return;
-  const list=STORY_TPL.filter(([k])=>k!=='records'||_fin.d.prs.length);
-  box.innerHTML=list.map(([k,l])=>{let src='';if(k!=='photo'||_fin.photo){const c=storyCanvas(k);src=c.toDataURL('image/png');}
-    return`<button class="le-tp${_fin.sel===k?' on':''}${k==='transparent'?' damier':''}" onclick="lwTpl('${k}')">${src?`<img src="${src}" alt="">`:`<span class="le-tp-ph">${ico('camera',22)}<br>Choisir une photo</span>`}<em>${l}</em></button>`;}).join('');
-  icoHydrate(box);
-}
 function lwTpl(k){if(!_fin)return;_fin.sel=k;if(k==='photo'&&!_fin.photo){document.getElementById('lePhoto').click();return;}renderLeTpl();}
 function lwEndPhoto(inp){
   const f=inp.files&&inp.files[0];if(!f)return;
   const img=new Image();img.onload=()=>{_fin.photo=img;_fin.sel='photo';renderLeTpl();};img.src=URL.createObjectURL(f);inp.value='';
-}
-// Dessin d'une story 1080 × 1920
-function storyCanvas(kind){
-  const d=_fin.d,W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  const F='-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif';
-  const GOLD='#e8b84a',GOLD2='#c49a2a';
-  const font=(w,s)=>x.font=`${w} ${s}px ${F}`;
-  const fit=(t,max,w,s)=>{font(w,s);while(x.measureText(t).width>max&&s>20){s-=2;font(w,s);}return s;};
-  const txt=(t,X,Y,w,s,col,al)=>{x.textAlign=al||'left';fit(t,W-160,w,s);x.fillStyle=col;x.fillText(t,X,Y);};
-  const dateFr=new Date(d.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  const clair=kind==='clair',transp=kind==='transparent',photo=kind==='photo';
-  const fg=clair?'#1a1916':'#ffffff',mute=clair?'#6b6456':'rgba(255,255,255,.72)';
-  if(clair){x.fillStyle='#f0ede8';x.fillRect(0,0,W,H);}
-  else if(photo&&_fin.photo){const im=_fin.photo,r=Math.max(W/im.width,H/im.height);x.drawImage(im,(W-im.width*r)/2,(H-im.height*r)/2,im.width*r,im.height*r);
-    const g=x.createLinearGradient(0,H*0.38,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.82)');x.fillStyle=g;x.fillRect(0,0,W,H);
-    const g2=x.createLinearGradient(0,0,0,300);g2.addColorStop(0,'rgba(0,0,0,.45)');g2.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g2;x.fillRect(0,0,W,300);}
-  else if(!transp){const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#15130f');g.addColorStop(1,'#2b2416');x.fillStyle=g;x.fillRect(0,0,W,H);
-    x.globalAlpha=.10;x.fillStyle=GOLD;x.beginPath();x.arc(W*0.92,H*0.08,420,0,Math.PI*2);x.fill();x.globalAlpha=1;}
-  if(transp){x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=18;}
-  // en-tête : marque
-  font('900',46);x.textAlign='left';x.fillStyle=fg;x.fillText('FITZONE',80,150);const wF=x.measureText('FITZONE ').width;x.fillStyle=GOLD;x.fillText('EVOLUTION',80+wF,150);
-  const stats=(y)=>{const cols=[['Durée',_lwDur(d.dur)],['Volume',_lwFmt(d.vol)+' kg'],['Séries',String(d.series)]];
-    cols.forEach(([l,v],i)=>{const X=80+i*((W-160)/3);font('600',34);x.textAlign='left';x.fillStyle=mute;x.fillText(l,X,y);fit(v,(W-160)/3-20,'800',72);x.fillStyle=fg;x.fillText(v,X,y+80);});};
-  if(kind==='records'){
-    txt('NOUVEAU'+(d.prs.length>1?'X':''),80,560,'900',150,GOLD);txt(d.prs.length>1?'RECORDS':'RECORD',80,700,'900',150,fg);
-    let y=860;d.prs.slice(0,6).forEach(p=>{x.fillStyle='rgba(232,184,74,.14)';x.beginPath();x.roundRect(80,y-70,W-160,150,28);x.fill();
-      font('800',26);x.fillStyle=GOLD;x.textAlign='left';x.fillText('PR · '+p.l.toUpperCase(),120,y-22);
-      fit(p.nom,W-460,'800',48);x.fillStyle=fg;x.fillText(p.nom,120,y+44);
-      fit(p.val,300,'900',56);x.textAlign='right';x.fillStyle=GOLD;x.fillText(p.val,W-120,y+44);y+=180;});
-    txt(d.nom+' · '+dateFr,80,H-260,'600',38,mute);stats(H-170);return c;
-  }
-  if(kind==='muscles'){
-    txt('MUSCLES',80,520,'900',140,fg);txt('TRAVAILLÉS',80,650,'900',140,GOLD);
-    const tot=d.muscles.reduce((a,m)=>a+m[1],0)||1;let y=820;
-    d.muscles.slice(0,7).forEach(([m,n])=>{fit(m,600,'700',46);x.textAlign='left';x.fillStyle=fg;x.fillText(m,80,y);font('700',40);x.textAlign='right';x.fillStyle=mute;x.fillText(n+' série'+(n>1?'s':''),W-80,y);
-      x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.roundRect(80,y+24,W-160,22,11);x.fill();x.fillStyle=GOLD;x.beginPath();x.roundRect(80,y+24,Math.max(22,(W-160)*n/tot),22,11);x.fill();y+=130;});
-    txt(d.nom+' · '+dateFr,80,H-260,'600',38,mute);stats(H-170);return c;
-  }
-  if(transp||photo){
-    // autocollant : les chiffres en grand, en bas
-    const y0=photo?H-760:H/2-300;
-    txt(d.nom.toUpperCase(),80,y0,'900',84,fg);txt(dateFr,80,y0+70,'600',38,mute);
-    const big=[['Durée',_lwDur(d.dur)],['Volume',_lwFmt(d.vol)+' kg'],['Séries',String(d.series)+(d.prs.length?' · '+d.prs.length+' PR':'')]];
-    big.forEach(([l,v],i)=>{const Y=y0+200+i*170;font('600',36);x.textAlign='left';x.fillStyle=photo?GOLD:fg;x.fillText(l.toUpperCase(),80,Y);fit(v,W-160,'900',104);x.fillStyle=fg;x.fillText(v,80,Y+100);});
-    return c;
-  }
-  // résumé / clair
-  txt(d.nom.toUpperCase(),80,470,'900',104,fg);txt(dateFr.charAt(0).toUpperCase()+dateFr.slice(1),80,550,'600',42,clair?GOLD2:GOLD);
-  stats(700);
-  x.fillStyle=clair?'rgba(26,25,22,.12)':'rgba(255,255,255,.14)';x.fillRect(80,860,W-160,3);
-  let y=960;d.exos.slice(0,7).forEach(e=>{fit(e.nom,W-520,'700',46);x.textAlign='left';x.fillStyle=fg;x.fillText(e.nom,80,y);
-    font('600',36);x.textAlign='right';x.fillStyle=mute;x.fillText(e.n+' série'+(e.n>1?'s':'')+(e.best?' · '+e.best:''),W-80,y);y+=104;});
-  if(d.exos.length>7){font('600',36);x.textAlign='left';x.fillStyle=mute;x.fillText('+ '+(d.exos.length-7)+' autre'+(d.exos.length-7>1?'s':''),80,y);}
-  if(d.prs.length){x.fillStyle=GOLD;x.beginPath();x.roundRect(80,H-250,W-160,130,30);x.fill();font('900',50);x.textAlign='center';x.fillStyle='#1a1916';x.fillText(d.prs.length+' record'+(d.prs.length>1?'s':'')+' battu'+(d.prs.length>1?'s':''),W/2,H-168);}
-  return c;
 }
 function _storyBlob(){return new Promise(r=>storyCanvas(_fin.sel).toBlob(r,'image/png'));}
 async function lwShare(){
@@ -3458,6 +3422,433 @@ async function lwSaveImg(blob){
   toast('Image enregistrée');
 }
 /*/FIN*/
+
+/*COMMU*/
+ICO_P['image']='<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>';
+ICO_P['dots']='<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>';
+
+/* ===== Fenêtre de choix intégrée (remplace confirm du navigateur) =====
+   fzAsk({titre,texte,boutons:[{l,v,style:'gold'|'danger'|''}]}) → Promise de la valeur choisie (null si on ferme). */
+function fzAsk(o){
+  return new Promise(res=>{
+    const el=document.createElement('div');el.className='fz-ask';
+    el.innerHTML=`<div class="fz-ask-bg"></div><div class="fz-ask-box"><div class="fz-ask-t">${_e(o.titre||'')}</div>${o.texte?`<div class="fz-ask-x">${_e(o.texte)}</div>`:''}<div class="fz-ask-b">${(o.boutons||[]).map((b,i)=>`<button data-i="${i}" class="${b.style==='gold'?'btn-gold':b.style==='danger'?'fz-ask-danger':'btn-outline'}">${_e(b.l)}</button>`).join('')}</div></div>`;
+    const fin=v=>{el.classList.remove('show');setTimeout(()=>el.remove(),200);res(v);};
+    el.querySelector('.fz-ask-bg').onclick=()=>fin(null);
+    el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>fin(o.boutons[+b.dataset.i].v));
+    document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('show'));
+  });
+}
+
+/* ===== Photos : réduites dans le téléphone puis envoyées dans le stockage privé « communaute » ===== */
+function photoReduite(file,max){
+  max=max||1600;
+  return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
+    img.onload=()=>{const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);b?res(b):rej(new Error('photo'));},'image/jpeg',0.82);};
+    img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('photo'));};img.src=u;});
+}
+async function envoyerPhotos(blobs,dossier){
+  const out=[];
+  for(let i=0;i<blobs.length;i++){
+    const chemin=`${clientData.id}/${dossier}/${Date.now()}-${i}.jpg`;
+    const {error}=await db.storage.from('communaute').upload(chemin,blobs[i],{contentType:'image/jpeg',upsert:false});
+    if(error)throw error;
+    out.push(chemin);
+  }
+  return out;
+}
+const _urlPhotos={};
+async function urlsPhotos(chemins){
+  const manque=[...new Set(chemins.filter(c=>c&&!_urlPhotos[c]))];
+  if(manque.length){const {data}=await db.storage.from('communaute').createSignedUrls(manque,3600*6);(data||[]).forEach(d=>{if(d&&d.signedUrl)_urlPhotos[d.path]=d.signedUrl;});}
+  return chemins.map(c=>_urlPhotos[c]||'');
+}
+
+/* ===== Enregistrer la séance : titre, commentaire, photos, publication ===== */
+let _sv=null;
+async function lwFinish(){
+  const st=_lwStats();
+  if(!st.n){toast('Valide au moins une série pour terminer');return;}
+  if(st.n<st.tot){
+    const v=await fzAsk({titre:'Terminer la séance ?',texte:`${st.tot-st.n} série${st.tot-st.n>1?'s ne sont pas validées':' n\'est pas validée'} : ${st.tot-st.n>1?'elles ne seront pas enregistrées':'elle ne sera pas enregistrée'}.`,boutons:[{l:'Terminer la séance',v:'fin',style:'gold'},{l:'Continuer la séance',v:null}]});
+    if(v!=='fin')return;
+  }
+  const dur=_lwSec(),d=_finData(dur,st);
+  _sv={d,photos:[],titre:d.nom==='Séance libre'?'':d.nom,texte:'',publier:true};
+  let el=document.getElementById('lwSave');if(!el){el=document.createElement('div');el.id='lwSave';document.body.appendChild(el);}
+  el.style.display='flex';renderLwSave();
+}
+function renderLwSave(){
+  const el=document.getElementById('lwSave');if(!el||!_sv)return;const d=_sv.d;
+  el.innerHTML=`<div class="lw-top"><button class="lw-ib" onclick="lwSaveBack()" aria-label="Retour">${ico('chevron-left',24)}</button><div class="lw-pt">Enregistrer la séance</div><span style="width:40px"></span></div>
+  <div class="sv-body">
+    <input class="sv-titre" maxlength="60" placeholder="Nom de la séance" value="${_e(_sv.titre)}" oninput="_sv.titre=this.value">
+    <div class="lw-stats sv-st"><div><span>Durée</span><b>${_lwDur(d.dur)}</b></div><div><span>Volume</span><b>${_lwFmt(d.vol)} kg</b></div><div><span>Records</span><b class="${d.prs.length?'gold':''}">${d.prs.length}</b></div></div>
+    <div class="sv-lab">Photos <span>${_sv.photos.length}/6</span></div>
+    <div class="sv-ph">${_sv.photos.map((p,i)=>`<div class="sv-th"><img src="${p.url}" alt=""><button onclick="svDelPhoto(${i})" aria-label="Retirer">${ico('x',14)}</button></div>`).join('')}${_sv.photos.length<6?`<label class="sv-add">${ico('camera',24)}<span>Ajouter</span><input type="file" accept="image/*" multiple onchange="svAddPhotos(this)" style="display:none"></label>`:''}</div>
+    <div class="sv-lab">Commentaire</div>
+    <textarea class="sv-txt" maxlength="1000" placeholder="Comment s'est passée ta séance ?" oninput="_sv.texte=this.value">${_e(_sv.texte)}</textarea>
+    <label class="sv-pub"><div><b>Publier dans la communauté</b><span>Tes photos, ton commentaire et le détail de ta séance seront visibles par les membres FITZONE.</span></div><input type="checkbox" ${_sv.publier?'checked':''} onchange="_sv.publier=this.checked"><i></i></label>
+    <button class="btn-gold" id="svGo" onclick="lwSaveGo()">Enregistrer</button>
+    <button class="sv-del" onclick="lwAbandon()">Supprimer la séance</button>
+  </div>`;
+  icoHydrate(el);
+}
+function lwSaveBack(){const el=document.getElementById('lwSave');if(el)el.style.display='none';_sv&&_sv.photos.forEach(p=>URL.revokeObjectURL(p.url));_sv=null;}
+async function svAddPhotos(inp){
+  const fs=[...(inp.files||[])].slice(0,6-_sv.photos.length);inp.value='';
+  for(const f of fs){try{const b=await photoReduite(f);_sv.photos.push({blob:b,url:URL.createObjectURL(b)});}catch(e){toast('Une photo n\'a pas pu être lue');}}
+  renderLwSave();
+}
+function svDelPhoto(i){const p=_sv.photos.splice(i,1)[0];if(p)URL.revokeObjectURL(p.url);renderLwSave();}
+async function monProfilCommu(creer){
+  if(window._profilCommu)return window._profilCommu;
+  const {data}=await db.from('communaute_profils').select('*').eq('client_id',clientData.id).maybeSingle();
+  if(data){window._profilCommu=data;return data;}
+  if(!creer)return null;
+  const base=(clientData.first_name||'Membre').trim().slice(0,24)||'Membre';
+  for(let t=0;t<4;t++){
+    const pseudo=t?base+' '+Math.floor(100+Math.random()*900):base;
+    const {data:p,error}=await db.from('communaute_profils').insert([{client_id:clientData.id,pseudo}]).select().maybeSingle();
+    if(!error){window._profilCommu=p;return p;}
+    if(!/duplicate|unique/i.test(error.message||''))break;
+  }
+  return null;
+}
+async function lwSaveGo(){
+  if(!_sv||!_lw)return;
+  const b=document.getElementById('svGo');const etat=t=>{if(b){b.disabled=true;b.textContent=t;}};
+  const d=_sv.d;const nom=(_sv.titre||'').trim()||'Séance libre';d.nom=nom;
+  let chemins=[];
+  if(_sv.photos.length){
+    etat('Envoi des photos…');
+    try{chemins=await envoyerPhotos(_sv.photos.map(p=>p.blob),'seances');}
+    catch(e){console.error('[PHOTOS]',e);if(b){b.disabled=false;b.textContent='Enregistrer';}
+      const v=await fzAsk({titre:'Photos non envoyées',texte:'Vérifie ta connexion. Tu peux réessayer, ou enregistrer la séance sans les photos.',boutons:[{l:'Réessayer',v:'re',style:'gold'},{l:'Enregistrer sans les photos',v:'sans'},{l:'Annuler',v:null}]});
+      if(v==='re')return lwSaveGo();if(v!=='sans')return;chemins=[];}
+  }
+  etat('Enregistrement…');
+  const exercises=_lw.exos.map(e=>{const o={nom:e.nom,sets:e.sets.filter(s=>s.done).map(s=>({kg:s.kg||'',reps:s.reps||'',rir:'',load:s.kg||''}))};if(e.note)o.note=e.note;return o;}).filter(e=>e.sets.length);
+  const ligne={coach_id:clientData.coach_id,client_id:clientData.id,session_name:nom,date:_lw.date||today(),type:'strength',exercises};
+  if((_sv.texte||'').trim())ligne.comment=_sv.texte.trim();
+  if(chemins.length)ligne.photos=chemins;
+  const {data:tl0,error}=await db.from('train_logs').insert(ligne).select('id').maybeSingle();
+  if(error){console.error('[LW SAVE]',error);if(b){b.disabled=false;b.textContent='Enregistrer';}toast('Enregistrement impossible — ta séance est gardée, réessaie');return;}
+  let publie=false;
+  if(_sv.publier){
+    try{
+      const prof=await monProfilCommu(true);
+      if(prof){
+        const donnees={dur:d.dur,vol:Math.round(d.vol),series:d.series,offre:clientData.offre||'coaching',prs:d.prs.map(p=>({nom:p.nom,l:p.l,val:p.val})),muscles:d.muscles,
+          exos:_lw.exos.map(e=>({nom:e.nom,muscle:e.muscle||'',sets:e.sets.filter(s=>s.done).map(s=>({kg:s.kg||'',reps:s.reps||''}))})).filter(e=>e.sets.length)};
+        const {error:ep}=await db.from('posts').insert([{client_id:clientData.id,type:'seance',train_log_id:tl0?tl0.id:null,titre:nom,texte:(_sv.texte||'').trim()||null,photos:chemins,donnees}]);
+        if(!ep)publie=true;else console.error('[POST]',ep);
+      }
+    }catch(e){console.error('[POST]',e);}
+  }
+  const {data:tl}=await db.from('train_logs').select('*').eq('client_id',clientData.id).order('date',{ascending:false}).limit(200);
+  if(tl)trainLogs=tl;
+  try{await awardPoints('workout_complete',50,{session:nom});}catch(e){}
+  const photosLocales=_sv.photos.map(p=>p.url);
+  _lw=null;_lwRest=null;_lwSave();clearInterval(_lwTick);
+  ['lwScreen','lwMini'].forEach(id=>{const x=document.getElementById(id);if(x)x.remove();});
+  const sv=document.getElementById('lwSave');if(sv)sv.style.display='none';_sv=null;
+  trainSubTab='list';switchTab('Train');
+  lwEndOpen(Object.assign(d,{photosLocales,publie}));
+  if(publie)window._commuDirty=true;
+}
+
+/* ===== Écran de fin + stories (format Lyfta) ===== */
+function lwEndOpen(d){
+  _fin={d,photo:null,sel:(d.photosLocales&&d.photosLocales.length)?'photo':(d.prs.length?'records':'sticker')};
+  if(d.photosLocales&&d.photosLocales[0]){const im=new Image();im.onload=()=>{if(_fin&&!_fin.photo){_fin.photo=im;renderLeTpl();}};im.src=d.photosLocales[0];}
+  d.numero=(trainLogs||[]).length;
+  let el=document.getElementById('lwEnd');if(!el){el=document.createElement('div');el.id='lwEnd';document.body.appendChild(el);}
+  el.style.display='flex';document.body.classList.add('lw-on');
+  const prs=d.prs;
+  el.innerHTML=`<div class="le-top"><button class="lw-ib" onclick="lwEndClose()" aria-label="Fermer">${ico('x',24)}</button></div>
+  <div class="le-body">
+    <div class="le-k">Séance terminée</div>
+    <div class="le-t">Bravo${d.prenom?' '+_e(d.prenom):''} !</div>
+    <div class="le-s">${_e(d.nom)}${d.numero?` · ta ${d.numero}<sup>${d.numero===1?'re':'e'}</sup> séance`:''}${d.publie?' · publiée dans la communauté':''}</div>
+    <div class="lw-stats le-st"><div><span>Durée</span><b>${_lwDur(d.dur)}</b></div><div><span>Volume</span><b>${_lwFmt(d.vol)} kg</b></div><div><span>Séries</span><b>${d.series}</b></div></div>
+    ${prs.length?`<div class="le-h">${prs.length} record${prs.length>1?'s':''} battu${prs.length>1?'s':''}</div><div class="le-prs">${prs.map(p=>`<div class="le-pr"><div class="le-pr-b">PR</div><div class="le-pr-x"><b>${_e(p.nom)}</b><span>${_e(p.l)} : ${_e(p.val)}${p.avant?` <i>(avant ${_e(p.avant)})</i>`:''}</span></div></div>`).join('')}</div>`:''}
+    <div class="le-h">Partager en story</div>
+    <div class="le-tpl" id="leTpl"></div>
+    <div class="le-acts"><button class="btn-gold" onclick="lwShare()">${ico('share',18)} Partager</button><button class="btn-outline" onclick="lwSaveImg()">Enregistrer l'image</button></div>
+    <input type="file" id="lePhoto" accept="image/*" style="display:none" onchange="lwEndPhoto(this)">
+    <div class="le-h">Exercices</div>
+    <div class="le-ex">${d.exos.map(e=>`<div><b>${_e(e.nom)}</b><span>${e.n} série${e.n>1?'s':''}${e.best?' · meilleure '+_e(e.best):''}</span></div>`).join('')}</div>
+    <button class="btn-outline" style="margin-top:22px" onclick="lwEndClose()">Terminer</button>
+  </div>`;
+  icoHydrate(el);
+  renderLeTpl();
+}
+const STORY_TPL=[['photo','Sur ta photo'],['sticker','Autocollant'],['carte','Carte'],['records','Records'],['resume','Résumé']];
+const STORY_TRANSP={sticker:1,carte:1};
+function renderLeTpl(){
+  const box=document.getElementById('leTpl');if(!box||!_fin)return;
+  const list=STORY_TPL.filter(([k])=>k!=='records'||_fin.d.prs.length);
+  box.innerHTML=list.map(([k,l])=>{let src='';if(k!=='photo'||_fin.photo){const c=storyCanvas(k);src=c.toDataURL('image/png');}
+    return`<button class="le-tp${_fin.sel===k?' on':''}${STORY_TRANSP[k]?' damier':''}" onclick="lwTpl('${k}')">${src?`<img src="${src}" alt="">`:`<span class="le-tp-ph">${ico('camera',22)}<br>Choisir une photo</span>`}<em>${l}</em></button>`;}).join('')
+    +(_fin.photo?`<button class="le-tp" onclick="document.getElementById('lePhoto').click()"><span class="le-tp-ph">${ico('camera',22)}<br>Autre photo</span><em>Changer</em></button>`:'');
+  icoHydrate(box);
+}
+
+/* Silhouettes avant / arrière : muscles travaillés colorés selon le nombre de séries */
+function _zoneMuscle(m){
+  const s=String(m||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  if(/pec|poitrine/.test(s))return['pec'];
+  if(/trap/.test(s))return['trap'];
+  if(/posterieur|arriere/.test(s)&&/delt|epaule/.test(s))return['deltA'];
+  if(/delt|epaule/.test(s))return['delt'];
+  if(/dorsal|dos|lat/.test(s))return['lat'];
+  if(/bicep/.test(s))return['bic'];
+  if(/tricep/.test(s))return['tri'];
+  if(/avant-bras|avant bras|forearm/.test(s))return['fa','faA'];
+  if(/abdo|gainage|core|oblique/.test(s))return['abs'];
+  if(/lomb/.test(s))return['lomb'];
+  if(/ischio/.test(s))return['ischio'];
+  if(/fess|glute/.test(s))return['fess'];
+  if(/adduct/.test(s))return['add'];
+  if(/mollet|calf/.test(s))return['mol','molA'];
+  if(/quadri|cuisse|jambe|squat/.test(s))return['quad'];
+  return[];
+}
+function _zonesSeance(d){const z={};(d.exos||[]).forEach(e=>_zoneMuscle(e.muscle).forEach(k=>z[k]=(z[k]||0)+(e.n||1)));const mx=Math.max(1,...Object.values(z));Object.keys(z).forEach(k=>z[k]=z[k]/mx);return z;}
+function drawBody(x,X,Y,H,dos,zones,base,accent){
+  const s=H/220,P=(a,b)=>[X+(a-50)*s,Y+b*s];
+  const cap=(a1,b1,a2,b2,w,col)=>{const p=P(a1,b1),q=P(a2,b2);x.strokeStyle=col;x.lineWidth=w*s;x.lineCap='round';x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.stroke();};
+  const ell=(a,b,rx,ry,col,rot)=>{const p=P(a,b);x.fillStyle=col;x.beginPath();x.ellipse(p[0],p[1],rx*s,ry*s,rot||0,0,Math.PI*2);x.fill();};
+  const rr=(a,b,w,h,r,col)=>{const p=P(a,b);x.fillStyle=col;x.beginPath();x.roundRect(p[0],p[1],w*s,h*s,r*s);x.fill();};
+  const c=k=>{const v=zones[k];if(!v)return null;x.globalAlpha=.45+.55*v;return accent;};
+  const z=(k,f)=>{const col=c(k);if(col){f(col);x.globalAlpha=1;}};
+  // silhouette
+  ell(50,13,9,11,base);rr(45,22,10,9,3,base);
+  rr(31,30,38,58,14,base);                       // tronc
+  ell(29,38,8,8,base);ell(71,38,8,8,base);         // épaules
+  cap(25,44,22,72,9,base);cap(75,44,78,72,9,base); // bras
+  cap(22,76,19,102,7.5,base);cap(78,76,81,102,7.5,base);
+  ell(18.5,108,4,5,base);ell(81.5,108,4,5,base);
+  rr(34,82,32,18,8,base);                          // bassin
+  cap(42,98,41,150,15,base);cap(58,98,59,150,15,base);
+  cap(41,158,41,200,10,base);cap(59,158,59,200,10,base);
+  ell(41,206,6,3.5,base);ell(59,206,6,3.5,base);
+  if(!dos){
+    z('pec',col=>{rr(33.5,33,15,17,6,col);rr(51.5,33,15,17,6,col);});
+    z('delt',col=>{ell(29,38,7,7,col);ell(71,38,7,7,col);});
+    z('bic',col=>{cap(25,47,23,68,7,col);cap(75,47,77,68,7,col);});
+    z('fa',col=>{cap(22,78,19.5,98,6,col);cap(78,78,80.5,98,6,col);});
+    z('abs',col=>{rr(41,53,18,30,5,col);});
+    z('quad',col=>{cap(42,102,41.5,146,12,col);cap(58,102,58.5,146,12,col);});
+    z('add',col=>{cap(47,102,48,130,4,col);cap(53,102,52,130,4,col);});
+    z('mol',col=>{cap(41,164,41,192,7,col);cap(59,164,59,192,7,col);});
+  }else{
+    z('trap',col=>{const p=P(50,26),q=P(38,38),r=P(62,38),t=P(50,52);x.fillStyle=col;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(r[0],r[1]);x.lineTo(t[0],t[1]);x.lineTo(q[0],q[1]);x.closePath();x.fill();});
+    z('deltA',col=>{ell(29,38,7,7,col);ell(71,38,7,7,col);});
+    z('lat',col=>{const g=(a,b,cc,dd,e,f,h,i)=>{const p1=P(a,b),p2=P(cc,dd),p3=P(e,f),p4=P(h,i);x.fillStyle=col;x.beginPath();x.moveTo(p1[0],p1[1]);x.lineTo(p2[0],p2[1]);x.lineTo(p3[0],p3[1]);x.lineTo(p4[0],p4[1]);x.closePath();x.fill();};g(34,42,46,50,46,74,38,70);g(66,42,54,50,54,74,62,70);});
+    z('tri',col=>{cap(25,47,23,68,7,col);cap(75,47,77,68,7,col);});
+    z('faA',col=>{cap(22,78,19.5,98,6,col);cap(78,78,80.5,98,6,col);});
+    z('lomb',col=>{rr(44,72,12,13,4,col);});
+    z('fess',col=>{ell(43.5,92,8,8.5,col);ell(56.5,92,8,8.5,col);});
+    z('ischio',col=>{cap(42,106,41.5,146,11,col);cap(58,106,58.5,146,11,col);});
+    z('molA',col=>{cap(41,162,41,194,9,col);cap(59,162,59,194,9,col);});
+  }
+  x.globalAlpha=1;
+}
+function _accent(){try{const v=getComputedStyle(document.documentElement).getPropertyValue('--gold').trim();return v||'#c49a2a';}catch(e){return'#c49a2a';}}
+function storyCanvas(kind){
+  const d=_fin.d,W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const F='-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif';
+  const AC=_accent(),GOLD='#e8b84a';
+  const font=(w,s)=>x.font=`${w} ${s}px ${F}`;
+  const fit=(t,max,w,s)=>{font(w,s);while(x.measureText(t).width>max&&s>18){s-=2;font(w,s);}return s;};
+  const dateFr=new Date(d.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+  const dateLong=new Date(d.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const zones=_zonesSeance(d);
+  const durTxt=(s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+String(m).padStart(2,'0'):m+' min';})(d.dur);
+  const volTxt=(Math.round(d.vol)).toLocaleString('fr-FR').replace(/ | /g,' ')+' kg';
+  const logo=(cx,y,col,size,al)=>{font('900',size);x.textAlign='left';const a=x.measureText('FITZONE ').width,b=x.measureText('EVOLUTION').width;let X0=al==='left'?cx:cx-(a+b)/2;x.fillStyle=col;x.fillText('FITZONE',X0,y);x.fillStyle=AC;x.fillText('EVOLUTION',X0+a,y);};
+  // pile de chiffres centrée (autocollant et photo)
+  const pile=(cx,y,col,sub)=>{[['Poids soulevé',volTxt],['Durée',durTxt],['Total des séries',String(d.series)]].concat(d.prs.length?[['Records',String(d.prs.length)]]:[]).forEach(([l,v],i)=>{const Y=y+i*190;font('600',38);x.textAlign='center';x.fillStyle=sub;x.fillText(l,cx,Y);fit(v,760,'900',96);x.fillStyle=col;x.fillText(v,cx,Y+96);});};
+  if(kind==='sticker'||kind==='photo'){
+    const photo=kind==='photo'&&_fin.photo;
+    if(photo){const im=_fin.photo,r=Math.max(W/im.width,H/im.height);x.drawImage(im,(W-im.width*r)/2,(H-im.height*r)/2,im.width*r,im.height*r);
+      const g=x.createLinearGradient(0,H*.35,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=g;x.fillRect(0,0,W,H);}
+    x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=photo?22:14;
+    const cx=photo?300:W/2,y0=photo?820:470;
+    if(photo){x.save();x.translate(cx,0);x.scale(.62,.62);x.translate(-cx,0);pile(cx,y0/.62,'#fff','rgba(255,255,255,.9)');x.restore();}
+    else pile(cx,y0,'#fff','rgba(255,255,255,.92)');
+    x.shadowBlur=0;
+    const by=photo?1340:(d.prs.length?1250:1080),bh=photo?330:420,gap=photo?150:190;
+    drawBody(x,cx-gap/2-(photo?0:0)-(photo?40:60),by,bh,false,zones,'rgba(255,255,255,.88)',AC);
+    drawBody(x,cx+gap/2+(photo?40:60),by,bh,true,zones,'rgba(255,255,255,.88)',AC);
+    x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=14;logo(cx,by+bh+(photo?95:120),'#fff',photo?40:52);
+    return c;
+  }
+  if(kind==='carte'){
+    const L=70,T=330,CW=W-140,CH=1260;
+    x.shadowColor='rgba(0,0,0,.18)';x.shadowBlur=30;x.fillStyle='#ffffff';x.beginPath();x.roundRect(L,T,CW,CH,48);x.fill();x.shadowBlur=0;
+    x.textAlign='left';font('500',36);x.fillStyle='#1a1916';x.fillText(dateFr.charAt(0).toUpperCase()+dateFr.slice(1),L+60,T+90);
+    fit(d.nom,CW-470,'800',62);x.fillStyle='#1a1916';x.fillText(d.nom,L+60,T+460);
+    font('500',40);x.fillStyle='#4a453d';x.fillText(volTxt+' | '+durTxt,L+60,T+525);
+    let y=T+640;d.exos.slice(0,8).forEach(e=>{let t=e.n+' x '+e.nom;fit(t,CW-470,'500',38);if(x.measureText(t).width>CW-470){while(t.length>8&&x.measureText(t+'…').width>CW-470)t=t.slice(0,-1);t+='…';}x.fillStyle='#1a1916';x.fillText(t,L+60,y);y+=62;});
+    if(d.exos.length>8){font('500',34);x.fillStyle='#8a8478';x.fillText('+ '+(d.exos.length-8)+' autre'+(d.exos.length>9?'s':''),L+60,y);}
+    drawBody(x,L+CW-190,T+90,500,false,zones,'#d8d4cc',AC);drawBody(x,L+CW-190,T+640,500,true,zones,'#d8d4cc',AC);
+    logo(L+60,T+CH-70,'#1a1916',54,'left');
+    return c;
+  }
+  // fonds sombres : records / résumé
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#15130f');g.addColorStop(1,'#2b2416');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.globalAlpha=.10;x.fillStyle=AC;x.beginPath();x.arc(W*0.92,H*0.08,420,0,Math.PI*2);x.fill();x.globalAlpha=1;
+  logo(80,150,'#fff',46,'left');
+  const mute='rgba(255,255,255,.72)';
+  const stats=y=>{[['Durée',durTxt],['Volume',volTxt],['Séries',String(d.series)]].forEach(([l,v],i)=>{const X=80+i*((W-160)/3);font('600',34);x.textAlign='left';x.fillStyle=mute;x.fillText(l,X,y);fit(v,(W-160)/3-20,'800',68);x.fillStyle='#fff';x.fillText(v,X,y+78);});};
+  if(kind==='records'){
+    fit('NOUVEAUX',W-160,'900',150);x.textAlign='left';x.fillStyle=AC;x.fillText(d.prs.length>1?'NOUVEAUX':'NOUVEAU',80,560);x.fillStyle='#fff';x.fillText(d.prs.length>1?'RECORDS':'RECORD',80,700);
+    let y=860;d.prs.slice(0,6).forEach(p=>{x.fillStyle='rgba(255,255,255,.08)';x.beginPath();x.roundRect(80,y-70,W-160,150,28);x.fill();
+      font('800',26);x.fillStyle=AC;x.textAlign='left';x.fillText('PR · '+p.l.toUpperCase(),120,y-22);
+      fit(p.nom,W-460,'800',48);x.fillStyle='#fff';x.fillText(p.nom,120,y+44);
+      fit(p.val,300,'900',56);x.textAlign='right';x.fillStyle=AC;x.fillText(p.val,W-120,y+44);y+=180;});
+    font('600',38);x.textAlign='left';x.fillStyle=mute;x.fillText(d.nom+' · '+dateLong,80,H-260);stats(H-170);return c;
+  }
+  fit(d.nom.toUpperCase(),W-160,'900',104);x.textAlign='left';x.fillStyle='#fff';x.fillText(d.nom.toUpperCase(),80,470);
+  font('600',42);x.fillStyle=AC;x.fillText(dateLong.charAt(0).toUpperCase()+dateLong.slice(1),80,550);
+  stats(700);x.fillStyle='rgba(255,255,255,.14)';x.fillRect(80,860,W-160,3);
+  let y=960;d.exos.slice(0,6).forEach(e=>{fit(e.nom,W-560,'700',46);x.textAlign='left';x.fillStyle='#fff';x.fillText(e.nom,80,y);font('600',36);x.textAlign='right';x.fillStyle=mute;x.fillText(e.n+' série'+(e.n>1?'s':'')+(e.best?' · '+e.best:''),W-80,y);y+=100;});
+  drawBody(x,W/2-120,H-640,380,false,zones,'rgba(255,255,255,.22)',AC);drawBody(x,W/2+120,H-640,380,true,zones,'rgba(255,255,255,.22)',AC);
+  if(d.prs.length){font('900',40);x.textAlign='center';x.fillStyle=AC;x.fillText(d.prs.length+' record'+(d.prs.length>1?'s':'')+' battu'+(d.prs.length>1?'s':''),W/2,H-170);}
+  return c;
+}
+
+/* ===== COMMUNAUTÉ ===== */
+let _commu={posts:[],profils:{},likes:{},nbCom:{},fin:false,charge:false};
+function _quand(iso){const d=new Date(iso),n=new Date(),diff=(n-d)/1000;if(diff<60)return'à l\'instant';if(diff<3600)return'il y a '+Math.floor(diff/60)+' min';if(diff<86400)return'il y a '+Math.floor(diff/3600)+' h';return d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+function _durCourt(s){s=+s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+String(m).padStart(2,'0'):m+' min';}
+async function renderCommu(recharger){
+  const el=document.getElementById('commuContent');if(!el)return;
+  if(recharger||!_commu.charge||window._commuDirty){window._commuDirty=false;_commu={posts:[],profils:{},likes:{},nbCom:{},fin:false,charge:false};el.innerHTML='<div class="empty"><div class="empty-text">Chargement…</div></div>';await chargerPosts();}
+  const moi=await monProfilCommu(false);
+  let h=`<div class="cm-me"><div class="cm-av">${_avatar(moi)}</div><div class="cm-me-x"><b>${_e(moi?moi.pseudo:(clientData.first_name||'Toi'))}</b><span>${moi?'Ton profil communauté':'Ton pseudo est créé à ta première publication'}</span></div>${moi?`<button class="cm-lnk" onclick="cmEditProfil()">Modifier</button>`:''}</div>
+  <div class="cm-hint">Termine une séance et coche « Publier dans la communauté » pour la partager ici.</div>`;
+  if(!_commu.posts.length)h+=`<div class="empty"><div class="empty-icon">${ico('users',28)}</div><div class="empty-text">Aucune publication pour l'instant. Lance-toi !</div></div>`;
+  h+=_commu.posts.map(cmCarte).join('');
+  if(!_commu.fin&&_commu.posts.length)h+=`<button class="btn-outline" style="margin:6px 0 20px" onclick="cmPlus()">Voir plus</button>`;
+  el.innerHTML=h;icoHydrate(el);cmPhotos();
+}
+function _avatar(p){if(p&&p.photo&&_urlPhotos[p.photo])return`<img src="${_urlPhotos[p.photo]}" alt="">`;return`<span>${_e(((p&&p.pseudo)||'?').trim().charAt(0).toUpperCase())}</span>`;}
+async function chargerPosts(){
+  const avant=_commu.posts.length?_commu.posts[_commu.posts.length-1].created_at:null;
+  let q=db.from('posts').select('*').order('created_at',{ascending:false}).limit(15);if(avant)q=q.lt('created_at',avant);
+  const {data,error}=await q;
+  if(error){const el=document.getElementById('commuContent');if(el)el.innerHTML=_loadFailMsg('La communauté');return;}
+  const ps=data||[];if(ps.length<15)_commu.fin=true;
+  _commu.posts.push(...ps);_commu.charge=true;
+  const ids=ps.map(p=>p.id),auteurs=[...new Set(ps.map(p=>p.client_id))].filter(a=>!_commu.profils[a]);
+  const [pr,lk,cm]=await Promise.all([
+    auteurs.length?db.from('communaute_profils').select('client_id,pseudo,photo').in('client_id',auteurs):{data:[]},
+    ids.length?db.from('post_likes').select('post_id,client_id').in('post_id',ids):{data:[]},
+    ids.length?db.from('post_commentaires').select('post_id').in('post_id',ids):{data:[]}]);
+  (pr.data||[]).forEach(p=>_commu.profils[p.client_id]=p);
+  ids.forEach(i=>{_commu.likes[i]=[];_commu.nbCom[i]=0;});
+  (lk.data||[]).forEach(l=>_commu.likes[l.post_id].push(l.client_id));
+  (cm.data||[]).forEach(c=>_commu.nbCom[c.post_id]++);
+  const chemins=[].concat(...ps.map(p=>p.photos||[]),Object.values(_commu.profils).map(p=>p.photo).filter(Boolean));
+  if(chemins.length)await urlsPhotos(chemins);
+}
+async function cmPlus(){await chargerPosts();renderCommu();}
+function cmPhotos(){document.querySelectorAll('.cm-car').forEach(c=>{if(c._ok)return;c._ok=1;const n=c.children.length,b=c.parentNode.querySelector('.cm-n');if(!b)return;c.addEventListener('scroll',()=>{b.textContent=(Math.round(c.scrollLeft/c.clientWidth)+1)+'/'+n;},{passive:true});});}
+function cmCarte(p){
+  const a=_commu.profils[p.client_id]||{pseudo:'Membre'},d=p.donnees||{},moi=p.client_id===clientData.id;
+  const lk=_commu.likes[p.id]||[],jaime=lk.includes(clientData.id);
+  const photos=(p.photos||[]).map(c=>_urlPhotos[c]).filter(Boolean);
+  const exos=(d.exos||[]);
+  return`<div class="cm-post" id="cm-${p.id}">
+    <div class="cm-hd"><div class="cm-av">${_avatar(a)}</div><div class="cm-who"><b>${_e(a.pseudo)}</b><span>${_quand(p.created_at)}</span></div>${moi?`<button class="lw-ib" onclick="cmMenu('${p.id}')" aria-label="Options">${ico('dots',22)}</button>`:''}</div>
+    <div onclick="cmOuvrir('${p.id}')" style="cursor:pointer">
+      <div class="cm-ti">${_e(p.titre||'Séance')}</div>${p.texte?`<div class="cm-tx">${_e(p.texte)}</div>`:''}
+      ${p.type==='seance'?`<div class="cm-st"><div><span>Durée</span><b>${_durCourt(d.dur)}</b></div><div><span>Volume</span><b>${(+d.vol||0).toLocaleString('fr-FR')} kg</b></div>${(d.prs||[]).length?`<div class="cm-rec"><span>Records</span><b>${ico('trophy',18)} ${(d.prs||[]).length}</b></div>`:`<div><span>Séries</span><b>${+d.series||0}</b></div>`}</div>`:''}
+    </div>
+    ${photos.length?`<div class="cm-ph"><div class="cm-car">${photos.map(u=>`<img src="${u}" alt="" loading="lazy">`).join('')}</div>${photos.length>1?`<b class="cm-n">1/${photos.length}</b>`:''}</div>`
+      :exos.length?`<div class="cm-ex" onclick="cmOuvrir('${p.id}')">${exos.slice(0,4).map(e=>`<div><b>${(e.sets||[]).length} ×</b> ${_e(e.nom)}</div>`).join('')}${exos.length>4?`<div class="cm-more">+ ${exos.length-4} autre${exos.length>5?'s':''}</div>`:''}</div>`:''}
+    <div class="cm-ac"><button class="${jaime?'on':''}" onclick="cmLike('${p.id}')">${ico('heart',20)}<span>${lk.length||''}</span></button><button onclick="cmOuvrir('${p.id}',1)">${ico('message-circle',20)}<span>${_commu.nbCom[p.id]||''}</span></button>${cmPeutCopier(p)?`<button onclick="cmCopier('${p.id}')">${ico('copy',19)}<span>Copier</span></button>`:''}</div>
+  </div>`;
+}
+// Règle de copie : un client coaching copie toutes les séances ; un membre Light copie celles des membres Light.
+function cmPeutCopier(p){if(p.type!=='seance'||!(p.donnees&&(p.donnees.exos||[]).length)||p.client_id===clientData.id)return false;if(!lightUI())return true;return(p.donnees.offre||'coaching')==='light';}
+async function cmLike(id){
+  const lk=_commu.likes[id]=_commu.likes[id]||[],i=lk.indexOf(clientData.id);
+  if(i>=0){lk.splice(i,1);_cmMaj(id);const {error}=await db.from('post_likes').delete().eq('post_id',id).eq('client_id',clientData.id);if(error){lk.push(clientData.id);_cmMaj(id);}}
+  else{lk.push(clientData.id);_cmMaj(id);const {error}=await db.from('post_likes').insert([{post_id:id,client_id:clientData.id}]);if(error&&!/duplicate/i.test(error.message||'')){lk.splice(lk.indexOf(clientData.id),1);_cmMaj(id);}}
+}
+function _cmMaj(id){const p=_commu.posts.find(x=>x.id===id),el=document.getElementById('cm-'+id);if(p&&el){const t=document.createElement('div');t.innerHTML=cmCarte(p);el.replaceWith(t.firstElementChild);icoHydrate(document.getElementById('cm-'+id));cmPhotos();}}
+async function cmMenu(id){
+  const v=await fzAsk({titre:'Ta publication',boutons:[{l:'Supprimer la publication',v:'del',style:'danger'},{l:'Annuler',v:null}]});
+  if(v!=='del')return;
+  const ok=await fzAsk({titre:'Supprimer cette publication ?',texte:'Elle disparaît de la communauté. Ta séance reste dans ton historique.',boutons:[{l:'Supprimer',v:1,style:'danger'},{l:'Annuler',v:null}]});
+  if(!ok)return;
+  const {error}=await db.from('posts').delete().eq('id',id);
+  if(error){toast('Suppression impossible');return;}
+  _commu.posts=_commu.posts.filter(p=>p.id!==id);renderCommu();toast('Publication supprimée');
+}
+async function cmOuvrir(id,focus){
+  const p=_commu.posts.find(x=>x.id===id);if(!p)return;const d=p.donnees||{},a=_commu.profils[p.client_id]||{pseudo:'Membre'};
+  openModal(`<div class="cm-det"><div class="cm-hd"><div class="cm-av">${_avatar(a)}</div><div class="cm-who"><b>${_e(a.pseudo)}</b><span>${_quand(p.created_at)}</span></div></div>
+    <div class="cm-ti">${_e(p.titre||'Séance')}</div>${p.texte?`<div class="cm-tx">${_e(p.texte)}</div>`:''}
+    ${(d.prs||[]).length?`<div class="cm-prs">${d.prs.map(r=>`<div><em>PR</em><b>${_e(r.nom)}</b><span>${_e(r.l)} : ${_e(r.val)}</span></div>`).join('')}</div>`:''}
+    ${(d.exos||[]).map(e=>`<div class="cm-dx"><b>${_e(e.nom)}</b>${(e.sets||[]).map((s,k)=>`<div><span>${k+1}</span>${s.kg?_e(String(s.kg))+' kg × ':''}${_e(String(s.reps||''))}${s.kg||!s.reps?'':' reps'}</div>`).join('')}</div>`).join('')}
+    ${cmPeutCopier(p)?`<button class="btn-outline" style="margin-top:14px" onclick="closeModal();cmCopier('${p.id}')">Copier cette séance dans mes programmes</button>`:''}
+    <div class="cm-coms-t">Commentaires</div><div id="cmComs"><div class="empty-text" style="font-size:13px">Chargement…</div></div>
+    <div class="cm-new"><input id="cmComIn" maxlength="500" placeholder="Ajouter un commentaire" onkeydown="if(event.key==='Enter')cmComEnvoyer('${p.id}')"><button onclick="cmComEnvoyer('${p.id}')" aria-label="Envoyer">${ico('send',18)}</button></div></div>`);
+  icoHydrate(document.getElementById('modalContent'));
+  await cmComCharger(id);if(focus){const i=document.getElementById('cmComIn');if(i)i.focus();}
+}
+async function cmComCharger(id){
+  const {data}=await db.from('post_commentaires').select('*').eq('post_id',id).order('created_at',{ascending:true}).limit(200);
+  const cs=data||[],manque=[...new Set(cs.map(c=>c.client_id))].filter(a=>!_commu.profils[a]);
+  if(manque.length){const {data:pr}=await db.from('communaute_profils').select('client_id,pseudo,photo').in('client_id',manque);(pr||[]).forEach(p=>_commu.profils[p.client_id]=p);}
+  _commu.nbCom[id]=cs.length;
+  const box=document.getElementById('cmComs');if(!box)return;
+  box.innerHTML=cs.length?cs.map(c=>{const a=_commu.profils[c.client_id]||{pseudo:'Membre'};return`<div class="cm-com"><div class="cm-av sm">${_avatar(a)}</div><div><b>${_e(a.pseudo)}</b> ${_e(c.texte)}<span>${_quand(c.created_at)}${c.client_id===clientData.id?` · <a onclick="cmComSuppr('${c.id}','${id}')">Supprimer</a>`:''}</span></div></div>`;}).join(''):'<div class="empty-text" style="font-size:13px">Sois le premier à commenter.</div>';
+}
+async function cmComEnvoyer(id){
+  const i=document.getElementById('cmComIn');const t=(i&&i.value||'').trim();if(!t)return;
+  if(!(await monProfilCommu(true))){toast('Profil communauté indisponible, réessaie');return;}
+  i.value='';const {error}=await db.from('post_commentaires').insert([{post_id:id,client_id:clientData.id,texte:t}]);
+  if(error){i.value=t;toast('Commentaire non envoyé');return;}
+  await cmComCharger(id);_cmMaj(id);
+}
+async function cmComSuppr(cid,pid){const {error}=await db.from('post_commentaires').delete().eq('id',cid);if(error){toast('Suppression impossible');return;}await cmComCharger(pid);_cmMaj(pid);}
+async function cmCopier(id){
+  const p=_commu.posts.find(x=>x.id===id);if(!p||!cmPeutCopier(p))return;const d=p.donnees||{};
+  const nom=(p.titre||'Séance').slice(0,70);
+  const workout=(d.exos||[]).map(e=>{const s=e.sets||[],r=s.map(x=>x.reps).filter(Boolean);return{nom:e.nom,muscle:e.muscle||'',video:'',sets:String(s.length||3),reps:r.length?String(r[0]):'8-12',rest:'90s'};});
+  const {error}=await db.from('programmes_perso').insert([{client_id:clientData.id,nom,jours:[{nom,workout}]}]).select('id');
+  if(error){toast(/row-level|30/.test(error.message||'')?'Tu as atteint 30 programmes':'Copie impossible');return;}
+  const {data}=await db.from('programmes_perso').select('*').eq('client_id',clientData.id).order('created_at',{ascending:true});
+  if(data){_persoPrograms=data.map(_persoToProg);_mergePrograms();}
+  toast('Séance copiée dans tes programmes');
+}
+async function cmEditProfil(){
+  const p=await monProfilCommu(false);if(!p)return;
+  openModal(`<div class="bib-fiche"><div class="bib-f-t">Mon profil communauté</div>
+    <div class="cm-pf"><label class="cm-av lg" id="cmPfAv">${_avatar(p)}<input type="file" accept="image/*" style="display:none" onchange="cmPfPhoto(this)"></label><span>Touche la photo pour la changer</span></div>
+    <div class="form-group"><label class="form-label">Pseudo</label><input class="form-input" id="cmPfPseudo" maxlength="30" value="${_e(p.pseudo)}"></div>
+    <div class="form-group"><label class="form-label">Bio</label><input class="form-input" id="cmPfBio" maxlength="160" value="${_e(p.bio||'')}" placeholder="Ton objectif, ta salle…"></div>
+    <button class="btn-gold" onclick="cmPfSave()">Enregistrer</button></div>`);
+}
+let _cmPfBlob=null;
+async function cmPfPhoto(inp){const f=inp.files&&inp.files[0];if(!f)return;try{_cmPfBlob=await photoReduite(f,500);document.getElementById('cmPfAv').querySelector('img,span').outerHTML=`<img src="${URL.createObjectURL(_cmPfBlob)}" alt="">`;}catch(e){toast('Photo illisible');}}
+async function cmPfSave(){
+  const pseudo=(document.getElementById('cmPfPseudo').value||'').trim(),bio=(document.getElementById('cmPfBio').value||'').trim();
+  if(pseudo.length<2){toast('Pseudo : 2 caractères minimum');return;}
+  const maj={pseudo,bio:bio||null,updated_at:new Date().toISOString()};
+  if(_cmPfBlob){try{const [c]=await envoyerPhotos([_cmPfBlob],'profil');maj.photo=c;await urlsPhotos([c]);}catch(e){toast('Photo non envoyée');return;}}
+  const {data,error}=await db.from('communaute_profils').update(maj).eq('client_id',clientData.id).select().maybeSingle();
+  if(error){toast(/duplicate|unique/i.test(error.message||'')?'Ce pseudo est déjà pris':'Enregistrement impossible');return;}
+  _cmPfBlob=null;window._profilCommu=data;_commu.profils[clientData.id]=data;closeModal();renderCommu();toast('Profil enregistré');
+}
+/*/COMMU*/
 
 function _quitEdit(){
   if(_ed&&_ed.dirty&&!confirm('Quitter sans enregistrer tes modifications ?'))return false;
