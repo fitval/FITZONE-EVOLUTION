@@ -1368,6 +1368,37 @@ body.lq-on .tab-bar{display:none}
 .lq-mac span{font-size:12px;color:var(--text3);font-weight:600}
 .lq-det{font-size:12px;color:var(--text3);margin-top:16px}
 .lq-warn{margin-top:14px;padding:14px 16px;border-radius:12px;background:#fdf0e6;color:#8a4b14;font-size:14px;line-height:1.45;font-weight:600}
+
+/* Records et fin de séance */
+.lw-prb{display:inline-block;font-style:normal;font-size:11px;font-weight:900;color:#1a1916;background:var(--gold);border-radius:6px;padding:2px 5px;letter-spacing:.3px}
+#lwPr{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 12px);z-index:190;background:#1a1916;color:#fff;border-radius:18px;padding:14px 18px;box-shadow:0 12px 32px rgba(0,0,0,.3);transform:translateY(-140%);opacity:0;transition:transform .35s cubic-bezier(.2,1.3,.4,1),opacity .2s;pointer-events:none;border:1.5px solid var(--gold)}
+#lwPr.show{transform:none;opacity:1}
+.lw-pr-k{font-size:12px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold)}
+.lw-pr-n{font-size:17px;font-weight:800;margin-top:2px}
+.lw-pr-v{font-size:14px;color:rgba(255,255,255,.8);margin-top:3px}.lw-pr-v b{color:#fff}
+#lwEnd{position:fixed;inset:0;z-index:165;background:var(--bg);display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.le-top{display:flex;justify-content:flex-end;padding:max(10px,env(safe-area-inset-top)) 12px 0}
+.le-body{padding:4px 20px max(28px,env(safe-area-inset-bottom))}
+.le-k{font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold-deep,var(--gold))}
+.le-t{font-size:30px;font-weight:800;color:var(--text);margin-top:4px}
+.le-s{font-size:15px;color:var(--text3);margin-top:4px}
+.le-st{margin-top:18px}
+.le-h{font-size:13px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin:26px 0 10px}
+.le-prs{display:flex;flex-direction:column;gap:8px}
+.le-pr{display:flex;align-items:center;gap:12px;background:#1a1916;color:#fff;border-radius:14px;padding:12px 14px}
+.le-pr-b{flex-shrink:0;width:40px;height:40px;border-radius:12px;background:var(--gold);color:#1a1916;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center}
+.le-pr-x{display:flex;flex-direction:column;gap:2px;min-width:0}.le-pr-x b{font-size:15px}.le-pr-x span{font-size:13px;color:rgba(255,255,255,.8)}.le-pr-x i{font-style:normal;color:rgba(255,255,255,.55)}
+.le-tpl{display:flex;gap:10px;overflow-x:auto;margin:0 -20px;padding:2px 20px 6px;scrollbar-width:none}.le-tpl::-webkit-scrollbar{display:none}
+.le-tp{flex-shrink:0;width:118px;border:none;background:none;padding:0;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:6px}
+.le-tp img,.le-tp-ph{width:118px;height:210px;border-radius:14px;object-fit:cover;border:2.5px solid transparent;display:block;box-sizing:border-box}
+.le-tp-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--white);border:1.5px dashed var(--border2);color:var(--text3);font-size:12px;font-weight:700;text-align:center;line-height:1.3}
+.le-tp.damier img{background:repeating-conic-gradient(#cfcac0 0 25%,#8f8a80 0 50%) 0 0/24px 24px}
+.le-tp.on img,.le-tp.on .le-tp-ph{border-color:var(--gold)}
+.le-tp em{font-style:normal;font-size:12px;font-weight:700;color:var(--text2)}.le-tp.on em{color:var(--text)}
+.le-acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.le-ex{display:flex;flex-direction:column;background:var(--white);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.le-ex>div{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-bottom:1px solid var(--border)}.le-ex>div:last-child{border-bottom:none}
+.le-ex b{font-size:15px;color:var(--text)}.le-ex span{font-size:13px;color:var(--text3)}
 </style>
 </head>
 <body>
@@ -3010,7 +3041,7 @@ function renderLw(){
         <div class="lw-grid lw-gh"><span>Série</span><span>Précédent</span><span>Kg</span><span>Reps</span><span></span></div>`;
       e.sets.forEach((s,k)=>{
         h+=`<div class="lw-sw" data-i="${i}" data-k="${k}"><button class="lw-del" onclick="lwDelSet(${i},${k})">Supprimer</button>
-          <div class="lw-grid lw-row${s.done?' done':''}"><span class="lw-n">${k+1}</span><span class="lw-pv">${s.prev?_e(s.prev):'—'}</span>
+          <div class="lw-grid lw-row${s.done?' done':''}"><span class="lw-n">${s.done&&s.pr?'<em class="lw-prb">PR</em>':k+1}</span><span class="lw-pv">${s.prev?_e(s.prev):'—'}</span>
           <input inputmode="decimal" value="${_e(s.kg)}" placeholder="${_e(s.pKg)}" oninput="_lwSetV(${i},${k},'kg',this.value)"${s.done?' readonly':''}>
           <input inputmode="numeric" value="${_e(s.reps)}" placeholder="${_e(s.pReps)}" oninput="_lwSetV(${i},${k},'reps',this.value)"${s.done?' readonly':''}>
           <button class="lw-ok" onclick="lwToggle(${i},${k})" aria-label="Valider la série">${ico('check',20)}</button></div></div>`;
@@ -3033,10 +3064,12 @@ function lwToggle(i,k){
     if(!s.kg&&s.pKg)s.kg=s.pKg;if(!s.reps&&s.pReps)s.reps=s.pReps;
     if(!s.reps&&!s.kg){toast('Indique la charge ou les reps');return;}
     s.done=true;
+    const prs=_prSerie(e,k);s.pr=prs.length?prs[0].l:'';
+    if(prs.length)setTimeout(()=>lwPrBanner(e.nom,prs),60);
     // la série suivante propose ce qui vient d'être fait
     const n=e.sets[k+1];if(n&&!n.prev){n.pKg=s.kg;n.pReps=s.reps;}
     if(e.rest)_lwStartRest(e.rest);
-  }else s.done=false;
+  }else{s.done=false;s.pr='';}
   _lwSave();renderLw();
 }
 function lwAddSet(i){const e=_lw.exos[i],last=e.sets[e.sets.length-1];e.sets.push(_lwNewSet(_lwPrev(e.nom),e.sets.length,last?{kg:last.kg||last.pKg,reps:last.reps||last.pReps}:null));_lwSave();renderLw();}
@@ -3095,6 +3128,7 @@ async function lwFinish(){
   if(st.n<st.tot&&!confirm('Certaines séries ne sont pas validées : elles ne seront pas enregistrées. Terminer la séance ?'))return;
   const exercises=_lw.exos.map(e=>{const o={nom:e.nom,sets:e.sets.filter(s=>s.done).map(s=>({kg:s.kg||'',reps:s.reps||'',rir:'',load:s.kg||''}))};if(e.note)o.note=e.note;return o;}).filter(e=>e.sets.length);
   const nom=(_lw.nom||'').trim()||'Séance libre',dur=_lwSec();
+  const fin=_finData(dur,st);   // avant l'enregistrement : les records se comparent à l'historique sans cette séance
   showWorkoutSaveOverlay('Enregistrement de ta séance…',0,0);
   const{error}=await db.from('train_logs').insert({coach_id:clientData.coach_id,client_id:clientData.id,session_name:nom,date:_lw.date||today(),type:'strength',exercises});
   if(error){hideWorkoutSaveOverlay();console.error('[LW SAVE]',error);toast('Enregistrement impossible — ta séance est gardée, réessaie');return;}
@@ -3105,9 +3139,7 @@ async function lwFinish(){
   _lw=null;_lwRest=null;_lwSave();clearInterval(_lwTick);
   const el=document.getElementById('lwScreen');if(el)el.remove();document.body.classList.remove('lw-on');
   trainSubTab='list';switchTab('Train');
-  openModal(`<div class="bib-fiche" style="text-align:center"><div class="bib-f-t" style="padding:0">Séance terminée</div>
-    <div class="lw-stats" style="margin:14px 0"><div><span>Durée</span><b>${_lwDur(dur)}</b></div><div><span>Volume</span><b>${_lwFmt(st.vol)} kg</b></div><div><span>Séries</span><b>${st.n}</b></div></div>
-    <button class="btn-gold" onclick="closeModal()">Fermer</button></div>`);
+  lwEndOpen(fin);
 }
 
 /* ---- Choix des exercices (plein écran, sélection multiple) ---- */
@@ -3274,6 +3306,158 @@ async function lqCharger(){
   if(!profilLight)lqOpen(false);
 }
 /*/LQ*/
+
+/*FIN*/
+/* ===== Records personnels (PR) =====
+   Comparés à tout l'historique de l'exercice (train_logs chargés) ; jamais à la première fois qu'on fait un exercice.
+   Charge max · 1RM estimé (Epley, jusqu'à 12 reps) · meilleure série (kg × reps) · reps max au poids du corps. */
+function _orm(kg,r){return kg>0&&r>0?(r===1?kg:kg*(1+Math.min(r,12)/30)):0;}
+function _nomCle(n){return String(n||'').trim().toLowerCase();}
+function _bestHist(nom){
+  const c=_nomCle(nom),b={kg:0,orm:0,vol:0,reps:0,n:0};
+  (trainLogs||[]).forEach(l=>(l.exercises||[]).forEach(e=>{if(_nomCle(e.nom)!==c)return;(e.sets||[]).forEach(s=>{const kg=_lwNum(s.kg!==''&&s.kg!=null?s.kg:s.load),r=_lwNum(s.reps);if(!(r>=1))return;b.n++;b.kg=Math.max(b.kg,kg);b.orm=Math.max(b.orm,_orm(kg,r));b.vol=Math.max(b.vol,kg*r);if(!kg)b.reps=Math.max(b.reps,r);});}));
+  return b;
+}
+function _bestSets(sets){const b={kg:0,orm:0,vol:0,reps:0};sets.forEach(s=>{const kg=_lwNum(s.kg),r=_lwNum(s.reps);if(!(r>=1))return;b.kg=Math.max(b.kg,kg);b.orm=Math.max(b.orm,_orm(kg,r));b.vol=Math.max(b.vol,kg*r);if(!kg)b.reps=Math.max(b.reps,r);});return b;}
+const PR_TYPES=[['kg','Charge max',v=>_lwFmt(v)+' kg'],['orm','1RM estimé',v=>_lwFmt(Math.round(v*2)/2)+' kg'],['vol','Meilleure série',v=>_lwFmt(Math.round(v))+' kg'],['reps','Reps max',v=>v+' reps']];
+// Records battus par une série, par rapport à l'historique ET aux séries déjà validées dans cette séance
+function _prSerie(e,k){
+  const h=_bestHist(e.nom);if(!h.n)return[];
+  const avant=_bestSets(e.sets.filter((s,j)=>s.done&&j!==k));
+  const s=e.sets[k],kg=_lwNum(s.kg),r=_lwNum(s.reps);if(!(r>=1))return[];
+  const v={kg,orm:_orm(kg,r),vol:kg*r,reps:kg?0:r};
+  return PR_TYPES.filter(([t])=>v[t]>0&&v[t]>Math.max(h[t],avant[t])+1e-9).map(([t,l,f])=>({t,l,val:f(v[t]),avant:h[t]?f(h[t]):''}));
+}
+function _prSeance(){
+  const out=[];
+  (_lw?_lw.exos:[]).forEach(e=>{const h=_bestHist(e.nom);if(!h.n)return;const b=_bestSets(e.sets.filter(s=>s.done));
+    PR_TYPES.forEach(([t,l,f])=>{if(b[t]>0&&b[t]>h[t]+1e-9)out.push({nom:e.nom,t,l,val:f(b[t]),avant:h[t]?f(h[t]):''});});});
+  return out;
+}
+function lwPrBanner(nom,prs){
+  let el=document.getElementById('lwPr');if(!el){el=document.createElement('div');el.id='lwPr';document.body.appendChild(el);}
+  el.innerHTML=`<div class="lw-pr-k">Nouveau record</div><div class="lw-pr-n">${_e(nom)}</div><div class="lw-pr-v">${prs.map(p=>`${_e(p.l)} : <b>${_e(p.val)}</b>`).join(' · ')}</div>`;
+  el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
+  try{if(navigator.vibrate)navigator.vibrate([40,60,40]);}catch(e){}
+  clearTimeout(window._lwPrT);window._lwPrT=setTimeout(()=>el.classList.remove('show'),3200);
+}
+
+/* ===== Écran de fin de séance + stories ===== */
+let _fin=null;
+function _finData(dur,st){
+  const exos=_lw.exos.map(e=>{const d=e.sets.filter(s=>s.done);if(!d.length)return null;
+    let best=null;d.forEach(s=>{const kg=_lwNum(s.kg),r=_lwNum(s.reps);const sc=kg*Math.max(r,1)||r;if(!best||sc>best.sc)best={kg,r,sc};});
+    return{nom:e.nom,muscle:e.muscle||'',n:d.length,best:best?(best.kg?_lwFmt(best.kg)+' kg × '+best.r:best.r+' reps'):''};}).filter(Boolean);
+  const mus={};exos.forEach(e=>{const m=e.muscle||'Autre';mus[m]=(mus[m]||0)+e.n;});
+  return{nom:(_lw.nom||'').trim()||'Séance libre',date:_lw.date||today(),dur,vol:st.vol,series:st.n,exos,prs:_prSeance(),muscles:Object.entries(mus).sort((a,b)=>b[1]-a[1]),prenom:clientData.first_name||''};
+}
+function lwEndOpen(d){
+  _fin={d,photo:null,sel:d.prs.length?'records':'resume'};
+  d.numero=(trainLogs||[]).length;
+  let el=document.getElementById('lwEnd');if(!el){el=document.createElement('div');el.id='lwEnd';document.body.appendChild(el);}
+  el.style.display='flex';document.body.classList.add('lw-on');
+  const prs=d.prs;
+  el.innerHTML=`<div class="le-top"><button class="lw-ib" onclick="lwEndClose()" aria-label="Fermer">${ico('x',24)}</button></div>
+  <div class="le-body">
+    <div class="le-k">Séance terminée</div>
+    <div class="le-t">Bravo${d.prenom?' '+_e(d.prenom):''} !</div>
+    <div class="le-s">${_e(d.nom)}${d.numero?` · ta ${d.numero}<sup>${d.numero===1?'re':'e'}</sup> séance`:''}</div>
+    <div class="lw-stats le-st"><div><span>Durée</span><b>${_lwDur(d.dur)}</b></div><div><span>Volume</span><b>${_lwFmt(d.vol)} kg</b></div><div><span>Séries</span><b>${d.series}</b></div></div>
+    ${prs.length?`<div class="le-h">${prs.length} record${prs.length>1?'s':''} battu${prs.length>1?'s':''}</div><div class="le-prs">${prs.map(p=>`<div class="le-pr"><div class="le-pr-b">PR</div><div class="le-pr-x"><b>${_e(p.nom)}</b><span>${_e(p.l)} : ${_e(p.val)}${p.avant?` <i>(avant ${_e(p.avant)})</i>`:''}</span></div></div>`).join('')}</div>`:''}
+    <div class="le-h">Partager en story</div>
+    <div class="le-tpl" id="leTpl"></div>
+    <div class="le-acts"><button class="btn-gold" onclick="lwShare()">${ico('share',18)} Partager</button><button class="btn-outline" onclick="lwSaveImg()">Enregistrer l'image</button></div>
+    <input type="file" id="lePhoto" accept="image/*" style="display:none" onchange="lwEndPhoto(this)">
+    <div class="le-h">Exercices</div>
+    <div class="le-ex">${d.exos.map(e=>`<div><b>${_e(e.nom)}</b><span>${e.n} série${e.n>1?'s':''}${e.best?' · meilleure '+_e(e.best):''}</span></div>`).join('')}</div>
+    <button class="btn-outline" style="margin-top:22px" onclick="lwEndClose()">Terminer</button>
+  </div>`;
+  icoHydrate(el);
+  renderLeTpl();
+}
+function lwEndClose(){const el=document.getElementById('lwEnd');if(el)el.style.display='none';document.body.classList.remove('lw-on');_fin=null;}
+const STORY_TPL=[['resume','Résumé'],['records','Records'],['muscles','Muscles'],['clair','Clair'],['transparent','Transparent'],['photo','Sur ma photo']];
+function renderLeTpl(){
+  const box=document.getElementById('leTpl');if(!box||!_fin)return;
+  const list=STORY_TPL.filter(([k])=>k!=='records'||_fin.d.prs.length);
+  box.innerHTML=list.map(([k,l])=>{let src='';if(k!=='photo'||_fin.photo){const c=storyCanvas(k);src=c.toDataURL('image/png');}
+    return`<button class="le-tp${_fin.sel===k?' on':''}${k==='transparent'?' damier':''}" onclick="lwTpl('${k}')">${src?`<img src="${src}" alt="">`:`<span class="le-tp-ph">${ico('camera',22)}<br>Choisir une photo</span>`}<em>${l}</em></button>`;}).join('');
+  icoHydrate(box);
+}
+function lwTpl(k){if(!_fin)return;_fin.sel=k;if(k==='photo'&&!_fin.photo){document.getElementById('lePhoto').click();return;}renderLeTpl();}
+function lwEndPhoto(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const img=new Image();img.onload=()=>{_fin.photo=img;_fin.sel='photo';renderLeTpl();};img.src=URL.createObjectURL(f);inp.value='';
+}
+// Dessin d'une story 1080 × 1920
+function storyCanvas(kind){
+  const d=_fin.d,W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const F='-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif';
+  const GOLD='#e8b84a',GOLD2='#c49a2a';
+  const font=(w,s)=>x.font=`${w} ${s}px ${F}`;
+  const fit=(t,max,w,s)=>{font(w,s);while(x.measureText(t).width>max&&s>20){s-=2;font(w,s);}return s;};
+  const txt=(t,X,Y,w,s,col,al)=>{x.textAlign=al||'left';fit(t,W-160,w,s);x.fillStyle=col;x.fillText(t,X,Y);};
+  const dateFr=new Date(d.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const clair=kind==='clair',transp=kind==='transparent',photo=kind==='photo';
+  const fg=clair?'#1a1916':'#ffffff',mute=clair?'#6b6456':'rgba(255,255,255,.72)';
+  if(clair){x.fillStyle='#f0ede8';x.fillRect(0,0,W,H);}
+  else if(photo&&_fin.photo){const im=_fin.photo,r=Math.max(W/im.width,H/im.height);x.drawImage(im,(W-im.width*r)/2,(H-im.height*r)/2,im.width*r,im.height*r);
+    const g=x.createLinearGradient(0,H*0.38,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.82)');x.fillStyle=g;x.fillRect(0,0,W,H);
+    const g2=x.createLinearGradient(0,0,0,300);g2.addColorStop(0,'rgba(0,0,0,.45)');g2.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g2;x.fillRect(0,0,W,300);}
+  else if(!transp){const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#15130f');g.addColorStop(1,'#2b2416');x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.globalAlpha=.10;x.fillStyle=GOLD;x.beginPath();x.arc(W*0.92,H*0.08,420,0,Math.PI*2);x.fill();x.globalAlpha=1;}
+  if(transp){x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=18;}
+  // en-tête : marque
+  font('900',46);x.textAlign='left';x.fillStyle=fg;x.fillText('FITZONE',80,150);const wF=x.measureText('FITZONE ').width;x.fillStyle=GOLD;x.fillText('EVOLUTION',80+wF,150);
+  const stats=(y)=>{const cols=[['Durée',_lwDur(d.dur)],['Volume',_lwFmt(d.vol)+' kg'],['Séries',String(d.series)]];
+    cols.forEach(([l,v],i)=>{const X=80+i*((W-160)/3);font('600',34);x.textAlign='left';x.fillStyle=mute;x.fillText(l,X,y);fit(v,(W-160)/3-20,'800',72);x.fillStyle=fg;x.fillText(v,X,y+80);});};
+  if(kind==='records'){
+    txt('NOUVEAU'+(d.prs.length>1?'X':''),80,560,'900',150,GOLD);txt(d.prs.length>1?'RECORDS':'RECORD',80,700,'900',150,fg);
+    let y=860;d.prs.slice(0,6).forEach(p=>{x.fillStyle='rgba(232,184,74,.14)';x.beginPath();x.roundRect(80,y-70,W-160,150,28);x.fill();
+      font('800',26);x.fillStyle=GOLD;x.textAlign='left';x.fillText('PR · '+p.l.toUpperCase(),120,y-22);
+      fit(p.nom,W-460,'800',48);x.fillStyle=fg;x.fillText(p.nom,120,y+44);
+      fit(p.val,300,'900',56);x.textAlign='right';x.fillStyle=GOLD;x.fillText(p.val,W-120,y+44);y+=180;});
+    txt(d.nom+' · '+dateFr,80,H-260,'600',38,mute);stats(H-170);return c;
+  }
+  if(kind==='muscles'){
+    txt('MUSCLES',80,520,'900',140,fg);txt('TRAVAILLÉS',80,650,'900',140,GOLD);
+    const tot=d.muscles.reduce((a,m)=>a+m[1],0)||1;let y=820;
+    d.muscles.slice(0,7).forEach(([m,n])=>{fit(m,600,'700',46);x.textAlign='left';x.fillStyle=fg;x.fillText(m,80,y);font('700',40);x.textAlign='right';x.fillStyle=mute;x.fillText(n+' série'+(n>1?'s':''),W-80,y);
+      x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.roundRect(80,y+24,W-160,22,11);x.fill();x.fillStyle=GOLD;x.beginPath();x.roundRect(80,y+24,Math.max(22,(W-160)*n/tot),22,11);x.fill();y+=130;});
+    txt(d.nom+' · '+dateFr,80,H-260,'600',38,mute);stats(H-170);return c;
+  }
+  if(transp||photo){
+    // autocollant : les chiffres en grand, en bas
+    const y0=photo?H-760:H/2-300;
+    txt(d.nom.toUpperCase(),80,y0,'900',84,fg);txt(dateFr,80,y0+70,'600',38,mute);
+    const big=[['Durée',_lwDur(d.dur)],['Volume',_lwFmt(d.vol)+' kg'],['Séries',String(d.series)+(d.prs.length?' · '+d.prs.length+' PR':'')]];
+    big.forEach(([l,v],i)=>{const Y=y0+200+i*170;font('600',36);x.textAlign='left';x.fillStyle=photo?GOLD:fg;x.fillText(l.toUpperCase(),80,Y);fit(v,W-160,'900',104);x.fillStyle=fg;x.fillText(v,80,Y+100);});
+    return c;
+  }
+  // résumé / clair
+  txt(d.nom.toUpperCase(),80,470,'900',104,fg);txt(dateFr.charAt(0).toUpperCase()+dateFr.slice(1),80,550,'600',42,clair?GOLD2:GOLD);
+  stats(700);
+  x.fillStyle=clair?'rgba(26,25,22,.12)':'rgba(255,255,255,.14)';x.fillRect(80,860,W-160,3);
+  let y=960;d.exos.slice(0,7).forEach(e=>{fit(e.nom,W-520,'700',46);x.textAlign='left';x.fillStyle=fg;x.fillText(e.nom,80,y);
+    font('600',36);x.textAlign='right';x.fillStyle=mute;x.fillText(e.n+' série'+(e.n>1?'s':'')+(e.best?' · '+e.best:''),W-80,y);y+=104;});
+  if(d.exos.length>7){font('600',36);x.textAlign='left';x.fillStyle=mute;x.fillText('+ '+(d.exos.length-7)+' autre'+(d.exos.length-7>1?'s':''),80,y);}
+  if(d.prs.length){x.fillStyle=GOLD;x.beginPath();x.roundRect(80,H-250,W-160,130,30);x.fill();font('900',50);x.textAlign='center';x.fillStyle='#1a1916';x.fillText(d.prs.length+' record'+(d.prs.length>1?'s':'')+' battu'+(d.prs.length>1?'s':''),W/2,H-168);}
+  return c;
+}
+function _storyBlob(){return new Promise(r=>storyCanvas(_fin.sel).toBlob(r,'image/png'));}
+async function lwShare(){
+  if(!_fin)return;if(_fin.sel==='photo'&&!_fin.photo){document.getElementById('lePhoto').click();return;}
+  const blob=await _storyBlob();const f=new File([blob],'fitzone-seance.png',{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  lwSaveImg(blob);
+}
+async function lwSaveImg(blob){
+  if(!_fin)return;if(_fin.sel==='photo'&&!_fin.photo){document.getElementById('lePhoto').click();return;}
+  blob=blob instanceof Blob?blob:await _storyBlob();
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fitzone-seance.png';document.body.appendChild(a);a.click();a.remove();
+  toast('Image enregistrée');
+}
+/*/FIN*/
 
 function _quitEdit(){
   if(_ed&&_ed.dirty&&!confirm('Quitter sans enregistrer tes modifications ?'))return false;
