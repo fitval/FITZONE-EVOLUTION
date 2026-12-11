@@ -1333,6 +1333,41 @@ body.lw-on{overflow:hidden}body.lw-on .tab-bar{display:none}
 .lt-prog{display:flex;align-items:center;width:100%;gap:10px;padding:15px 16px;margin-bottom:8px;border:1px solid var(--border);border-radius:14px;background:var(--white);color:var(--text);font-family:var(--font);text-align:left;cursor:pointer}
 .lt-prog span{flex:1}.lt-prog b{display:block;font-size:16px}.lt-prog small{font-size:13px;color:var(--text3)}.lt-prog .ico{color:var(--text3)}
 .lt-link{display:block;margin:18px auto 0;border:none;background:none;color:var(--text2);font-size:14px;font-weight:600;font-family:var(--font);text-decoration:underline;cursor:pointer}
+
+/* Questionnaire FITZONE Light */
+#lqScreen{position:fixed;inset:0;z-index:170;background:var(--bg);display:none;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 20px max(16px,env(safe-area-inset-bottom));overflow-y:auto}
+body.lq-on{overflow:hidden}
+body.lq-on .tab-bar{display:none}
+.lq-top{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.lq-x{width:38px;height:38px;border:none;background:none;color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.lq-bar{flex:1;height:5px;border-radius:3px;background:var(--border)}
+.lq-bar>div{height:100%;border-radius:3px;background:var(--gold);transition:width .25s}
+.lq-n{font-size:12px;font-weight:700;color:var(--text3);min-width:34px;text-align:right}
+.lq-body{flex:1;animation:fadeIn .25s}
+.lq-t{font-size:24px;font-weight:800;line-height:1.25;color:var(--text);margin-bottom:8px}
+.lq-sub{font-size:14px;color:var(--text3);line-height:1.5;margin-bottom:18px}
+.lq-opts{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.lq-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:16px 18px;border:1.5px solid var(--border2);border-radius:14px;background:var(--white);color:var(--text);font-size:16px;font-weight:600;text-align:left;cursor:pointer;font-family:inherit}
+.lq-opt small{font-size:13px;font-weight:500;color:var(--text3)}
+.lq-opt.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--white))}
+.lq-in{display:flex;align-items:center;gap:10px;margin-top:22px;border-bottom:2px solid var(--gold);padding-bottom:6px}
+.lq-in input{flex:1;min-width:0;border:none;background:none;font-size:32px;font-weight:800;color:var(--text);font-family:inherit;outline:none;padding:4px 0}
+.lq-in span{font-size:18px;font-weight:700;color:var(--text3)}
+.lq-in input::-webkit-inner-spin-button,.lq-in input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.lq-in input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.lq-err{color:#c03030;font-size:13px;font-weight:600;margin-top:10px;min-height:18px}
+.lq-foot{display:flex;gap:10px;margin-top:24px}
+.lq-foot .btn-gold{flex:1;margin:0}
+.lq-skip{border:none;background:none;color:var(--text3);font-weight:700;font-size:15px;padding:0 14px;cursor:pointer;font-family:inherit}
+.lq-res{background:var(--white);border:1px solid var(--border);border-radius:18px;padding:22px 18px;margin-top:10px;text-align:center}
+.lq-kcal{font-size:44px;font-weight:800;color:var(--gold-dark,var(--gold));line-height:1}
+.lq-kcal span{font-size:18px;color:var(--text3);font-weight:700}
+.lq-mac{display:flex;margin-top:20px}
+.lq-mac>div{flex:1;display:flex;flex-direction:column;gap:3px}
+.lq-mac b{font-size:19px;color:var(--text)}
+.lq-mac span{font-size:12px;color:var(--text3);font-weight:600}
+.lq-det{font-size:12px;color:var(--text3);margin-top:16px}
+.lq-warn{margin-top:14px;padding:14px 16px;border-radius:12px;background:#fdf0e6;color:#8a4b14;font-size:14px;line-height:1.45;font-weight:600}
 </style>
 </head>
 <body>
@@ -1484,6 +1519,7 @@ body.lw-on{overflow:hidden}body.lw-on .tab-bar{display:none}
     <div class="form-group"><label class="form-label">Nom</label><input type="text" class="form-input" id="profLastName"></div>
     <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" id="profEmail" readonly tabindex="-1" style="opacity:.65;pointer-events:none"><div id="profEmailHint" style="font-size:11.5px;color:var(--text3);margin-top:5px">Pour changer d'email, demande à ton coach.</div></div>
     <button class="btn-gold" onclick="saveProfile()" style="width:100%;margin-top:12px" id="profSaveBtn">Enregistrer</button>
+    <button id="lqRedoBtn" class="btn-outline" onclick="closeProfileModal();lqOpen(true)" style="display:none;width:100%;margin-top:12px">Refaire mon questionnaire</button>
     <button id="logoutBtn" onclick="clientLogout()" style="width:100%;margin-top:12px;padding:12px;border:1.5px solid #c03030;border-radius:var(--r-sm);background:none;color:color-mix(in srgb,#c03030 var(--ink,100%),var(--text));font-weight:700;font-size:14px;cursor:pointer;display:none">Se déconnecter</button>
   </div>
 </div>
@@ -2125,7 +2161,8 @@ async function loadData(){
   if(ok(p8,'exos'))coachExos=p8.data||[];
   if(ok(p9,'quest'))clientQuest=(p9.data&&p9.data[0])||null;
   if(ok(p10,'macro'))macroTarget=(p10.data&&p10.data[0])||null;
-  if(_lw)setTimeout(lwHide,0);   // séance en direct non terminée : barre « Séance en cours »
+  if(_lw)setTimeout(lwHide,0);
+  if(lightUI())lqCharger();   // questionnaire FITZONE Light à la première connexion   // séance en direct non terminée : barre « Séance en cours »
   loadWaterLogs(); // compteur d'eau (non bloquant)
   loadSaltLogs(); // compteur de sel (non bloquant)
   // Équivalences aliment choisies par le client
@@ -2339,6 +2376,7 @@ function openProfileModal(){
   if(profilePhotoData){prev.innerHTML=`<img src="${profilePhotoData}" style="width:100%;height:100%;object-fit:cover">`;prev.style.background='none';}
   else{prev.textContent=(clientData.first_name||'?')[0].toUpperCase();prev.style.background='var(--gold)';}
   document.getElementById('logoutBtn').style.display='block';
+  {const b=document.getElementById('lqRedoBtn');if(b)b.style.display=lightUI()?'flex':'none';}
   document.getElementById('profileModal').classList.add('show');document.body.style.overflow='hidden';
 }
 async function clientLogout(){
@@ -3119,6 +3157,123 @@ function lwPickAdd(){
     _lw.exos.push({nom:x.nom,muscle:x.muscle,video:x.video||'',note:'',rest:0,sets:Array.from({length:Math.min(n,8)},(_,k)=>_lwNewSet(prev,k))});});
   _lwOpen=_lw.exos.length-_lwSel.length;_lwSel=[];_lwSave();lwPickClose();renderLw();
 }
+
+/*LQ*/
+/* ===== QUESTIONNAIRE FITZONE LIGHT (une question par page) =====
+   À la première connexion d'un membre Light, puis depuis « Mon profil ». Réponses et objectifs dans profil_light.
+   Calcul (règles du 11/12/2026) : Harris-Benedict révisée × facteur des pas, puis objectif (perte −400, recomposition −200,
+   prise de muscle +350) ; plancher 1000 kcal (femme) / 1300 kcal (homme) ; protéines 2 g/kg, lipides 0,8 g/kg,
+   glucides le reste ; arrondi à 10 kcal. */
+let profilLight=null, _lq=null;
+const LQ_PAS=[{v:'lt5000',l:'Moins de 5 000 pas',f:1.05},{v:'5000',l:'5 000 à 7 499 pas',f:1.2},{v:'7500',l:'7 500 à 9 999 pas',f:1.375},{v:'10000',l:'10 000 à 12 499 pas',f:1.55},{v:'12500',l:'12 500 pas et plus',f:1.725},{v:'nsp',l:'Je ne sais pas',f:1.2}];
+const LQ_OBJ={perte:{l:'Perdre du gras',d:-400},recomp:{l:'Me recomposer',s:'Perdre du gras et prendre du muscle',d:-200},prise:{l:'Prendre du muscle',d:350},maintien:{l:'Garder mon poids',d:0}};
+const LQ_Q=[
+  {id:'sexe',t:'Tu es…',type:'choix',o:[['homme','Un homme'],['femme','Une femme']],why:'Le calcul de ta dépense n\'est pas le même.'},
+  {id:'naissance',t:'Ta date de naissance',type:'date'},
+  {id:'taille',t:'Ta taille',type:'nombre',u:'cm',min:120,max:230,ph:'175'},
+  {id:'poids',t:'Ton poids actuel',type:'nombre',u:'kg',min:35,max:300,ph:'75',step:'0.1'},
+  {id:'objectif',t:'Ton objectif principal',type:'choix',o:Object.entries(LQ_OBJ).map(([v,o])=>[v,o.l,o.s])},
+  {id:'poids_vise',t:'Ton poids visé',type:'nombre',u:'kg',min:35,max:300,ph:'70',step:'0.1',opt:true,si:r=>r.objectif!=='maintien'},
+  {id:'pas',t:'Combien de pas fais-tu par jour, en moyenne sur le dernier mois ?',type:'choix',o:LQ_PAS.map(p=>[p.v,p.l]),why:'Tu le trouves dans l\'app Santé de ton téléphone.'},
+  {id:'seances',t:'Combien de séances de sport par semaine ?',type:'choix',o:[['0','Aucune pour l\'instant'],['1-2','1 à 2'],['3-4','3 à 4'],['5+','5 ou plus']]},
+  {id:'niveau',t:'Ton niveau en musculation',type:'choix',o:[['debutant','Débutant','Moins de 6 mois'],['intermediaire','Intermédiaire','6 mois à 2 ans'],['confirme','Confirmé','Plus de 2 ans']]},
+  {id:'lieu',t:'Où t\'entraînes-tu ?',type:'choix',o:[['salle','En salle'],['maison_materiel','À la maison, avec du matériel'],['maison','À la maison, sans matériel']]},
+  {id:'regime',t:'Ton alimentation',type:'choix',o:[['omnivore','Je mange de tout'],['vegetarien','Végétarien'],['vegan','Vegan'],['sans_porc','Sans porc']]},
+  {id:'sante',t:'As-tu une blessure, une maladie ou un traitement qui limite le sport ?',type:'choix',o:[['non','Non'],['oui','Oui']],why:'Pas besoin de détailler.'}
+];
+function lqAge(d){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');if(!m)return null;const n=new Date();let a=n.getFullYear()-+m[1];if(n.getMonth()+1<+m[2]||(n.getMonth()+1===+m[2]&&n.getDate()<+m[3]))a--;return a;}
+function lqCalcul(r){
+  const w=+r.poids,h=+r.taille,a=lqAge(r.naissance);if(!(w>0&&h>0&&a>0))return null;
+  const homme=r.sexe==='homme';
+  const bmr=homme?88.362+13.397*w+4.799*h-5.677*a:447.593+9.247*w+3.098*h-4.330*a;
+  const f=(LQ_PAS.find(p=>p.v===r.pas)||{f:1.2}).f;
+  const maint=bmr*f;
+  let kcal=maint+((LQ_OBJ[r.objectif]||{d:0}).d);
+  kcal=Math.max(kcal,homme?1300:1000);
+  kcal=Math.round(kcal/10)*10;
+  const prot=Math.round(2*w),fat=Math.round(0.8*w),carb=Math.max(0,Math.round((kcal-prot*4-fat*9)/4));
+  return{kcal,prot,fat,carb,bmr:Math.round(bmr),maint:Math.round(maint/10)*10,f};
+}
+function _lqVisibles(){return LQ_Q.filter(q=>!q.si||q.si(_lq.r));}
+function lqOpen(depuisProfil){
+  const base=(profilLight&&profilLight.reponses)||{};
+  _lq={i:0,r:Object.assign({naissance:clientData.birth_date||''},base),profil:!!depuisProfil};
+  let el=document.getElementById('lqScreen');
+  if(!el){el=document.createElement('div');el.id='lqScreen';document.body.appendChild(el);}
+  el.style.display='flex';document.body.classList.add('lq-on');
+  renderLq();
+}
+function lqClose(){const el=document.getElementById('lqScreen');if(el)el.style.display='none';document.body.classList.remove('lq-on');_lq=null;}
+function renderLq(){
+  const el=document.getElementById('lqScreen');if(!el||!_lq)return;
+  const qs=_lqVisibles(),n=qs.length;
+  const fin=_lq.i>=n;
+  const pct=Math.round(Math.min(_lq.i,n)/n*100);
+  let h=`<div class="lq-top"><button class="lq-x" onclick="${_lq.i>0?'lqPrev()':(_lq.profil?'lqClose()':'')}" style="${_lq.i>0||_lq.profil?'':'visibility:hidden'}" aria-label="Retour">${ico(_lq.i>0?'chevron-left':'x',22)}</button><div class="lq-bar"><div style="width:${pct}%"></div></div><div class="lq-n">${fin?n:_lq.i+1}/${n}</div></div><div class="lq-body">`;
+  if(fin){
+    const c=lqCalcul(_lq.r);
+    if(!c){h+=`<div class="lq-t">Il manque une réponse</div><button class="btn-outline" onclick="_lq.i=0;renderLq()">Revoir mes réponses</button></div>`;el.innerHTML=h;return;}
+    h+=`<div class="lq-t">Tes objectifs du jour</div><div class="lq-sub">Calculés à partir de tes réponses. Tu pourras les retrouver dans l'onglet Nutrition.</div>
+    <div class="lq-res"><div class="lq-kcal">${c.kcal}<span> kcal</span></div><div class="lq-mac"><div><b>${c.prot} g</b><span>Protéines</span></div><div><b>${c.carb} g</b><span>Glucides</span></div><div><b>${c.fat} g</b><span>Lipides</span></div></div>
+    <div class="lq-det">Dépense estimée : ${c.maint} kcal par jour${(LQ_OBJ[_lq.r.objectif]||{}).d?` · objectif ${LQ_OBJ[_lq.r.objectif].d>0?'+':'−'}${Math.abs(LQ_OBJ[_lq.r.objectif].d)} kcal`:''}</div></div>
+    ${_lq.r.sante==='oui'?'<div class="lq-warn">Tu as signalé une blessure, une maladie ou un traitement : demande l\'avis de ton médecin avant de commencer.</div>':''}
+    </div><div class="lq-foot"><button class="btn-gold" id="lqGo" onclick="lqSave()">${_lq.profil?'Enregistrer':'C\'est parti'}</button></div>`;
+    el.innerHTML=h;icoHydrate(el);return;
+  }
+  const q=qs[_lq.i],v=_lq.r[q.id];
+  h+=`<div class="lq-t">${q.t}</div>${q.why?`<div class="lq-sub">${q.why}</div>`:''}`;
+  if(q.type==='choix'){
+    h+='<div class="lq-opts">'+q.o.map(([val,l,s])=>`<button class="lq-opt${v===val?' on':''}" onclick="lqPick('${q.id}','${val}')"><span>${l}</span>${s?`<small>${s}</small>`:''}</button>`).join('')+'</div></div>';
+  }else{
+    const t=q.type==='date'?'date':'number';
+    h+=`<div class="lq-in"><input id="lqIn" type="${t}" ${t==='number'?`inputmode="decimal" step="${q.step||1}" min="${q.min}" max="${q.max}" placeholder="${q.ph||''}"`:''} value="${v==null?'':String(v).replace(/"/g,'')}" onkeydown="if(event.key==='Enter')lqNext()">${q.u?`<span>${q.u}</span>`:''}</div><div class="lq-err" id="lqErr"></div></div>`;
+  }
+  if(q.type!=='choix'||v)h+=`<div class="lq-foot">${q.opt&&q.type!=='choix'?'<button class="lq-skip" onclick="lqSkip()">Passer</button>':''}<button class="btn-gold" onclick="lqNext()">Continuer</button></div>`;
+  el.innerHTML=h;icoHydrate(el);
+  const inp=document.getElementById('lqIn');if(inp&&q.type!=='date')setTimeout(()=>inp.focus(),50);
+}
+function lqPick(id,val){_lq.r[id]=val;renderLq();clearTimeout(window._lqT);window._lqT=setTimeout(()=>{if(_lq){_lq.i++;renderLq();}},220);}
+function lqPrev(){if(_lq.i>0){_lq.i--;renderLq();}}
+function lqSkip(){const q=_lqVisibles()[_lq.i];delete _lq.r[q.id];_lq.i++;renderLq();}
+function lqNext(){
+  const qs=_lqVisibles(),q=qs[_lq.i];if(!q)return;
+  if(q.type==='choix'){if(!_lq.r[q.id])return;_lq.i++;renderLq();return;}
+  const raw=(document.getElementById('lqIn')||{}).value||'';
+  const err=m=>{const e=document.getElementById('lqErr');if(e)e.textContent=m;};
+  if(q.type==='date'){
+    const a=lqAge(raw);
+    if(a==null)return err('Indique ta date de naissance.');
+    if(a<18||a>110)return err('Date de naissance invalide.');
+    _lq.r[q.id]=raw;
+  }else{
+    const x=parseFloat(String(raw).replace(',','.'));
+    if(!raw&&q.opt){delete _lq.r[q.id];_lq.i++;renderLq();return;}
+    if(!(x>=q.min&&x<=q.max))return err(`Indique un nombre entre ${q.min} et ${q.max} ${q.u}.`);
+    _lq.r[q.id]=Math.round(x*10)/10;
+  }
+  _lq.i++;renderLq();
+}
+async function lqSave(){
+  const c=lqCalcul(_lq.r);if(!c)return;
+  const b=document.getElementById('lqGo');if(b){b.disabled=true;b.textContent='Enregistrement…';}
+  const reponses={};_lqVisibles().forEach(q=>{if(_lq.r[q.id]!=null)reponses[q.id]=_lq.r[q.id];});
+  reponses.calcul={bmr:c.bmr,facteur:c.f,maintien:c.maint,le:new Date().toISOString().slice(0,10)};
+  const row={client_id:clientData.id,reponses,kcal_target:c.kcal,protein_g:c.prot,carb_g:c.carb,fat_g:c.fat,sante_signalee:_lq.r.sante==='oui',updated_at:new Date().toISOString()};
+  const {data,error}=await db.from('profil_light').upsert(row,{onConflict:'client_id'}).select().maybeSingle();
+  if(error){if(b){b.disabled=false;b.textContent='Réessayer';}toast('Enregistrement impossible, vérifie ta connexion.','error');return;}
+  profilLight=data||row;
+  lqClose();
+  toast('Tes objectifs sont enregistrés.');
+  try{if(typeof renderNutriList==='function'&&document.getElementById('nutriContent'))renderNutriList();}catch(e){}
+}
+async function lqCharger(){
+  if(!clientData||!lightUI())return;
+  const {data,error}=await db.from('profil_light').select('*').eq('client_id',clientData.id).maybeSingle();
+  if(error)return;   // en cas d'erreur réseau on ne bloque pas l'app
+  profilLight=data||null;
+  if(!profilLight)lqOpen(false);
+}
+/*/LQ*/
 
 function _quitEdit(){
   if(_ed&&_ed.dirty&&!confirm('Quitter sans enregistrer tes modifications ?'))return false;
@@ -6105,6 +6260,8 @@ function _coachObj(){
   if(macroTarget&&(macroTarget.kcal_target||macroTarget.protein_g||macroTarget.carb_g||macroTarget.fat_g)){
     return{k:macroTarget.kcal_target||0,prot:macroTarget.protein_g||0,carb:macroTarget.carb_g||0,fat:macroTarget.fat_g||0,fibres:fibNum(macroTarget.fibres_g)};
   }
+  // Membre Light sans objectif du coach : objectifs calculés par son questionnaire (profil_light)
+  if(lightUI()&&profilLight&&profilLight.kcal_target)return{k:profilLight.kcal_target,prot:profilLight.protein_g||0,carb:profilLight.carb_g||0,fat:profilLight.fat_g||0,fibres:null};
   return null;
 }
 // Objectif fibres du coach (plans.fibres_g), indépendant des autres macros ; null si non fixé
