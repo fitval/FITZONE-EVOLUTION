@@ -1486,6 +1486,42 @@ body.lq-on .tab-bar{display:none}
 .cm-post .cm-ac{margin-top:0;padding:6px 12px 10px;border-top:none}
 .cm-post .cm-ph+.cm-ac,.cm-post .cm-ex+.cm-ac{margin-top:6px}
 .le-note{font-size:12.5px;color:var(--text3);line-height:1.45;margin-top:10px}.le-note:empty{display:none}
+
+/* Publication en plein écran */
+#cmDet{position:fixed;inset:0;z-index:170;background:var(--white);overflow-y:auto;display:none;-webkit-overflow-scrolling:touch}
+.cd-top{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 16px 0;pointer-events:none}
+.cd-rb{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#1a1916;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:0}
+.cd-ph{position:relative}.cd-ph .cm-car img{aspect-ratio:3/4;max-height:78vh}
+.cd-ph .cm-n{top:auto;bottom:34px}
+.cd-noph{height:calc(70px + env(safe-area-inset-top))}
+.cd-sheet{position:relative;margin-top:-22px;background:var(--white);border-radius:22px 22px 0 0;padding:8px 0 4px}
+.cd-noph+.cd-sheet{margin-top:0}
+.cd-grip{width:38px;height:4px;border-radius:2px;background:var(--border2);margin:0 auto 6px}
+.cd-sheet .cm-hd{padding:10px 20px 0}.cm-who span svg{vertical-align:-2px}
+.cd-ti{font-size:24px;font-weight:800;color:var(--text);padding:16px 20px 0}
+.cd-tx{font-size:16px;color:var(--text2);line-height:1.5;padding:6px 20px 0;white-space:pre-wrap;word-break:break-word}
+.cd-mu{display:flex;align-items:center;gap:8px;padding:18px 20px 6px}
+.cd-mu canvas{flex:1;min-width:0;width:60%;height:auto}
+.cd-st{display:flex;flex-direction:column;gap:12px;flex-shrink:0;min-width:104px}
+.cd-st span{display:block;font-size:12.5px;color:var(--text3)}.cd-st b{font-size:19px;color:var(--text);display:flex;align-items:center;gap:1px}
+.cd-sheet .rp-mac{margin:16px 20px 4px}
+.cd-soc{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 20px 0;padding-top:14px;border-top:1px solid var(--border);font-size:14px;color:var(--text2)}
+.cd-lk{display:flex;align-items:center}.cd-lk b{font-weight:600;margin-left:8px;color:var(--text)}
+.cm-av.xs{width:26px;height:26px;font-size:11px;margin-right:-8px;border:2px solid var(--white)}
+.cd-ac{display:flex;justify-content:space-around;padding:8px 10px 14px}
+.cd-ac button{width:56px;height:44px;border:none;background:none;color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cd-ac button.on{color:#d1453b}.cd-ac button.on svg{fill:#d1453b}
+.cd-blk{border-top:8px solid var(--bg);padding:20px 20px 24px}
+.cd-h{font-size:22px;font-weight:800;color:var(--text);margin-bottom:14px}
+.cd-ex{margin-bottom:18px}
+.cd-exh{display:flex;align-items:center;gap:14px;margin-bottom:10px}.cd-exh b{display:block;font-size:17px;color:var(--text)}.cd-exh span{font-size:14px;color:var(--text3)}
+.cd-exi{width:52px;height:52px;border-radius:12px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--gold);flex-shrink:0}
+.cd-row{display:grid;grid-template-columns:44px 1fr 52px;align-items:center;padding:11px 20px;margin:0 -20px;font-size:16px;color:var(--text)}
+.cd-row.alt{background:var(--bg)}
+.cd-rh{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text3);padding:6px 20px}
+.cd-row span:last-child{text-align:right}.cd-k{color:var(--gold-deep,var(--gold));font-weight:700}.cd-orm{font-weight:600}
+.cd-prs{display:flex;flex-wrap:wrap;gap:10px;font-style:normal;font-size:13px;color:var(--text2);margin-top:4px}
+.cd-prs svg{vertical-align:-4px;margin-right:3px}.cm-med{flex-shrink:0}
 </style>
 </head>
 <body>
@@ -2543,7 +2579,7 @@ async function saveProfile(){
   btn.disabled=false;btn.textContent='Enregistrer';
   if(error){toast('Profil non enregistré : '+(error.message||error));return;}
   clientData.first_name=fn;clientData.last_name=ln;
-  if(profilePhotoData)clientData.photo=profilePhotoData;
+  if(profilePhotoData){clientData.photo=profilePhotoData;if(window._profilCommu){window._syncPh=0;_photoAppVersCommu();}}
   else if(upd.photo===null)clientData.photo=null;
   closeProfileModal();renderHome();toast('Profil mis à jour ✓');
 }
@@ -3159,12 +3195,12 @@ function lwToggle(i,k){
     if(!s.kg&&s.pKg)s.kg=s.pKg;if(!s.reps&&s.pReps)s.reps=s.pReps;
     if(!s.reps&&!s.kg){toast('Indique la charge ou les reps');return;}
     s.done=true;
-    const prs=_prSerie(e,k);s.pr=prs.length?prs[0].l:'';
+    const prs=_prSerie(e,k);s.pr=prs.length?prs[0].l:'';s.prl=prs.map(p=>p.l);
     if(prs.length)setTimeout(()=>lwPrBanner(e.nom,prs),60);
     // la série suivante propose ce qui vient d'être fait
     const n=e.sets[k+1];if(n&&!n.prev){n.pKg=s.kg;n.pReps=s.reps;}
     if(e.rest)_lwStartRest(e.rest);
-  }else{s.done=false;s.pr='';}
+  }else{s.done=false;s.pr='';s.prl=[];}
   _lwSave();renderLw();
 }
 function lwAddSet(i){const e=_lw.exos[i],last=e.sets[e.sets.length-1];e.sets.push(_lwNewSet(_lwPrev(e.nom),e.sets.length,last?{kg:last.kg||last.pKg,reps:last.reps||last.pReps}:null));_lwSave();renderLw();}
@@ -3448,7 +3484,7 @@ async function lwShare(){
     try{
       if(!(navigator.clipboard&&window.ClipboardItem))throw new Error('presse-papier');
       await navigator.clipboard.write([new ClipboardItem({'image/png':_storyBlob()})]);
-      await fzAsk({titre:'Autocollant copié',texte:'1. Ouvre Instagram et crée ta story avec ta photo ou ta vidéo.\n2. Touche « Aa », puis appuie longuement et choisis « Coller ».\nL\'autocollant se pose sans fond : déplace-le et agrandis-le avec deux doigts.',boutons:[{l:'Ouvrir Instagram',v:'ig',style:'gold'},{l:'OK',v:null}]}).then(v=>{if(v==='ig')location.href='instagram://story-camera';});
+      await fzAsk({titre:'Autocollant copié',texte:'Après avoir pris ta photo, colle pour afficher tes performances.',boutons:[{l:'Ouvrir Instagram',v:'ig',style:'gold'},{l:'OK',v:null}]}).then(v=>{if(v==='ig')location.href='instagram://story-camera';});
       return;
     }catch(e){console.warn('[COPIE]',e);toast('Copie impossible ici : enregistre l\'image, puis ajoute-la comme autocollant');lwSaveImg();return;}
   }
@@ -3547,16 +3583,30 @@ function svDelPhoto(i){const p=_sv.photos.splice(i,1)[0];if(p)URL.revokeObjectUR
 async function monProfilCommu(creer){
   if(window._profilCommu)return window._profilCommu;
   const {data}=await db.from('communaute_profils').select('*').eq('client_id',clientData.id).maybeSingle();
-  if(data){window._profilCommu=data;return data;}
-  if(!creer)return null;
-  const base=(clientData.first_name||'Membre').trim().slice(0,24)||'Membre';
-  for(let t=0;t<4;t++){
-    const pseudo=t?base+' '+Math.floor(100+Math.random()*900):base;
-    const {data:p,error}=await db.from('communaute_profils').insert([{client_id:clientData.id,pseudo}]).select().maybeSingle();
-    if(!error){window._profilCommu=p;return p;}
-    if(!/duplicate|unique/i.test(error.message||''))break;
+  let prof=data||null;
+  if(!prof&&creer){
+    const base=(clientData.first_name||'Membre').trim().slice(0,24)||'Membre';
+    for(let t=0;t<4;t++){
+      const pseudo=t?base+' '+Math.floor(100+Math.random()*900):base;
+      const {data:p,error}=await db.from('communaute_profils').insert([{client_id:clientData.id,pseudo}]).select().maybeSingle();
+      if(!error){prof=p;break;}
+      if(!/duplicate|unique/i.test(error.message||''))break;
+    }
   }
-  return null;
+  if(!prof)return null;
+  window._profilCommu=prof;_commu.profils[clientData.id]=prof;
+  if(prof.photo)await urlsPhotos([prof.photo]);else _photoAppVersCommu();
+  return prof;
+}
+// Sans photo dans la communauté : on y envoie la photo du profil de l'app (une fois), visible par les membres.
+async function _photoAppVersCommu(){
+  const prof=window._profilCommu;if(!prof||prof.photo||!clientData.photo||window._syncPh)return;window._syncPh=1;
+  try{
+    const blob=await (await fetch(clientData.photo)).blob();
+    const [c]=await envoyerPhotos([blob],'profil');
+    const {data}=await db.from('communaute_profils').update({photo:c,updated_at:new Date().toISOString()}).eq('client_id',clientData.id).select().maybeSingle();
+    if(data){window._profilCommu=data;_commu.profils[clientData.id]=data;await urlsPhotos([c]);if(_commu.charge&&document.getElementById('commuContent'))renderCommu();}
+  }catch(e){console.warn('[PHOTO COMMU]',e);}
 }
 async function lwSaveGo(){
   if(!_sv||!_lw)return;
@@ -3583,7 +3633,7 @@ async function lwSaveGo(){
       const prof=await monProfilCommu(true);
       if(prof){
         const donnees={dur:d.dur,vol:Math.round(d.vol),series:d.series,offre:clientData.offre||'coaching',prs:d.prs.map(p=>({nom:p.nom,l:p.l,val:p.val})),muscles:d.muscles,
-          exos:_lw.exos.map(e=>({nom:e.nom,muscle:e.muscle||'',sets:e.sets.filter(s=>s.done).map(s=>({kg:s.kg||'',reps:s.reps||''}))})).filter(e=>e.sets.length)};
+          exos:_lw.exos.map(e=>({nom:e.nom,muscle:e.muscle||'',sets:e.sets.filter(s=>s.done).map(s=>{const o={kg:s.kg||'',reps:s.reps||''};if(s.prl&&s.prl.length)o.pr=s.prl;return o;})})).filter(e=>e.sets.length)};
         const {error:ep}=await db.from('posts').insert([{client_id:clientData.id,type:'seance',train_log_id:tl0?tl0.id:null,titre:nom,texte:(_sv.texte||'').trim()||null,photos:chemins,donnees}]);
         if(!ep)publie=true;else console.error('[POST]',ep);
       }
@@ -3771,7 +3821,7 @@ function _durCourt(s){s=+s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60)
 async function renderCommu(recharger){
   const el=document.getElementById('commuContent');if(!el)return;
   if(recharger||!_commu.charge||window._commuDirty){window._commuDirty=false;_commu={posts:[],profils:{},likes:{},nbCom:{},fin:false,charge:false};el.innerHTML='<div class="empty"><div class="empty-text">Chargement…</div></div>';await chargerPosts();}
-  const moi=await monProfilCommu(false);
+  const moi=await monProfilCommu(false);if(moi&&_commu.profils)_commu.profils[clientData.id]=moi;
   let h=`<div class="cm-me"><div class="cm-av">${_avatar(moi)}</div><div class="cm-me-x"><b>${_e(moi?moi.pseudo:(clientData.first_name||'Toi'))}</b><span>${moi?'Ton profil communauté':'Ton pseudo est créé à ta première publication'}</span></div>${moi?`<button class="cm-lnk" onclick="cmEditProfil()">Modifier</button>`:''}</div>
   <div class="cm-hint">Publie une séance en la terminant, ou un repas avec le bouton « Partager » de ton suivi Nutrition.</div>`;
   if(!_commu.posts.length)h+=`<div class="empty"><div class="empty-icon">${ico('users',28)}</div><div class="empty-text">Aucune publication pour l'instant. Lance-toi !</div></div>`;
@@ -3779,7 +3829,7 @@ async function renderCommu(recharger){
   if(!_commu.fin&&_commu.posts.length)h+=`<button class="btn-outline" style="margin:6px 0 20px" onclick="cmPlus()">Voir plus</button>`;
   el.innerHTML=h;icoHydrate(el);cmPhotos();
 }
-function _avatar(p){if(p&&p.photo&&_urlPhotos[p.photo])return`<img src="${_urlPhotos[p.photo]}" alt="">`;return`<span>${_e(((p&&p.pseudo)||'?').trim().charAt(0).toUpperCase())}</span>`;}
+function _avatar(p){if(p&&p.photo&&_urlPhotos[p.photo])return`<img src="${_urlPhotos[p.photo]}" alt="">`;if(clientData&&clientData.photo&&(!p||p.client_id===clientData.id))return`<img src="${_e(clientData.photo)}" alt="">`;return`<span>${_e(((p&&p.pseudo)||'?').trim().charAt(0).toUpperCase())}</span>`;}
 async function chargerPosts(){
   const avant=_commu.posts.length?_commu.posts[_commu.posts.length-1].created_at:null;
   let q=db.from('posts').select('*').order('created_at',{ascending:false}).limit(15);if(avant)q=q.lt('created_at',avant);
@@ -3826,7 +3876,7 @@ async function cmLike(id){
   if(i>=0){lk.splice(i,1);_cmMaj(id);const {error}=await db.from('post_likes').delete().eq('post_id',id).eq('client_id',clientData.id);if(error){lk.push(clientData.id);_cmMaj(id);}}
   else{lk.push(clientData.id);_cmMaj(id);const {error}=await db.from('post_likes').insert([{post_id:id,client_id:clientData.id}]);if(error&&!/duplicate/i.test(error.message||'')){lk.splice(lk.indexOf(clientData.id),1);_cmMaj(id);}}
 }
-function _cmMaj(id){const p=_commu.posts.find(x=>x.id===id),el=document.getElementById('cm-'+id);if(p&&el){const t=document.createElement('div');t.innerHTML=cmCarte(p);el.replaceWith(t.firstElementChild);icoHydrate(document.getElementById('cm-'+id));cmPhotos();}}
+function _cmMaj(id){_cdMajSocial(id);const p=_commu.posts.find(x=>x.id===id),el=document.getElementById('cm-'+id);if(p&&el){const t=document.createElement('div');t.innerHTML=cmCarte(p);el.replaceWith(t.firstElementChild);icoHydrate(document.getElementById('cm-'+id));cmPhotos();}}
 async function cmMenu(id){
   const v=await fzAsk({titre:'Ta publication',boutons:[{l:'Supprimer la publication',v:'del',style:'danger'},{l:'Annuler',v:null}]});
   if(v!=='del')return;
@@ -3834,25 +3884,62 @@ async function cmMenu(id){
   if(!ok)return;
   const {error}=await db.from('posts').delete().eq('id',id);
   if(error){toast('Suppression impossible');return;}
-  _commu.posts=_commu.posts.filter(p=>p.id!==id);renderCommu();toast('Publication supprimée');
+  if(_cmDetId===id)cmFermer();_commu.posts=_commu.posts.filter(p=>p.id!==id);renderCommu();toast('Publication supprimée');
 }
+// Publication ouverte en plein écran (façon Lyfta) : photos en haut, fiche blanche par-dessus.
+const PR_COURT={'Charge max':'Poids','1RM estimé':'1RM','Meilleure série':'Volume','Reps max':'Reps'};
+function _medaille(rang){const c=['#d9a52b','#9aa3ad','#b8714a'][rang]||'#d9a52b';return`<svg class="cm-med" viewBox="0 0 24 24" width="18" height="18"><path d="M7 2h4l2 6H9z" fill="${c}" opacity=".55"/><path d="M17 2h-4l-2 6h4z" fill="${c}" opacity=".8"/><circle cx="12" cy="15" r="6.5" fill="${c}"/><circle cx="12" cy="15" r="4" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.3"/></svg>`;}
+let _cmDetId=null;
 async function cmOuvrir(id,focus){
-  const p=_commu.posts.find(x=>x.id===id);if(!p)return;const d=p.donnees||{},a=_commu.profils[p.client_id]||{pseudo:'Membre'};
-  openModal(`<div class="cm-det"><div class="cm-hd"><div class="cm-av">${_avatar(a)}</div><div class="cm-who"><b>${_e(a.pseudo)}</b><span>${_quand(p.created_at)}</span></div></div>
-    <div class="cm-ti">${_e(p.titre||(p.type==='repas'?'Repas':'Séance'))}</div>${p.texte?`<div class="cm-tx">${_e(p.texte)}</div>`:''}
-    ${p.type==='repas'?`<div style="margin-top:14px">${(p.photos||[]).map(c=>_urlPhotos[c]).filter(Boolean).map(u=>`<img src="${u}" alt="" style="width:100%;border-radius:14px;margin-bottom:8px">`).join('')}</div>${_macrosHtml(d)}${_itemsHtml(d.items||[])}`:''}
-    ${(d.prs||[]).length?`<div class="cm-prs">${d.prs.map(r=>`<div><em>PR</em><b>${_e(r.nom)}</b><span>${_e(r.l)} : ${_e(r.val)}</span></div>`).join('')}</div>`:''}
-    ${(d.exos||[]).map(e=>`<div class="cm-dx"><b>${_e(e.nom)}</b>${(e.sets||[]).map((s,k)=>`<div><span>${k+1}</span>${s.kg?_e(String(s.kg))+' kg × ':''}${_e(String(s.reps||''))}${s.kg||!s.reps?'':' reps'}</div>`).join('')}</div>`).join('')}
-    ${cmPeutCopier(p)?`<button class="btn-outline" style="margin-top:14px" onclick="closeModal();cmCopier('${p.id}')">Copier cette séance dans mes programmes</button>`:''}
-    <div class="cm-coms-t">Commentaires</div><div id="cmComs"><div class="empty-text" style="font-size:13px">Chargement…</div></div>
-    <div class="cm-new"><input id="cmComIn" maxlength="500" placeholder="Ajouter un commentaire" onkeydown="if(event.key==='Enter')cmComEnvoyer('${p.id}')"><button onclick="cmComEnvoyer('${p.id}')" aria-label="Envoyer">${ico('send',18)}</button></div></div>`);
-  icoHydrate(document.getElementById('modalContent'));
-  await cmComCharger(id);if(focus){const i=document.getElementById('cmComIn');if(i)i.focus();}
+  const p=_commu.posts.find(x=>x.id===id);if(!p)return;_cmDetId=id;
+  const manque=(_commu.likes[id]||[]).filter(c=>!_commu.profils[c]);
+  if(manque.length){const {data}=await db.from('communaute_profils').select('client_id,pseudo,photo').in('client_id',manque);(data||[]).forEach(x=>_commu.profils[x.client_id]=x);const ph=(data||[]).map(x=>x.photo).filter(Boolean);if(ph.length)await urlsPhotos(ph);}
+  let el=document.getElementById('cmDet');if(!el){el=document.createElement('div');el.id='cmDet';document.body.appendChild(el);}
+  el.style.display='block';el.scrollTop=0;document.body.classList.add('lw-on');
+  renderCmDet();
+  await cmComCharger(id);if(focus){const i=document.getElementById('cmComIn');if(i)i.scrollIntoView({block:'center'}),i.focus();}
 }
+function cmFermer(){const el=document.getElementById('cmDet');if(el){el.style.display='none';el.innerHTML='';}document.body.classList.remove('lw-on');_cmDetId=null;}
+function _cmSocial(p){
+  const lk=_commu.likes[p.id]||[],jaime=lk.includes(clientData.id),nc=_commu.nbCom[p.id]||0;
+  return`<div class="cd-soc"><div class="cd-lk">${lk.slice(0,3).map(c=>`<span class="cm-av xs">${_avatar(_commu.profils[c])}</span>`).join('')}<b>${lk.length?lk.length+' j\'aime':'Sois le premier à aimer'}</b></div><span>${nc?nc+' commentaire'+(nc>1?'s':''):''}</span></div>
+  <div class="cd-ac"><button class="${jaime?'on':''}" onclick="cmLike('${p.id}')" aria-label="J'aime">${ico('heart',24)}</button><button onclick="document.getElementById('cmComIn').focus()" aria-label="Commenter">${ico('message-circle',24)}</button>${cmPeutCopier(p)?`<button onclick="cmCopier('${p.id}')" aria-label="Copier la séance">${ico('copy',23)}</button>`:''}</div>`;
+}
+function renderCmDet(){
+  const el=document.getElementById('cmDet'),p=_commu.posts.find(x=>x.id===_cmDetId);if(!el||!p)return;
+  const d=p.donnees||{},a=_commu.profils[p.client_id]||{pseudo:'Membre'},moi=p.client_id===clientData.id;
+  const photos=(p.photos||[]).map(c=>_urlPhotos[c]).filter(Boolean);
+  const exos=(d.exos||[]).map(e=>({...e,n:(e.sets||[]).length}));
+  let h=`<div class="cd-top"><button class="cd-rb" onclick="cmFermer()" aria-label="Retour">${ico('chevron-left',24)}</button>${moi?`<button class="cd-rb" onclick="cmMenu('${p.id}')" aria-label="Options">${ico('dots',24)}</button>`:''}</div>`;
+  h+=photos.length?`<div class="cd-ph"><div class="cm-car">${photos.map(u=>`<img src="${u}" alt="">`).join('')}</div>${photos.length>1?`<b class="cm-n">1/${photos.length}</b>`:''}</div>`:'<div class="cd-noph"></div>';
+  h+=`<div class="cd-sheet"><div class="cd-grip"></div>
+    <div class="cm-hd"><div class="cm-av">${_avatar(a)}</div><div class="cm-who"><b>${_e(a.pseudo)}</b><span>${p.type==='repas'?ico('utensils',13):ico('dumbbell',13)} ${_quand(p.created_at)}</span></div></div>
+    <div class="cd-ti">${_e(p.titre||(p.type==='repas'?'Repas':'Séance'))}</div>${p.texte?`<div class="cd-tx">${_e(p.texte)}</div>`:''}`;
+  if(p.type==='seance'){
+    h+=`<div class="cd-mu"><canvas id="cdBody" width="520" height="440"></canvas><div class="cd-st"><div><span>Durée</span><b>${_durCourt(d.dur)}</b></div><div><span>Volume</span><b>${(+d.vol||0).toLocaleString('fr-FR')} kg</b></div><div><span>Records</span><b>${(d.prs||[]).length?_medaille(0)+_medaille(1)+_medaille(2)+' ':''}${(d.prs||[]).length}</b></div><div><span>Séries</span><b>${+d.series||0}</b></div></div></div>`;
+  }else if(p.type==='repas')h+=_macrosHtml(d);
+  h+=_cmSocial(p)+`</div>`;
+  if(p.type==='seance'&&exos.length){
+    h+=`<div class="cd-blk"><div class="cd-h">Exercices</div>${exos.map(e=>{const avecKg=(e.sets||[]).some(s=>+s.kg>0);
+      return`<div class="cd-ex"><div class="cd-exh"><div class="cd-exi">${ico('dumbbell',24)}</div><div><b>${_e(e.nom)}</b><span>${e.n} série${e.n>1?'s':''}</span></div></div>
+      <div class="cd-row cd-rh"><span>Série</span><span>${avecKg?'Poids & reps':'Reps'}</span><span>${avecKg?'1RM':''}</span></div>
+      ${(e.sets||[]).map((s,k)=>{const kg=parseFloat(String(s.kg).replace(',','.'))||0,r=parseInt(s.reps)||0,orm=_orm(kg,r),pr=s.pr||[];
+        return`<div class="cd-row${k%2?' alt':''}"><span class="cd-k">${k+1}</span><span>${kg?_lwFmt(kg)+' kg x '+r:_e(String(s.reps||'–'))+(r?' reps':'')}${pr.length?`<em class="cd-prs">${pr.map(l=>_medaille(0)+_e(PR_COURT[l]||l)).join('')}</em>`:''}</span><span class="cd-orm">${orm?Math.round(orm):''}</span></div>`;}).join('')}</div>`;}).join('')}
+      ${cmPeutCopier(p)?`<button class="btn-outline" style="margin:8px 0 0" onclick="cmCopier('${p.id}')">Copier cette séance dans mes programmes</button>`:''}</div>`;
+  }
+  if(p.type==='repas'&&(d.items||[]).length)h+=`<div class="cd-blk"><div class="cd-h">Aliments</div>${_itemsHtml(d.items)}</div>`;
+  h+=`<div class="cd-blk"><div class="cd-h">Commentaires</div><div id="cmComs"><div class="empty-text" style="font-size:13px">Chargement…</div></div>
+    <div class="cm-new"><input id="cmComIn" maxlength="500" placeholder="Ajouter un commentaire" onkeydown="if(event.key==='Enter')cmComEnvoyer('${p.id}')"><button onclick="cmComEnvoyer('${p.id}')" aria-label="Envoyer">${ico('send',18)}</button></div></div>`;
+  el.innerHTML=h;icoHydrate(el);cmPhotos();
+  const cv=document.getElementById('cdBody');
+  if(cv){const x=cv.getContext('2d'),z=_zonesSeance({exos});drawBody(x,130,10,420,false,z,'#e4e0d8',_accent());drawBody(x,390,10,420,true,z,'#e4e0d8',_accent());}
+}
+function _cdMajSocial(id){if(_cmDetId!==id)return;const p=_commu.posts.find(x=>x.id===id),el=document.getElementById('cmDet');if(!p||!el)return;const s=el.querySelector('.cd-soc'),a=el.querySelector('.cd-ac');if(!s||!a)return;const t=document.createElement('div');t.innerHTML=_cmSocial(p);s.replaceWith(t.children[0]);a.replaceWith(t.children[0]);icoHydrate(el);}
 async function cmComCharger(id){
   const {data}=await db.from('post_commentaires').select('*').eq('post_id',id).order('created_at',{ascending:true}).limit(200);
   const cs=data||[],manque=[...new Set(cs.map(c=>c.client_id))].filter(a=>!_commu.profils[a]);
   if(manque.length){const {data:pr}=await db.from('communaute_profils').select('client_id,pseudo,photo').in('client_id',manque);(pr||[]).forEach(p=>_commu.profils[p.client_id]=p);}
+  {const ph=cs.map(c=>(_commu.profils[c.client_id]||{}).photo).filter(Boolean);if(ph.length)await urlsPhotos(ph);}
   _commu.nbCom[id]=cs.length;
   const box=document.getElementById('cmComs');if(!box)return;
   box.innerHTML=cs.length?cs.map(c=>{const a=_commu.profils[c.client_id]||{pseudo:'Membre'};return`<div class="cm-com"><div class="cm-av sm">${_avatar(a)}</div><div><b>${_e(a.pseudo)}</b> ${_e(c.texte)}<span>${_quand(c.created_at)}${c.client_id===clientData.id?` · <a onclick="cmComSuppr('${c.id}','${id}')">Supprimer</a>`:''}</span></div></div>`;}).join(''):'<div class="empty-text" style="font-size:13px">Sois le premier à commenter.</div>';
