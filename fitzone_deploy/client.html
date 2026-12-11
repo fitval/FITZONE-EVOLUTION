@@ -1218,6 +1218,51 @@ html[data-theme="dark"] .toast { background:#2c2a26; border:1px solid var(--bord
 /* Pictogrammes de données (activités, rayons) : affichés petits et posés sur un fond neutre */
 .emo-data { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:10px; background:var(--bg); font-size:17px; line-height:1; flex-shrink:0; }
 html[data-theme="dark"] .card-red-border { box-shadow:inset 3px 0 0 #f08d8d, var(--shadow); }
+
+/* Bibliothèque d'exercices + éditeur de programme (FITZONE Light) */
+.bib-search{display:flex;align-items:center;gap:10px;background:var(--white);border:1px solid var(--border2);border-radius:12px;padding:0 14px;margin-bottom:14px;color:var(--text3)}
+.bib-search input{flex:1;border:none;outline:none;background:none;font-size:15px;font-family:var(--font);color:var(--text);padding:13px 0;min-width:0}
+.bib-mus{display:flex;gap:10px;overflow-x:auto;margin:0 -20px 12px;padding:2px 20px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.bib-mus::-webkit-scrollbar{display:none}
+.bib-mu{flex:0 0 auto;width:70px;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;padding:0;font-family:var(--font);cursor:pointer;color:var(--text2)}
+.bib-mu-img{width:60px;height:60px;border-radius:16px;background:var(--white);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--text3)}
+.bib-mu-img img{width:100%;height:100%;object-fit:contain}
+.bib-mu-l{font-size:10.5px;font-weight:600;line-height:1.2;text-align:center}
+.bib-mu.on .bib-mu-img{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-pale)}
+.bib-mu.on .bib-mu-l{color:var(--gold-deep);font-weight:800}
+.bib-eqs{display:flex;gap:6px;overflow-x:auto;margin:0 -20px 14px;padding:0 20px;scrollbar-width:none}
+.bib-eqs::-webkit-scrollbar{display:none}
+.bib-eq{flex:0 0 auto;padding:7px 12px;border-radius:999px;border:1px solid var(--border2);background:var(--white);color:var(--text2);font-size:12.5px;font-weight:600;font-family:var(--font);cursor:pointer}
+.bib-eq.on{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
+.bib-count{font-size:12px;color:var(--text3);font-weight:600;margin-bottom:8px}
+.bib-row{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--white);border:1px solid var(--border);border-radius:14px;margin-bottom:8px;cursor:pointer}
+.bib-th{width:52px;height:52px;flex-shrink:0;border-radius:10px;overflow:hidden;background:var(--bg2);display:flex;align-items:center;justify-content:center;color:var(--text3)}
+.bib-th img{width:100%;height:100%;object-fit:cover}
+.bib-tx{flex:1;min-width:0}
+.bib-n{font-size:14.5px;font-weight:700;color:var(--text);line-height:1.25}
+.bib-s{font-size:12px;color:var(--text3);margin-top:2px}
+.bib-add{width:36px;height:36px;border-radius:10px;border:none;background:var(--gold);color:var(--on-gold);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer}
+.bib-fiche{text-align:left}
+.bib-f-t{font-size:20px;font-weight:800;color:var(--text);line-height:1.25;margin-bottom:10px;padding-right:28px}
+.bib-f-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.bib-f-vid{position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000}
+.bib-f-vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.bib-f-img{text-align:center}.bib-f-img img{max-width:100%;max-height:240px;border-radius:12px}
+.bib-f-perf{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.bib-f-perf div{background:var(--gold-pale);border-radius:12px;padding:10px 8px;text-align:center}
+.bib-f-perf b{display:block;font-size:16px;color:var(--gold-deep)}.bib-f-perf span{font-size:11px;color:var(--text2)}
+.bib-f-c{margin:0;padding-left:20px;font-size:14px;line-height:1.55;color:var(--text)}.bib-f-c li{margin-bottom:6px}
+.ed-jour{padding:14px}
+.ed-jh{display:flex;gap:8px;align-items:center;margin-bottom:10px}.ed-jn{font-weight:700}
+.ed-ib{width:36px;height:36px;flex-shrink:0;border-radius:10px;border:1px solid var(--border);background:var(--white);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ed-ib:disabled{opacity:.35}
+.ed-vide{font-size:13px;color:var(--text3);padding:6px 2px}
+.ed-ex{border-top:1px solid var(--border);padding:10px 0}
+.ed-ex-h{display:flex;align-items:center;gap:6px}
+.ed-ex-n{flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--text)}.ed-ex-n span{display:block;font-size:11.5px;font-weight:500;color:var(--text3)}
+.ed-ex-p{display:grid;grid-template-columns:70px 1fr 1fr;gap:8px;margin-top:8px}
+.ed-ex-p label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:600;color:var(--text3)}
+.ed-ex-p input,.ed-ex-p select{width:100%;padding:9px 10px;border:1px solid var(--border2);border-radius:10px;font-size:14px;font-family:var(--font);background:var(--white);color:var(--text)}
 </style>
 </head>
 <body>
@@ -1990,13 +2035,17 @@ async function loadData(){
     db.rpc('get_coach_appearance',{p_coach_id:coid}),
     db.from('roadmaps').select('objectifs,weeks').eq('client_id',cid).maybeSingle(),
     db.from('calendar_events').select('*').eq('client_id',cid).order('date',{ascending:false}).limit(90),
+    db.from('programmes_perso').select('*').eq('client_id',cid).order('created_at',{ascending:true}),
     loadGamification()
   ].map(p=>Promise.resolve(p).catch(e=>({data:null,error:e}))));
-  const[p1,p2,p3,p4,p5,p6,p8,p9,p10,pSw,pSet,pMi,pAp,pRm,pCal]=R;
+  const[p1,p2,p3,p4,p5,p6,p8,p9,p10,pSw,pSet,pMi,pAp,pRm,pCal,pPerso]=R;
   const failed={};
   const ok=(r,key)=>{if(r&&r.error){failed[key]=true;console.warn('[LOAD '+key+']',r.error.message||r.error);return false;}return true;};
   // Plus récent en premier : programs[0] est le programme courant du client
-  if(ok(p1,'programs'))programs=(p1.data||[]).slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  if(ok(p1,'programs'))_coachPrograms=(p1.data||[]).slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  // Programmes créés par le client lui-même : après ceux du coach (programs[0] reste le programme du coach s'il y en a un)
+  if(ok(pPerso,'perso'))_persoPrograms=(pPerso.data||[]).map(_persoToProg);
+  _mergePrograms();
   // Plans triés comme les programmes (created_at décroissant) : plans[0] est le plus récent
   if(ok(p2,'plans'))plans=(p2.data||[]).slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
   if(ok(p3,'bilans'))bilans=p3.data||[];
@@ -2060,7 +2109,8 @@ async function loadData(){
 
 // Le coach peut désactiver le tchat pour ce client (clients.show_chat=false). Absent = activé.
 // Le tchat « Mon coach » est toujours disponible (décision du 02/12/2026 : clients.show_chat n'est plus utilisé).
-function chatAllowed(){return true;}
+// Tchat avec le coach : réservé à l'offre coaching (la base refuse aussi les messages d'un compte light)
+function chatAllowed(){return !clientData||clientData.offre!=='light';}
 
 /* ===== TABS ===== */
 function switchTab(name){
@@ -2513,12 +2563,240 @@ function _cliRunBlockCard(b,sectionEmoji){
 // (séance ouverte → liste des séances → accueil Entraînement → accueil de l'app)
 function trainBackAction(){
   if(workoutActive){switchTab('Home');return;}
+  if(trainSubTab==='biblio'&&_pickFor!=null){_pickFor=null;trainSubTab='editProg';renderTrainPreview();return;}
+  if(trainSubTab==='editProg'){if(!_quitEdit())return;trainSubTab='list';renderTrainPreview();return;}
   if(trainSubTab==='programme'&&seanceOpen){seanceOpen=false;renderTrainPreview();return;}
   if(trainSubTab==='list'){switchTab('Home');return;}
   trainSubTab='list';renderTrainPreview();
 }
 // Ouvre l'aperçu d'une séance depuis la liste
 function openSeance(i){currentDayIdx=i;seanceOpen=true;document.getElementById('scrollArea').scrollTop=0;renderTrainPreview();}
+/* ===== FITZONE LIGHT — BIBLIOTHÈQUE D'EXERCICES ET PROGRAMMES PERSO =====
+   Bibliothèque = banque commune (table exercices_banque) + exercices du coach (table exercises).
+   Un exercice de la banque relié à la bibliothèque du coach (doublon_coach) prend la vidéo du coach.
+   Programmes perso (table programmes_perso) : même format de séances que les programmes du coach
+   (jours[].workout), donc même moteur de séance. Visible pour l'offre light, ou en aperçu
+   (localStorage fz_apercu_light = '1') pour le coach. */
+// Aperçu avant lancement : client.html?apercu=light l'active sur cet appareil, ?apercu=non le retire
+try{const _ap=new URLSearchParams(location.search).get('apercu');if(_ap==='light')localStorage.setItem('fz_apercu_light','1');else if(_ap==='non')localStorage.removeItem('fz_apercu_light');}catch(e){}
+function lightUI(){
+  if(!clientData)return false;
+  if(clientData.offre==='light')return true;
+  try{return localStorage.getItem('fz_apercu_light')==='1';}catch(e){return false;}
+}
+const BIB_MUSCLES=['Poitrine','Grand dorsal','Trapèzes','Deltoïde antérieur','Deltoïde moyen','Deltoïde postérieur','Biceps','Triceps','Avant-bras','Abdominaux','Lombaires','Quadriceps','Ischio-jambiers','Fessiers','Adducteurs','Mollets','Cardio'];
+const BIB_EQUIPS=['Barre','Haltères','Poulie','Machine','Poids de corps','Kettlebell','Élastique','Autre'];
+const BIB_RESTS=[['30s','30 s'],['45s','45 s'],['60s','1 min'],['90s','1 min 30'],['2min','2 min'],['3min','3 min']];
+let _biblio=null,_biblioP=null,_bibQ='',_bibMuscle='',_bibEquip='',_bibMax=60;
+let _coachPrograms=[],_persoPrograms=[];
+let _ed=null,_pickFor=null;   // éditeur de programme en cours ; séance qui reçoit l'exercice choisi
+function _e(s){return _escHtml(s);}
+function _jsq(s){return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;').replace(/</g,'\\x3c');}
+// Nom d'exercice saisi en majuscules par le coach → « Curl marteau »
+function _joliNom(n){n=String(n||'').trim();if(n&&n===n.toUpperCase()){n=n.toLowerCase();n=n.charAt(0).toUpperCase()+n.slice(1);}return n;}
+function _bibMuscleNorm(m){
+  m=String(m||'').trim();if(!m)return'Autre';
+  if(/^cardio$/i.test(m))return'Cardio';
+  const hit=BIB_MUSCLES.find(x=>normExo(x)===normExo(m));return hit||m;
+}
+function loadBiblio(){
+  if(_biblio)return Promise.resolve(true);
+  if(_biblioP)return _biblioP;
+  _biblioP=db.from('exercices_banque').select('id,nom,muscle,muscles_secondaires,equip,niveau,type,consignes,doublon_coach').then(({data,error})=>{
+    if(error){console.warn('[BIBLIO]',error.message);_biblioP=null;return false;}
+    const parNom={};(coachExos||[]).forEach(x=>{parNom[x.nom]=x;});
+    const relies=new Set(),list=[];
+    (data||[]).forEach(b=>{
+      const c=b.doublon_coach?parNom[b.doublon_coach]:null;
+      if(c)relies.add(c.nom);
+      list.push({key:'b:'+b.id,nom:b.nom,muscle:b.muscle,sec:b.muscles_secondaires||[],equip:b.equip||'',niveau:b.niveau||'',type:b.type||'',consignes:b.consignes||[],video:(c&&c.video)||'',coach:!!c});
+    });
+    (coachExos||[]).forEach(c=>{
+      if(relies.has(c.nom))return;
+      list.push({key:'c:'+c.id,nom:_joliNom(c.nom),muscle:_bibMuscleNorm(c.muscle),sec:[],equip:c.equip||'',niveau:'',type:'',consignes:c.notes?[c.notes]:[],video:c.video||'',coach:true});
+    });
+    list.sort((a,b)=>(b.video?1:0)-(a.video?1:0)||a.nom.localeCompare(b.nom,'fr'));
+    _biblio=list;return true;
+  },e=>{console.warn('[BIBLIO]',e);_biblioP=null;return false;});
+  return _biblioP;
+}
+function _bibFiltre(){
+  const q=normExo(_bibQ);
+  return (_biblio||[]).filter(x=>(!_bibMuscle||x.muscle===_bibMuscle)
+    &&(!_bibEquip||(_bibEquip==='Autre'?!BIB_EQUIPS.slice(0,-1).includes(x.equip):x.equip===_bibEquip))
+    &&(!q||normExo(x.nom).includes(q)));
+}
+function _bibThumb(x){
+  const v=ytId(x.video);
+  if(v)return`<img src="https://img.youtube.com/vi/${v}/default.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">`;
+  const m=muscleImgSrc(x.muscle);
+  if(m)return`<img src="${m}" alt="" loading="lazy" referrerpolicy="no-referrer" style="object-fit:contain;background:var(--white)">`;
+  return ico('dumbbell');
+}
+function renderBiblio(){
+  const el=document.getElementById('trainContent');
+  document.getElementById('trainTitle').textContent=_pickFor!=null?'Ajouter un exercice':'Bibliothèque';
+  if(!_biblio){
+    el.innerHTML=`<div class="empty"><div class="empty-text">Chargement des exercices…</div></div>`;
+    loadBiblio().then(ok=>{if(trainSubTab!=='biblio')return;if(ok)renderBiblio();else el.innerHTML=_loadFailMsg('La bibliothèque');});
+    return;
+  }
+  const chips=BIB_MUSCLES.map(m=>{const s=muscleImgSrc(m);const on=_bibMuscle===m;
+    return`<button class="bib-mu${on?' on':''}" onclick="_bibMuscle=${on?"''":`'${_jsq(m)}'`};_bibMax=60;renderBiblioListe()">
+      <span class="bib-mu-img">${s?`<img src="${s}" alt="" loading="lazy" referrerpolicy="no-referrer">`:ico('dumbbell')}</span><span class="bib-mu-l">${_e(m)}</span></button>`;}).join('');
+  const eq=BIB_EQUIPS.map(q=>`<button class="bib-eq${_bibEquip===q?' on':''}" onclick="_bibEquip=_bibEquip==='${_jsq(q)}'?'':'${_jsq(q)}';_bibMax=60;renderBiblioListe()">${_e(q)}</button>`).join('');
+  el.innerHTML=`<div class="bib-search">${ico('search')}<input type="search" id="bibQ" placeholder="Rechercher un exercice" value="${_e(_bibQ)}" oninput="_bibQ=this.value;_bibMax=60;renderBiblioListe(true)" autocomplete="off"></div>
+    <div class="bib-mus" id="bibMus">${chips}</div>
+    <div class="bib-eqs" id="bibEqs">${eq}</div>
+    <div id="bibListe"></div>`;
+  renderBiblioListe();
+}
+function renderBiblioListe(fromSearch){
+  // barres de filtres : état actif mis à jour sans tout reconstruire (le champ de recherche garde le focus)
+  document.querySelectorAll('#bibMus .bib-mu').forEach((b,i)=>b.classList.toggle('on',BIB_MUSCLES[i]===_bibMuscle));
+  document.querySelectorAll('#bibEqs .bib-eq').forEach((b,i)=>b.classList.toggle('on',BIB_EQUIPS[i]===_bibEquip));
+  const l=_bibFiltre(),box=document.getElementById('bibListe');if(!box)return;
+  if(!l.length){box.innerHTML=`<div class="empty"><div class="empty-text">Aucun exercice ne correspond.</div></div>`;return;}
+  box.innerHTML=`<div class="bib-count">${l.length} exercice${l.length>1?'s':''}</div>`+l.slice(0,_bibMax).map(x=>{
+    const i=_biblio.indexOf(x);
+    return`<div class="bib-row" onclick="openBibExo(${i})">
+      <div class="bib-th">${_bibThumb(x)}</div>
+      <div class="bib-tx"><div class="bib-n">${_e(x.nom)}</div><div class="bib-s">${_e(x.muscle)}${x.equip?' · '+_e(x.equip):''}${x.video?' · vidéo':''}</div></div>
+      ${_pickFor!=null?`<button class="bib-add" onclick="event.stopPropagation();pickBibExo(${i})" aria-label="Ajouter">${ico('plus')}</button>`:ico('chevron-right',0,'hm-chev')}
+    </div>`;}).join('')
+    +(l.length>_bibMax?`<button class="btn-outline" style="margin-top:12px" onclick="_bibMax+=60;renderBiblioListe()">Afficher plus</button>`:'');
+}
+// Mes perfs sur un exercice, tous programmes confondus
+function _bibPerfs(nom){
+  const n=normExo(nom);let best=0,bestReps=0,rm=0,nb=0,last=null;
+  (trainLogs||[]).forEach(l=>{
+    if(l.type==='activity'||!Array.isArray(l.exercises))return;
+    const hit=l.exercises.find(e=>normExo(e.nom)===n);if(!hit)return;
+    let fait=false;
+    (hit.sets||[]).forEach(s=>{
+      const kg=parseFloat(String(s.kg||s.load||s.kgL||'').replace(',','.'))||0,r=parseInt(s.reps||s.repsL)||0;
+      if(r>0||kg>0)fait=true;
+      if(kg>best||(kg===best&&r>bestReps)){best=kg;bestReps=r;}
+      if(kg>0&&r>0&&r<=12)rm=Math.max(rm,kg*(1+r/30));
+    });
+    if(fait){nb++;if(!last)last=l.date;}
+  });
+  return{best,bestReps,rm:Math.round(rm*2)/2,nb,last};
+}
+function openBibExo(i){
+  const x=(_biblio||[])[i];if(!x)return;
+  const v=ytId(x.video),m=muscleImgSrc(x.muscle),p=_bibPerfs(x.nom);
+  const tags=[x.muscle,...(x.sec||[])].filter(Boolean);
+  let h=`<div class="bib-fiche"><div class="bib-f-t">${_e(x.nom)}</div>
+    <div class="bib-f-tags">${tags.map((t,k)=>`<span class="exo-chip"${k===0?' style="background:var(--gold-pale);color:var(--gold-deep)"':''}>${_e(t)}</span>`).join('')}${x.equip?`<span class="exo-chip">${_e(x.equip)}</span>`:''}${x.niveau?`<span class="exo-chip">${_e(x.niveau)}</span>`:''}</div>`;
+  if(v)h+=`<div class="bib-f-vid"><iframe src="https://www.youtube-nocookie.com/embed/${v}" allowfullscreen loading="lazy"></iframe></div>`;
+  else if(m)h+=`<div class="bib-f-img"><img src="${m}" alt="" referrerpolicy="no-referrer"></div>`;
+  if(p.nb)h+=`<div class="bib-f-perf"><div><b>${p.best?String(p.best).replace('.',',')+' kg':'—'}</b><span>Meilleure charge${p.bestReps?' ('+p.bestReps+' reps)':''}</span></div><div><b>${p.rm?String(p.rm).replace('.',',')+' kg':'—'}</b><span>1RM estimé</span></div><div><b>${p.nb}</b><span>Séance${p.nb>1?'s':''}</span></div></div>`;
+  if((x.consignes||[]).length)h+=`<div class="sec-title" style="margin-top:16px">Comment le faire</div><ol class="bib-f-c">${x.consignes.map(c=>`<li>${_e(c)}</li>`).join('')}</ol>`;
+  if(_pickFor!=null)h+=`<button class="btn-gold" style="margin-top:16px" onclick="closeModal();pickBibExo(${i})">${ico('plus')}Ajouter à la séance</button>`;
+  openModal(h+`</div>`);
+}
+function pickBibExo(i){
+  const x=(_biblio||[])[i];if(!x||!_ed||_pickFor==null)return;
+  const j=_ed.jours[_pickFor];if(!j)return;
+  (j.workout=j.workout||[]).push({nom:x.nom,muscle:x.muscle,video:x.video||'',sets:'3',reps:'8-12',rest:'90s'});
+  _ed.dirty=true;
+  toast(x.nom+' ajouté');
+  _pickFor=null;trainSubTab='editProg';renderTrainPreview();
+}
+
+/* ---- Programmes perso ---- */
+function _mergePrograms(){programs=_coachPrograms.concat(_persoPrograms);}
+function _persoToProg(r){return{id:'perso:'+r.id,_perso:true,_pid:r.id,nom:r.nom,jours:Array.isArray(r.jours)?r.jours:[],created_at:r.created_at};}
+async function reloadPerso(){
+  const{data,error}=await db.from('programmes_perso').select('*').eq('client_id',clientData.id).order('created_at',{ascending:true});
+  if(error){console.warn('[PERSO]',error.message);return false;}
+  _persoPrograms=(data||[]).map(_persoToProg);_mergePrograms();return true;
+}
+function newPersoProgram(){
+  if(_persoPrograms.length>=30){toast('Tu as atteint 30 programmes : supprimes-en un pour en créer un nouveau');return;}
+  _ed={id:null,nom:'',jours:[{nom:'Séance A',workout:[]}],dirty:false};
+  trainSubTab='editProg';renderTrainPreview();
+}
+function editPersoProgram(pid){
+  const p=_persoPrograms.find(x=>x._pid===pid);if(!p)return;
+  _ed={id:pid,nom:p.nom,jours:JSON.parse(JSON.stringify(p.jours||[])).map(j=>({nom:j.nom||'',workout:(j.workout||[]).map(e=>({nom:e.nom,muscle:e.muscle||'',video:e.video||'',sets:String(e.sets||(e.setsData||[]).length||3),reps:e.reps||((e.setsData||[])[0]||{}).reps||'8-12',rest:e.rest||((e.setsData||[])[0]||{}).rest||'90s'}))})),dirty:false};
+  trainSubTab='editProg';renderTrainPreview();
+}
+function edSet(j,k,champ,val){
+  if(!_ed)return;
+  if(k==null){if(j==null)_ed.nom=val;else _ed.jours[j].nom=val;}
+  else{const e=_ed.jours[j].workout[k];if(!e)return;
+    if(champ==='sets'){const n=Math.max(1,Math.min(10,parseInt(val)||1));e.sets=String(n);}
+    else e[champ]=String(val).slice(0,20);}
+  _ed.dirty=true;
+}
+function edMove(j,k,d){const w=_ed.jours[j].workout,t=k+d;if(t<0||t>=w.length)return;[w[k],w[t]]=[w[t],w[k]];_ed.dirty=true;renderEditProg();}
+function edDelExo(j,k){_ed.jours[j].workout.splice(k,1);_ed.dirty=true;renderEditProg();}
+function edAddJour(){if(_ed.jours.length>=7){toast('7 séances au maximum par programme');return;}_ed.jours.push({nom:'Séance '+String.fromCharCode(65+_ed.jours.length),workout:[]});_ed.dirty=true;renderEditProg();}
+function edDelJour(j){if(_ed.jours.length<=1){toast('Un programme garde au moins une séance');return;}if(!confirm('Supprimer la séance « '+(_ed.jours[j].nom||'')+' » ?'))return;_ed.jours.splice(j,1);_ed.dirty=true;renderEditProg();}
+function edPick(j){_pickFor=j;_bibQ='';_bibMuscle='';_bibEquip='';_bibMax=60;trainSubTab='biblio';renderTrainPreview();}
+function renderEditProg(){
+  if(!_ed){trainSubTab='list';renderTrainPreview();return;}
+  document.getElementById('trainTitle').textContent=_ed.id?'Modifier le programme':'Nouveau programme';
+  const restOpts=v=>BIB_RESTS.map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${l}</option>`).join('');
+  let h=`<div class="form-group"><label class="form-label">Nom du programme</label><input class="form-input" maxlength="80" placeholder="Ex. Haut / bas du corps" value="${_e(_ed.nom)}" oninput="edSet(null,null,'nom',this.value)"></div>`;
+  _ed.jours.forEach((j,ji)=>{
+    h+=`<div class="card ed-jour"><div class="ed-jh"><input class="form-input ed-jn" maxlength="40" value="${_e(j.nom)}" oninput="edSet(${ji},null,'nom',this.value)" aria-label="Nom de la séance">
+      <button class="ed-ib" onclick="edDelJour(${ji})" aria-label="Supprimer la séance">${ico('trash-2')}</button></div>`;
+    if(!(j.workout||[]).length)h+=`<div class="ed-vide">Aucun exercice pour l'instant.</div>`;
+    (j.workout||[]).forEach((e,k)=>{
+      h+=`<div class="ed-ex"><div class="ed-ex-h"><div class="ed-ex-n">${_e(e.nom)}<span>${_e(e.muscle||'')}</span></div>
+        <button class="ed-ib" onclick="edMove(${ji},${k},-1)" aria-label="Monter"${k===0?' disabled':''}>${ico('chevron-up')}</button>
+        <button class="ed-ib" onclick="edMove(${ji},${k},1)" aria-label="Descendre"${k===j.workout.length-1?' disabled':''}>${ico('chevron-down')}</button>
+        <button class="ed-ib" onclick="edDelExo(${ji},${k})" aria-label="Retirer">${ico('x')}</button></div>
+        <div class="ed-ex-p"><label>Séries<input type="number" inputmode="numeric" min="1" max="10" value="${_e(e.sets)}" onchange="edSet(${ji},${k},'sets',this.value);this.value=_ed.jours[${ji}].workout[${k}].sets"></label>
+        <label>Reps<input maxlength="20" value="${_e(e.reps)}" placeholder="8-12" oninput="edSet(${ji},${k},'reps',this.value)"></label>
+        <label>Repos<select onchange="edSet(${ji},${k},'rest',this.value)">${restOpts(e.rest)}</select></label></div></div>`;
+    });
+    h+=`<button class="btn-outline" style="margin-top:10px" onclick="edPick(${ji})">${ico('plus')}Ajouter un exercice</button></div>`;
+  });
+  h+=`<button class="btn-outline" style="margin-bottom:16px" onclick="edAddJour()">${ico('plus')}Ajouter une séance</button>
+    <button class="btn-gold" onclick="savePersoProgram(this)">${ico('check')}Enregistrer le programme</button>`;
+  if(_ed.id)h+=`<button style="margin:14px auto 0;display:block;background:none;border:none;color:var(--red);font-size:13px;font-weight:700;font-family:var(--font);cursor:pointer" onclick="deletePersoProgram(this)">Supprimer ce programme</button>`;
+  document.getElementById('trainContent').innerHTML=h;
+}
+function _edJoursPropres(){
+  return _ed.jours.map((j,ji)=>({nom:(j.nom||'').trim()||'Séance '+String.fromCharCode(65+ji),
+    workout:(j.workout||[]).map(e=>{const n=Math.max(1,Math.min(10,parseInt(e.sets)||3));
+      return{nom:e.nom,muscle:e.muscle||'',video:e.video||'',sets:String(n),reps:e.reps||'',rest:e.rest||'90s',
+        setsData:Array.from({length:n},()=>({reps:e.reps||'',rest:e.rest||'90s'}))};})}));
+}
+function savePersoProgram(btn){return _fzOnce('perso',btn,async()=>{
+  const nom=(_ed.nom||'').trim();
+  if(!nom){toast('Indique un nom de programme');return;}
+  const jours=_edJoursPropres();
+  const noms=jours.map(j=>normExo(j.nom));if(new Set(noms).size!==noms.length){toast('Deux séances portent le même nom : renomme-en une');return;}
+  if(!jours.some(j=>j.workout.length)){toast('Ajoute au moins un exercice');return;}
+  const ligne={nom,jours,updated_at:new Date().toISOString()};
+  const r=_ed.id?await db.from('programmes_perso').update(ligne).eq('id',_ed.id).select('id')
+              :await db.from('programmes_perso').insert([{...ligne,client_id:clientData.id}]).select('id');
+  if(r.error||!r.data||!r.data.length){console.error('[PERSO SAVE]',r.error);toast('Programme non enregistré : '+((r.error&&r.error.message)||'réessaie'));return;}
+  const pid=r.data[0].id;
+  _ed=null;await reloadPerso();
+  toast('Programme enregistré');
+  const idx=programs.findIndex(p=>p._pid===pid);
+  if(idx>=0){currentProgIdx=idx;seanceOpen=false;trainSubTab='programme';}else trainSubTab='list';
+  renderTrainPreview();
+});}
+function deletePersoProgram(btn){
+  if(!_ed||!_ed.id)return;
+  if(!confirm('Supprimer définitivement le programme « '+(_ed.nom||'')+' » ? Ton historique de séances est conservé.'))return;
+  return _fzOnce('perso',btn,async()=>{
+    const r=await db.from('programmes_perso').delete().eq('id',_ed.id).select('id');
+    if(r.error||!r.data||!r.data.length){toast('Programme non supprimé : réessaie');return;}
+    _ed=null;await reloadPerso();currentProgIdx=0;toast('Programme supprimé');trainSubTab='list';renderTrainPreview();
+  });
+}
+function _quitEdit(){
+  if(_ed&&_ed.dirty&&!confirm('Quitter sans enregistrer tes modifications ?'))return false;
+  _ed=null;_pickFor=null;return true;
+}
 // Nombre d'exercices (ou de blocs pour le running) d'une séance
 function seanceCount(j){return (j.warmup||[]).length+(j.workout||[]).length+(j.cooldown||[]).length;}
 function seanceSub(j){
@@ -2616,15 +2894,28 @@ function renderTrainLanding(){
       <button style="margin:8px auto 0;display:block;background:none;border:none;color:var(--text3);font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer" onclick="abandonRunningWorkout()">Abandonner</button>
     </div>`;
   }
+  // FITZONE Light : bibliothèque + programmes créés par le client (après ceux du coach dans programs)
+  if(lightUI()){
+    h+=`<button class="plan-card fade-up hm-click" style="width:100%;text-align:left;border:1px solid var(--border);font-family:var(--font)" onclick="_pickFor=null;trainSubTab='biblio';renderTrainPreview()">
+      <div class="hm-row"><div class="hm-ico">${ico('book-open')}</div><div class="hm-txt"><div class="hm-t">Bibliothèque d'exercices</div><div class="hm-s">Consignes, vidéos et tes records</div></div>${ico('chevron-right',0,'hm-chev')}</div></button>`;
+    h+=`<div class="sec-title">Mes programmes</div>`;
+    const off=_coachPrograms.length;
+    if(!_persoPrograms.length&&_loadFailed.perso)h+=_loadFailMsg('Tes programmes');
+    else if(!_persoPrograms.length)h+=`<div class="card" style="text-align:center;color:var(--text2);font-size:14px">Crée ton premier programme : choisis tes séances et tes exercices, l'app retient tes charges.</div>`;
+    h+=_persoPrograms.map((p,i)=>{const nb=(p.jours||[]).length;
+      return`<div class="plan-card fade-up hm-click" style="animation-delay:${Math.min(i*.05,.2)}s" onclick="currentProgIdx=${off+i};trainSubTab='programme';seanceOpen=false;renderTrainPreview()">
+        <div class="hm-row"><div class="hm-ico"><i data-ico=dumbbell></i></div><div class="hm-txt"><div class="hm-t">${_e(p.nom)}</div><div class="hm-s">${nb} séance${nb>1?'s':''}</div></div><i data-ico=chevron-right class="hm-chev"></i></div></div>`;}).join('');
+    h+=`<button class="btn-gold" style="margin-bottom:8px" onclick="newPersoProgram()">${ico('plus')}Créer un programme</button>`;
+  }
   // Programme assigné par le coach
-  if(!programs.length&&_loadFailed.programs){
+  if(!_coachPrograms.length&&_loadFailed.programs){
     h+=_loadFailMsg('Ton programme');
-  } else if(!programs.length){
-    h+=`<div class="empty"><div class="empty-icon"><i data-ico=dumbbell></i></div><div class="empty-text">Aucun programme assigné pour le moment.</div></div>`;
+  } else if(!_coachPrograms.length){
+    if(!lightUI())h+=`<div class="empty"><div class="empty-icon"><i data-ico=dumbbell></i></div><div class="empty-text">Aucun programme assigné pour le moment.</div></div>`;
   } else {
     // Le coach peut rendre plusieurs programmes visibles : une carte par programme
-    h+=`<div class="sec-title" style="margin-top:4px">${programs.length>1?'Mes programmes':'Mon programme'}</div>`;
-    h+=programs.map((p,i)=>{
+    h+=`<div class="sec-title" style="margin-top:4px">${lightUI()?(_coachPrograms.length>1?'Programmes de ton coach':'Programme de ton coach'):(_coachPrograms.length>1?'Mes programmes':'Mon programme')}</div>`;
+    h+=_coachPrograms.map((p,i)=>{
       const nb=(p.jours||[]).length;
       const w=dlOf(p);
       return`<div class="plan-card fade-up hm-click" style="animation-delay:${Math.min(i*.05,.2)}s" onclick="currentProgIdx=${i};trainSubTab='programme';seanceOpen=false;renderTrainPreview()">
@@ -2666,9 +2957,11 @@ async function loadProgressionIntro(day,plan){
 }
 function renderTrainPreview(){
   workoutActive=false;
-  if(trainSubTab!=='programme'&&trainSubTab!=='activites'&&trainSubTab!=='historique'){renderTrainLanding();return;}
+  if(trainSubTab!=='programme'&&trainSubTab!=='activites'&&trainSubTab!=='historique'&&trainSubTab!=='biblio'&&trainSubTab!=='editProg'){renderTrainLanding();return;}
   {const tb=document.getElementById('trainBack');if(tb)tb.style.display='';}
   const backBtn='';// le bouton Retour du header (trainBack) gère déjà le retour vers la page d'accueil Entraînement
+  if(trainSubTab==='biblio'){renderBiblio();return;}
+  if(trainSubTab==='editProg'){renderEditProg();return;}
   if(trainSubTab==='activites'){document.getElementById('trainTitle').textContent='Activité libre';document.getElementById('trainContent').innerHTML=backBtn+renderActivitiesView();return;}
   if(trainSubTab==='historique'){document.getElementById('trainTitle').textContent='Historique';document.getElementById('trainContent').innerHTML=backBtn+renderHistoryView();return;}
   if(!programs.length){document.getElementById('trainTitle').textContent='Entraînement';document.getElementById('trainContent').innerHTML=backBtn+(_loadFailed.programs?_loadFailMsg('Ton programme'):`<div class="empty"><div class="empty-icon"><i data-ico=dumbbell></i></div><div class="empty-text">Aucun programme assigné pour le moment.</div></div>`);return;}
@@ -2681,6 +2974,7 @@ function renderTrainPreview(){
     document.getElementById('trainTitle').textContent=p.nom||'Entraînement';
     const chev=ico('chevron-right',0,'sess-chev');
     document.getElementById('trainContent').innerHTML=backBtn+dlBanner(_dlCur)
+      +(p._perso?`<button class="btn-outline" style="margin-bottom:16px" onclick="editPersoProgram('${p._pid}')">${ico('pencil')}Modifier le programme</button>`:'')
       +`<div class="pg-sub" style="margin:-10px 0 18px">${jours.length} séance${jours.length>1?'s':''} · touche une séance pour la voir</div>`
       +`<div class="sess-list">${jours.map((j,i)=>`<button class="sess-row fade-up" style="animation-delay:${Math.min(i*.04,.2)}s" onclick="openSeance(${i})">
         <div class="sess-num">${i+1}</div>
