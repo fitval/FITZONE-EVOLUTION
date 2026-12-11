@@ -1267,6 +1267,72 @@ html[data-theme="dark"] .card-red-border { box-shadow:inset 3px 0 0 #f08d8d, var
 .lt-act{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:var(--r);border:1px solid var(--border);background:var(--white);font-family:var(--font);text-align:left;cursor:pointer;color:var(--text)}
 .lt-act:first-child{border-color:var(--gold-border);background:var(--gold-pale)}
 .lt-act-t{font-size:15px;font-weight:800;line-height:1.2}.lt-act-s{font-size:12px;color:var(--text3);line-height:1.35}
+
+/* Séance en direct (Light) */
+body.lw-on{overflow:hidden}body.lw-on .tab-bar{display:none}
+#lwScreen,#lwPick{position:fixed;inset:0;z-index:150;background:var(--bg);display:none;flex-direction:column;max-width:var(--app-w,100%);margin:0 auto}
+#lwPick{z-index:160}
+.lw-top{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 8px;background:var(--bg)}
+.lw-ib{width:42px;height:42px;border:none;background:none;color:var(--text);display:flex;align-items:center;justify-content:center;border-radius:12px;cursor:pointer}
+.lw-pt{flex:1;font-size:19px;font-weight:700;color:var(--text);padding-left:4px}
+.lw-fin{border:none;border-radius:999px;background:var(--gold);color:var(--on-gold);font-size:15px;font-weight:700;padding:10px 20px;font-family:var(--font);cursor:pointer}
+.lw-fin.off{opacity:.4}
+.lw-prog{height:3px;background:var(--border)}.lw-prog div{height:100%;background:var(--gold);transition:width .3s}
+.lw-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(100px + env(safe-area-inset-bottom,0px))}
+.lw-stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--border2);border-radius:16px;padding:14px 6px;background:var(--white);text-align:center}
+.lw-stats span{display:block;font-size:13px;color:var(--text3)}.lw-stats b{display:block;font-size:20px;font-weight:700;color:var(--text);margin-top:2px}.lw-stats b.gold{color:var(--gold-deep)}
+.lw-empty{text-align:center;padding:46px 10px 24px}.lw-empty b{display:block;font-size:18px;color:var(--text);margin-bottom:6px}.lw-empty span{font-size:14px;color:var(--text2)}
+.lw-ex{margin-top:18px}
+.lw-exh{display:flex;align-items:center;gap:14px;cursor:pointer}
+.lw-th{position:relative;width:62px;height:72px;flex-shrink:0;border:1px solid var(--border2);border-radius:12px;background:var(--white);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--text3)}
+.lw-th img{width:100%;height:100%;object-fit:cover}.lw-th img.lw-mimg{object-fit:contain}
+.lw-th i{position:absolute;right:4px;bottom:2px;font-style:normal;font-size:12px;color:var(--text3)}
+.lw-exn{flex:1;min-width:0}.lw-exn b{display:block;font-size:17px;font-weight:700;color:var(--text);line-height:1.25}.lw-exn span{font-size:14px;color:var(--text3)}
+.lw-dots{border:none;background:none;color:var(--gold-deep);font-size:18px;letter-spacing:1px;padding:8px;cursor:pointer}
+.lw-note{width:100%;border:none;background:none;resize:none;font-size:15px;font-family:var(--font);color:var(--text);padding:12px 0 4px;outline:none}
+.lw-restbtn{display:flex;align-items:center;gap:8px;border:none;background:none;color:var(--gold-deep);font-size:15px;font-weight:600;font-family:var(--font);padding:6px 0 10px;cursor:pointer}
+.lw-grid{display:grid;grid-template-columns:44px 1fr 74px 74px 46px;align-items:center;gap:8px}
+.lw-gh{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;padding:6px 0;text-align:center}.lw-gh span:first-child{text-align:left}
+.lw-sw{position:relative;overflow:hidden;margin:0 -16px}
+.lw-del{position:absolute;right:16px;top:50%;transform:translateY(-50%);border:none;border-radius:12px;background:var(--red);color:#fff;font-weight:700;font-size:14px;font-family:var(--font);padding:12px 14px;cursor:pointer}
+.lw-row{position:relative;background:var(--bg);padding:7px 16px;transition:transform .2s}
+.lw-sw.sw-open .lw-row{transform:translateX(-100px)}
+.lw-row.done{background:color-mix(in srgb,var(--green) 18%,var(--bg))}
+.lw-n{font-size:17px;font-weight:700;color:var(--gold-deep)}
+.lw-pv{font-size:13px;color:var(--text3);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lw-row input{width:100%;height:42px;border:1px solid var(--border2);border-radius:10px;background:var(--white);text-align:center;font-size:17px;font-weight:600;font-family:var(--font);color:var(--text);padding:0}
+.lw-row input::placeholder{color:var(--text3);opacity:.7}
+.lw-row.done input{border-color:transparent;background:none}
+.lw-ok{width:44px;height:36px;border:none;border-radius:999px;background:var(--bg2);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.lw-row.done .lw-ok{background:var(--green);color:#fff}
+.lw-addset{width:100%;margin-top:10px;border:none;border-radius:999px;background:var(--bg2);color:var(--text);font-size:15px;font-weight:600;font-family:var(--font);padding:13px;cursor:pointer}
+.lw-big{display:block;width:100%;margin-top:26px;border:none;border-radius:999px;background:var(--gold);color:var(--on-gold);font-size:17px;font-weight:700;font-family:var(--font);padding:16px;cursor:pointer}
+.lw-big2{display:block;width:100%;margin-top:12px;border:none;border-radius:999px;background:var(--bg2);color:var(--text);font-size:16px;font-weight:600;font-family:var(--font);padding:15px;cursor:pointer}
+.lw-float{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;margin:0;max-width:calc(var(--app-w,100vw) - 32px);margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:2}
+.lw-rest{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px;background:var(--dark);color:#fff;border-radius:16px;padding:12px 14px;overflow:hidden;z-index:3}
+.lw-rest b{flex:1;text-align:center;font-size:20px}.lw-rest button{border:none;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-family:var(--font);padding:8px 10px;cursor:pointer}
+.lw-rest .lw-skip{background:var(--gold);color:var(--on-gold)}
+.lw-rest-bar{position:absolute;left:0;top:0;right:0;height:3px;background:rgba(255,255,255,.15)}.lw-rest-bar div{height:100%;background:var(--gold)}
+.lw-menu{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.lw-menu button{border:1px solid var(--border);border-radius:12px;background:var(--white);color:var(--text);font-size:15px;font-weight:600;font-family:var(--font);padding:13px;cursor:pointer;text-align:left}
+.lw-menu button.danger{color:var(--red)}
+#lwMini{position:fixed;left:12px;right:12px;bottom:calc(var(--tab-h,64px) + 10px + env(safe-area-inset-bottom,0px));z-index:120;display:flex;align-items:center;gap:10px;border:none;border-radius:14px;background:var(--dark);color:#fff;font-family:var(--font);font-size:15px;font-weight:700;padding:13px 16px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:calc(var(--app-w,100vw) - 24px);margin:0 auto;cursor:pointer}
+#lwMini span{flex:1;text-align:left}#lwMini b{color:var(--gold-light,#e8b84a)}
+.lw-mus{margin:0 0 4px!important;padding:4px 16px 10px!important;border-bottom:1px solid var(--border)}
+.lw-pbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.lw-sec{font-size:17px;font-weight:700;color:var(--text);padding:16px 16px 10px}.lw-sec span{font-size:13px;color:var(--text3);font-weight:600}
+.lw-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
+.lw-card{border-radius:16px;background:var(--white);border:2px solid transparent;overflow:hidden;cursor:pointer}
+.lw-card.sel{border-color:var(--gold);background:var(--gold-pale)}
+.lw-cimg{position:relative;aspect-ratio:1/0.85;background:var(--bg2);display:flex;align-items:center;justify-content:center;color:var(--text3)}
+.lw-cimg img{width:100%;height:100%;object-fit:cover}.lw-cimg img.lw-mimg{object-fit:contain;background:var(--white)}
+.lw-q{position:absolute;right:8px;top:8px;width:30px;height:30px;border:none;border-radius:50%;background:rgba(255,255,255,.9);color:var(--text2);font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.lw-card.sel .lw-q{background:var(--gold);color:var(--on-gold)}
+.lw-ct{padding:10px 12px 12px}.lw-ct b{display:block;font-size:14.5px;font-weight:700;color:var(--text);line-height:1.25}.lw-ct span{font-size:12.5px;color:var(--text3)}
+.lt-vide{font-size:14px;color:var(--text3);padding:4px 2px 8px}
+.lt-prog{display:flex;align-items:center;width:100%;gap:10px;padding:15px 16px;margin-bottom:8px;border:1px solid var(--border);border-radius:14px;background:var(--white);color:var(--text);font-family:var(--font);text-align:left;cursor:pointer}
+.lt-prog span{flex:1}.lt-prog b{display:block;font-size:16px}.lt-prog small{font-size:13px;color:var(--text3)}.lt-prog .ico{color:var(--text3)}
+.lt-link{display:block;margin:18px auto 0;border:none;background:none;color:var(--text2);font-size:14px;font-weight:600;font-family:var(--font);text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -2059,6 +2125,7 @@ async function loadData(){
   if(ok(p8,'exos'))coachExos=p8.data||[];
   if(ok(p9,'quest'))clientQuest=(p9.data&&p9.data[0])||null;
   if(ok(p10,'macro'))macroTarget=(p10.data&&p10.data[0])||null;
+  if(_lw)setTimeout(lwHide,0);   // séance en direct non terminée : barre « Séance en cours »
   loadWaterLogs(); // compteur d'eau (non bloquant)
   loadSaltLogs(); // compteur de sel (non bloquant)
   // Équivalences aliment choisies par le client
@@ -2726,10 +2793,7 @@ function _libreMenage(){
   _clearLibre();
   if(ci>=0&&currentProgIdx>=ci)currentProgIdx=0;
 }
-function newSeanceLibre(){
-  _ed={mode:'seance',id:null,nom:'',jours:[{nom:'Séance libre',workout:[]}],dirty:false};
-  trainSubTab='editProg';renderTrainPreview();
-}
+function newSeanceLibre(){lwStart();}
 function lancerSeanceLibre(btn){
   const jours=_edJoursPropres();
   if(!jours[0].workout.length){toast('Ajoute au moins un exercice');return;}
@@ -2832,6 +2896,230 @@ function deletePersoProgram(btn){
     _ed=null;await reloadPerso();currentProgIdx=0;toast('Programme supprimé');trainSubTab='list';renderTrainPreview();
   });
 }
+/* ===== FITZONE LIGHT — SÉANCE EN DIRECT (façon Lyfta) =====
+   « Nouvelle séance » : la séance démarre tout de suite, les exercices s'ajoutent au fur et à mesure.
+   État gardé sur l'appareil (fz_lw) : la séance survit à une fermeture de l'app.
+   Enregistrement dans train_logs au même format que le moteur des programmes (historique et charges communs). */
+ICO_P.timer='<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>';
+ICO_P['list-filter']='<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>';
+const LW_KEY='fz_lw';
+const LW_RESTS=[[0,'Désactivé'],[30,'30 s'],[45,'45 s'],[60,'1 min'],[90,'1 min 30'],[120,'2 min'],[180,'3 min']];
+let _lw=(()=>{try{const r=localStorage.getItem(LW_KEY);const d=r?JSON.parse(r):null;return d&&Array.isArray(d.exos)?d:null;}catch(e){return null;}})();
+let _lwTick=null,_lwOpen=null,_lwRest=null,_lwSel=[],_lwPickQ='',_lwPickMu='',_lwPickEq='',_lwPickSearch=false,_lwPickFilt=false,_lwPickMax=40;
+function _lwSave(){try{if(_lw)localStorage.setItem(LW_KEY,JSON.stringify(_lw));else localStorage.removeItem(LW_KEY);}catch(e){}}
+function _lwSec(){return _lw?Math.max(0,Math.floor((Date.now()-_lw.start)/1000)):0;}
+function _lwDur(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0');}
+function _lwNum(v){const n=parseFloat(String(v==null?'':v).replace(',','.'));return isNaN(n)?0:n;}
+function _lwFmt(n){return String(Math.round(n*100)/100).replace('.',',');}
+function _lwStats(){let vol=0,n=0,tot=0;(_lw?_lw.exos:[]).forEach(e=>e.sets.forEach(s=>{tot++;if(s.done){n++;vol+=_lwNum(s.kg)*_lwNum(s.reps);}}));return{vol,n,tot};}
+// Dernière perf de l'exercice, toutes séances confondues
+function _lwPrev(nom){const h=lastPerfFor(nom,'');return h&&Array.isArray(h.sets)?h.sets.filter(s=>s&&(s.kg||s.load||s.reps)):[];}
+function _lwNewSet(prev,i,last){const p=prev[i]||null;
+  return{kg:'',reps:'',done:false,pKg:p?String(p.kg||p.load||''):(last?last.kg||last.pKg||'':''),pReps:p?String(p.reps||''):(last?last.reps||last.pReps||'':''),prev:p?((p.kg||p.load)?(p.kg||p.load)+'kg x '+(p.reps||'?'):(p.reps?p.reps+' reps':'')):''};}
+function lwStart(){
+  if(_lw){lwShow();return;}
+  _lw={start:Date.now(),date:today(),nom:'Séance libre',exos:[]};_lwSave();_lwOpen=null;lwShow();
+}
+function lwShow(){
+  let el=document.getElementById('lwScreen');
+  if(!el){el=document.createElement('div');el.id='lwScreen';document.body.appendChild(el);}
+  el.style.display='flex';document.body.classList.add('lw-on');
+  const mini=document.getElementById('lwMini');if(mini)mini.remove();
+  renderLw();
+  clearInterval(_lwTick);_lwTick=setInterval(_lwTickFn,1000);
+}
+function lwHide(){
+  const el=document.getElementById('lwScreen');if(el)el.style.display='none';
+  document.body.classList.remove('lw-on');
+  if(_lw){let m=document.getElementById('lwMini');
+    if(!m){m=document.createElement('button');m.id='lwMini';m.onclick=lwShow;document.body.appendChild(m);}
+    m.innerHTML=`${ico('play')}<span>Séance en cours</span><b id="lwMiniT">${_lwDur(_lwSec())}</b>`;}
+  if(document.getElementById('tabTrain').classList.contains('active'))renderTrainPreview();
+}
+function _lwTickFn(){
+  if(!_lw){clearInterval(_lwTick);return;}
+  const t=document.getElementById('lwDur');if(t)t.textContent=_lwDur(_lwSec());
+  const m=document.getElementById('lwMiniT');if(m)m.textContent=_lwDur(_lwSec());
+  if(_lwRest){const r=Math.max(0,Math.ceil((_lwRest.end-Date.now())/1000));const b=document.getElementById('lwRestT');
+    if(b)b.textContent=fmtTimer(r);const bar=document.getElementById('lwRestBar');if(bar)bar.style.width=(100*r/_lwRest.total)+'%';
+    if(r<=0){_lwRest=null;try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}renderLwRest();}}
+}
+function _lwThumb(x){
+  const v=ytId(x.video);if(v)return`<img src="https://img.youtube.com/vi/${v}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">`;
+  const m=muscleImgSrc(x.muscle);if(m)return`<img src="${m}" alt="" loading="lazy" referrerpolicy="no-referrer" class="lw-mimg">`;
+  return ico('dumbbell',28);
+}
+function renderLw(){
+  const el=document.getElementById('lwScreen');if(!el||!_lw)return;
+  const st=_lwStats();
+  let h=`<div class="lw-top"><button class="lw-ib" onclick="lwHide()" aria-label="Réduire">${ico('chevron-down',24)}</button>
+    <button class="lw-ib" onclick="lwRestMenu()" aria-label="Minuteur">${ico('timer',22)}</button><div style="flex:1"></div>
+    <button class="lw-fin${st.n?'':' off'}" onclick="lwFinish()">Terminer</button></div>
+    <div class="lw-prog"><div style="width:${st.tot?100*st.n/st.tot:0}%"></div></div>
+    <div class="lw-body" id="lwBody">
+    <div class="lw-stats"><div><span>Durée</span><b id="lwDur" class="gold">${_lwDur(_lwSec())}</b></div><div><span>Volume</span><b>${_lwFmt(st.vol).replace(/\B(?=(\d{3})+(?!\d))/g,' ')} kg</b></div><div><span>Séries</span><b>${st.n}</b></div></div>`;
+  if(!_lw.exos.length)h+=`<div class="lw-empty"><b>Aucun exercice ajouté.</b><span>Appuie sur le bouton ci-dessous pour ajouter des exercices à ton entraînement.</span></div>`;
+  _lw.exos.forEach((e,i)=>{
+    const open=_lwOpen===i,fait=e.sets.filter(s=>s.done).length;
+    h+=`<div class="lw-ex${open?' open':''}"><div class="lw-exh" onclick="_lwOpen=${open?'null':i};renderLw()">
+      <div class="lw-th" onclick="event.stopPropagation();lwFiche(${i})">${_lwThumb(e)}<i>?</i></div>
+      <div class="lw-exn"><b>${_e(e.nom)}</b>${open?'':`<span>${fait}/${e.sets.length} fait</span>`}</div>
+      <button class="lw-dots" onclick="event.stopPropagation();lwExMenu(${i})" aria-label="Options">•••</button></div>`;
+    if(open){
+      const rl=(LW_RESTS.find(r=>r[0]===e.rest)||LW_RESTS[0])[1];
+      h+=`<textarea class="lw-note" rows="1" placeholder="Notes…" oninput="_lw.exos[${i}].note=this.value;_lwSave()">${_e(e.note||'')}</textarea>
+        <button class="lw-restbtn" onclick="lwCycleRest(${i})">${ico('timer',18)}Minuteur de repos : ${rl}</button>
+        <div class="lw-grid lw-gh"><span>Série</span><span>Précédent</span><span>Kg</span><span>Reps</span><span></span></div>`;
+      e.sets.forEach((s,k)=>{
+        h+=`<div class="lw-sw" data-i="${i}" data-k="${k}"><button class="lw-del" onclick="lwDelSet(${i},${k})">Supprimer</button>
+          <div class="lw-grid lw-row${s.done?' done':''}"><span class="lw-n">${k+1}</span><span class="lw-pv">${s.prev?_e(s.prev):'—'}</span>
+          <input inputmode="decimal" value="${_e(s.kg)}" placeholder="${_e(s.pKg)}" oninput="_lwSetV(${i},${k},'kg',this.value)"${s.done?' readonly':''}>
+          <input inputmode="numeric" value="${_e(s.reps)}" placeholder="${_e(s.pReps)}" oninput="_lwSetV(${i},${k},'reps',this.value)"${s.done?' readonly':''}>
+          <button class="lw-ok" onclick="lwToggle(${i},${k})" aria-label="Valider la série">${ico('check',20)}</button></div></div>`;
+      });
+      h+=`<button class="lw-addset" onclick="lwAddSet(${i})">+ Ajouter une série</button>`;
+    }
+    h+=`</div>`;
+  });
+  h+=`<button class="lw-big" onclick="lwPick()">Ajouter des exercices</button>
+    <button class="lw-big2" onclick="lwPlus()">Plus</button></div><div id="lwRestBox"></div>`;
+  const y=(document.getElementById('lwBody')||{}).scrollTop||0;
+  el.innerHTML=h;
+  const b=document.getElementById('lwBody');if(b)b.scrollTop=y;
+  _lwSwipe();renderLwRest();
+}
+function _lwSetV(i,k,f,v){const s=_lw.exos[i].sets[k];s[f]=String(v).slice(0,8);_lwSave();}
+function lwToggle(i,k){
+  const e=_lw.exos[i],s=e.sets[k];
+  if(!s.done){
+    if(!s.kg&&s.pKg)s.kg=s.pKg;if(!s.reps&&s.pReps)s.reps=s.pReps;
+    if(!s.reps&&!s.kg){toast('Indique la charge ou les reps');return;}
+    s.done=true;
+    // la série suivante propose ce qui vient d'être fait
+    const n=e.sets[k+1];if(n&&!n.prev){n.pKg=s.kg;n.pReps=s.reps;}
+    if(e.rest)_lwStartRest(e.rest);
+  }else s.done=false;
+  _lwSave();renderLw();
+}
+function lwAddSet(i){const e=_lw.exos[i],last=e.sets[e.sets.length-1];e.sets.push(_lwNewSet(_lwPrev(e.nom),e.sets.length,last?{kg:last.kg||last.pKg,reps:last.reps||last.pReps}:null));_lwSave();renderLw();}
+function lwDelSet(i,k){_lw.exos[i].sets.splice(k,1);if(!_lw.exos[i].sets.length)_lw.exos[i].sets.push(_lwNewSet(_lwPrev(_lw.exos[i].nom),0));_lwSave();renderLw();}
+function lwCycleRest(i){const e=_lw.exos[i];const ix=LW_RESTS.findIndex(r=>r[0]===e.rest);e.rest=LW_RESTS[(ix+1)%LW_RESTS.length][0];_lwSave();renderLw();}
+// Glisser une série vers la gauche : bouton Supprimer
+function _lwSwipe(){
+  document.querySelectorAll('#lwScreen .lw-sw').forEach(w=>{
+    const row=w.querySelector('.lw-row');let x0=null,y0=null,dx=0,lock=null;
+    w.addEventListener('touchstart',ev=>{const t=ev.touches[0];x0=t.clientX;y0=t.clientY;dx=0;lock=null;row.style.transition='none';},{passive:true});
+    w.addEventListener('touchmove',ev=>{if(x0==null)return;const t=ev.touches[0];const mx=t.clientX-x0,my=t.clientY-y0;
+      if(lock==null&&(Math.abs(mx)>8||Math.abs(my)>8))lock=Math.abs(mx)>Math.abs(my)?'x':'y';
+      if(lock!=='x')return;dx=Math.min(0,Math.max(-110,mx+(w.classList.contains('sw-open')?-100:0)));row.style.transform=`translateX(${dx}px)`;},{passive:true});
+    w.addEventListener('touchend',()=>{if(x0==null)return;row.style.transition='';const o=lock==='x'?dx<-50:w.classList.contains('sw-open');
+      w.classList.toggle('sw-open',o);row.style.transform='';x0=null;});
+  });
+}
+function _lwStartRest(sec){_lwRest={end:Date.now()+sec*1000,total:sec};renderLwRest();}
+function renderLwRest(){
+  const b=document.getElementById('lwRestBox');if(!b)return;
+  if(!_lwRest){b.innerHTML='';return;}
+  const r=Math.max(0,Math.ceil((_lwRest.end-Date.now())/1000));
+  b.innerHTML=`<div class="lw-rest"><div class="lw-rest-bar"><div id="lwRestBar" style="width:${100*r/_lwRest.total}%"></div></div>
+    <button onclick="_lwRest.end-=15000;_lwRest.total=Math.max(1,_lwRest.total-15);_lwTickFn()">−15</button><b id="lwRestT">${fmtTimer(r)}</b>
+    <button onclick="_lwRest.end+=15000;_lwRest.total+=15;_lwTickFn()">+15</button><button class="lw-skip" onclick="_lwRest=null;renderLwRest()">Passer</button></div>`;
+}
+function lwRestMenu(){
+  openModal(`<div class="bib-fiche"><div class="bib-f-t">Minuteur de repos</div><div class="lw-menu">${LW_RESTS.slice(1).map(([s,l])=>`<button onclick="closeModal();_lwStartRest(${s})">${l}</button>`).join('')}</div></div>`);
+}
+function lwExMenu(i){
+  const e=_lw.exos[i];
+  openModal(`<div class="bib-fiche"><div class="bib-f-t">${_e(e.nom)}</div><div class="lw-menu">
+    <button onclick="closeModal();lwFiche(${i})">Voir la fiche de l'exercice</button>
+    ${i>0?`<button onclick="closeModal();lwMove(${i},-1)">Monter</button>`:''}
+    ${i<_lw.exos.length-1?`<button onclick="closeModal();lwMove(${i},1)">Descendre</button>`:''}
+    <button class="danger" onclick="closeModal();lwDelEx(${i})">Retirer l'exercice</button></div></div>`);
+}
+function lwMove(i,d){const a=_lw.exos,t=i+d;[a[i],a[t]]=[a[t],a[i]];_lwOpen=t;_lwSave();renderLw();}
+function lwDelEx(i){const e=_lw.exos[i];if(e.sets.some(s=>s.done)&&!confirm('Retirer « '+e.nom+' » et ses séries validées ?'))return;_lw.exos.splice(i,1);_lwOpen=null;_lwSave();renderLw();}
+function lwFiche(i){const e=_lw.exos[i];loadBiblio().then(()=>{const k=(_biblio||[]).findIndex(x=>normExo(x.nom)===normExo(e.nom));if(k>=0)openBibExo(k);});}
+function lwPlus(){
+  openModal(`<div class="bib-fiche"><div class="bib-f-t">Séance</div>
+    <div class="form-group"><label class="form-label">Nom de la séance</label><input class="form-input" maxlength="40" value="${_e(_lw.nom)}" oninput="_lw.nom=this.value;_lwSave()"></div>
+    <div class="lw-menu"><button onclick="closeModal()">OK</button><button class="danger" onclick="closeModal();lwAbandon()">Abandonner la séance</button></div></div>`);
+}
+function lwAbandon(){
+  if(!confirm('Abandonner la séance ? Rien ne sera enregistré.'))return;
+  _lw=null;_lwRest=null;_lwSave();clearInterval(_lwTick);
+  const el=document.getElementById('lwScreen');if(el)el.remove();document.body.classList.remove('lw-on');
+  const m=document.getElementById('lwMini');if(m)m.remove();
+  trainSubTab='list';switchTab('Train');
+}
+async function lwFinish(){
+  const st=_lwStats();
+  if(!st.n){toast('Valide au moins une série pour terminer');return;}
+  if(st.n<st.tot&&!confirm('Certaines séries ne sont pas validées : elles ne seront pas enregistrées. Terminer la séance ?'))return;
+  const exercises=_lw.exos.map(e=>{const o={nom:e.nom,sets:e.sets.filter(s=>s.done).map(s=>({kg:s.kg||'',reps:s.reps||'',rir:'',load:s.kg||''}))};if(e.note)o.note=e.note;return o;}).filter(e=>e.sets.length);
+  const nom=(_lw.nom||'').trim()||'Séance libre',dur=_lwSec();
+  showWorkoutSaveOverlay('Enregistrement de ta séance…',0,0);
+  const{error}=await db.from('train_logs').insert({coach_id:clientData.coach_id,client_id:clientData.id,session_name:nom,date:_lw.date||today(),type:'strength',exercises});
+  if(error){hideWorkoutSaveOverlay();console.error('[LW SAVE]',error);toast('Enregistrement impossible — ta séance est gardée, réessaie');return;}
+  const{data:tl}=await db.from('train_logs').select('*').eq('client_id',clientData.id).order('date',{ascending:false}).limit(200);
+  if(tl)trainLogs=tl;
+  try{await awardPoints('workout_complete',50,{session:nom});}catch(e){}
+  hideWorkoutSaveOverlay();
+  _lw=null;_lwRest=null;_lwSave();clearInterval(_lwTick);
+  const el=document.getElementById('lwScreen');if(el)el.remove();document.body.classList.remove('lw-on');
+  trainSubTab='list';switchTab('Train');
+  openModal(`<div class="bib-fiche" style="text-align:center"><div class="bib-f-t" style="padding:0">Séance terminée</div>
+    <div class="lw-stats" style="margin:14px 0"><div><span>Durée</span><b>${_lwDur(dur)}</b></div><div><span>Volume</span><b>${_lwFmt(st.vol)} kg</b></div><div><span>Séries</span><b>${st.n}</b></div></div>
+    <button class="btn-gold" onclick="closeModal()">Fermer</button></div>`);
+}
+
+/* ---- Choix des exercices (plein écran, sélection multiple) ---- */
+function lwPick(){
+  _lwSel=[];_lwPickQ='';_lwPickMu='';_lwPickEq='';_lwPickSearch=false;_lwPickFilt=false;_lwPickMax=40;
+  let el=document.getElementById('lwPick');if(!el){el=document.createElement('div');el.id='lwPick';document.body.appendChild(el);}
+  el.style.display='flex';
+  el.innerHTML=`<div class="lw-top"><button class="lw-ib" onclick="lwPickClose()" aria-label="Fermer">${ico('x',24)}</button><div class="lw-pt">Ajouter des exercices</div>
+    <button class="lw-ib" onclick="_lwPickSearch=!_lwPickSearch;renderLwPickHead()" aria-label="Rechercher">${ico('search',22)}</button>
+    <button class="lw-ib" onclick="_lwPickFilt=!_lwPickFilt;renderLwPickHead()" aria-label="Filtrer">${ico('list-filter',22)}</button></div>
+    <div id="lwPickHead"></div><div class="lw-pbody" id="lwPickBody"><div class="empty"><div class="empty-text">Chargement des exercices…</div></div></div><div id="lwPickBtn"></div>`;
+  renderLwPickHead();
+  loadBiblio().then(ok=>{if(!ok){document.getElementById('lwPickBody').innerHTML=_loadFailMsg('La bibliothèque');return;}renderLwPickList();});
+}
+function lwPickClose(){const el=document.getElementById('lwPick');if(el)el.style.display='none';}
+function renderLwPickHead(){
+  const h=document.getElementById('lwPickHead');if(!h)return;
+  h.innerHTML=(_lwPickSearch?`<div class="bib-search" style="margin:4px 16px 10px">${ico('search')}<input type="search" id="lwQ" placeholder="Rechercher un exercice" value="${_e(_lwPickQ)}" oninput="_lwPickQ=this.value;_lwPickMax=40;renderLwPickList()" autocomplete="off"></div>`:'')
+    +(_lwPickFilt?`<div class="bib-eqs" style="margin:0 0 10px;padding:0 16px">${BIB_EQUIPS.map((q,k)=>`<button class="bib-eq${_lwPickEq===q?' on':''}" onclick="_lwPickEq=_lwPickEq===BIB_EQUIPS[${k}]?'':BIB_EQUIPS[${k}];renderLwPickHead();renderLwPickList()">${_e(q)}</button>`).join('')}</div>`:'')
+    +`<div class="bib-mus lw-mus">${BIB_MUSCLES.map((m,k)=>{const s=muscleImgSrc(m),on=_lwPickMu===m;
+      return`<button class="bib-mu${on?' on':''}" onclick="_lwPickMu=_lwPickMu===BIB_MUSCLES[${k}]?'':BIB_MUSCLES[${k}];_lwPickMax=40;renderLwPickHead();renderLwPickList()"><span class="bib-mu-img">${s?`<img src="${s}" alt="" loading="lazy" referrerpolicy="no-referrer">`:ico('dumbbell')}</span><span class="bib-mu-l">${_e(m)}</span></button>`;}).join('')}</div>`;
+  if(_lwPickSearch){const q=document.getElementById('lwQ');if(q&&!_lwPickQ)setTimeout(()=>q.focus(),50);}
+}
+function _lwCard(x){const i=_biblio.indexOf(x),sel=_lwSel.includes(i);
+  return`<div class="lw-card${sel?' sel':''}" onclick="lwPickToggle(${i})"><div class="lw-cimg">${_lwThumb(x)}<button class="lw-q" onclick="event.stopPropagation();openBibExo(${i})" aria-label="Fiche">${sel?ico('check',20):'?'}</button></div>
+    <div class="lw-ct"><b>${_e(x.nom)}</b><span>${_e(x.muscle)}</span></div></div>`;}
+function renderLwPickList(){
+  const b=document.getElementById('lwPickBody');if(!b||!_biblio)return;
+  const q=normExo(_lwPickQ);
+  const ok=x=>(!_lwPickMu||x.muscle===_lwPickMu)&&(!_lwPickEq||(_lwPickEq==='Autre'?!BIB_EQUIPS.slice(0,-1).includes(x.equip):x.equip===_lwPickEq))&&(!q||normExo(x.nom).includes(q));
+  // Récemment faits : exercices des dernières séances, du plus récent au plus ancien
+  const vus=[],rec=[];
+  (trainLogs||[]).forEach(l=>(l.exercises||[]).forEach(e=>{const n=normExo(e.nom);if(vus.includes(n))return;vus.push(n);const x=_biblio.find(b=>normExo(b.nom)===n);if(x&&ok(x))rec.push(x);}));
+  const recents=rec.slice(0,6),tous=_biblio.filter(ok);
+  let h='';
+  if(recents.length&&!q)h+=`<div class="lw-sec">Récemment faits</div><div class="lw-cards">${recents.map(_lwCard).join('')}</div>`;
+  h+=`<div class="lw-sec">${_lwPickMu||'Tous les exercices'} <span>${tous.length}</span></div>`;
+  h+=tous.length?`<div class="lw-cards">${tous.slice(0,_lwPickMax).map(_lwCard).join('')}</div>`:`<div class="empty"><div class="empty-text">Aucun exercice ne correspond.</div></div>`;
+  if(tous.length>_lwPickMax)h+=`<button class="lw-big2" style="margin:6px 16px 16px;width:calc(100% - 32px)" onclick="_lwPickMax+=40;renderLwPickList()">Afficher plus</button>`;
+  b.innerHTML=h+'<div style="height:90px"></div>';
+  const btn=document.getElementById('lwPickBtn');
+  btn.innerHTML=_lwSel.length?`<button class="lw-big lw-float" onclick="lwPickAdd()">Ajouter ${_lwSel.length>1?_lwSel.length+' exercices':'un exercice'}</button>`:'';
+}
+function lwPickToggle(i){const k=_lwSel.indexOf(i);if(k>=0)_lwSel.splice(k,1);else _lwSel.push(i);renderLwPickList();}
+function lwPickAdd(){
+  _lwSel.forEach(i=>{const x=_biblio[i];if(!x)return;const prev=_lwPrev(x.nom);const n=Math.max(prev.length,3);
+    _lw.exos.push({nom:x.nom,muscle:x.muscle,video:x.video||'',note:'',rest:0,sets:Array.from({length:Math.min(n,8)},(_,k)=>_lwNewSet(prev,k))});});
+  _lwOpen=_lw.exos.length-_lwSel.length;_lwSel=[];_lwSave();lwPickClose();renderLw();
+}
+
 function _quitEdit(){
   if(_ed&&_ed.dirty&&!confirm('Quitter sans enregistrer tes modifications ?'))return false;
   _ed=null;_pickFor=null;return true;
@@ -2896,9 +3184,10 @@ function renderTrainLanding(){
   document.getElementById('trainTitle').textContent='Entraînement';
   {const tb=document.getElementById('trainBack');if(tb)tb.style.display='none';}   // onglet principal : pas de retour
   const swb=document.getElementById('startWorkoutBtn');if(swb)swb.remove();
-  let h=`<div class="pg-sub" style="margin:-10px 0 18px">Ton programme, tes activités libres et ton historique.</div>`;
-  // Bouton activité libre (équivalent du "Tracking alimentaire" côté nutrition)
-  h+=`<div style="display:flex;gap:10px;margin-bottom:22px">
+  let h='';
+  if(!lightUI())h+=`<div class="pg-sub" style="margin:-10px 0 18px">Ton programme, tes activités libres et ton historique.</div>`;
+  // Bouton activité libre (équivalent du "Tracking alimentaire" côté nutrition) — pas pour Light
+  if(!lightUI())h+=`<div style="display:flex;gap:10px;margin-bottom:22px">
     <button class="btn-outline" style="flex:1" onclick="trainSubTab='activites';renderTrainPreview()"><i data-ico=activity></i>Activité libre</button>
     <button class="btn-outline" style="flex:1" onclick="histMode='sessions';trainSubTab='historique';renderTrainPreview()"><i data-ico=history></i>Historique</button>
   </div>`;
@@ -2936,17 +3225,15 @@ function renderTrainLanding(){
   // FITZONE Light : bibliothèque + programmes créés par le client (après ceux du coach dans programs)
   if(lightUI()){
     _libreMenage();
-    h+=`<div class="lt-actions">
-      <button class="lt-act" onclick="newSeanceLibre()"><span class="hm-ico">${ico('play')}</span><span class="lt-act-t">Nouvelle séance</span><span class="lt-act-s">Choisis tes exercices et lance-toi</span></button>
-      <button class="lt-act" onclick="newPersoProgram()"><span class="hm-ico">${ico('list')}</span><span class="lt-act-t">Créer un programme</span><span class="lt-act-s">Plusieurs séances à suivre dans la durée</span></button>
-    </div>`;
+    h+=`<button class="btn-gold" style="margin-bottom:10px" onclick="newSeanceLibre()">${_lw?'Reprendre la séance en cours':'Nouvelle séance'}</button>
+      <button class="btn-outline" onclick="newPersoProgram()">Créer un programme</button>`;
     h+=`<div class="sec-title">Mes programmes</div>`;
     const off=_coachPrograms.length;
     if(!_persoPrograms.length&&_loadFailed.perso)h+=_loadFailMsg('Tes programmes');
-    else if(!_persoPrograms.length)h+=`<div class="card" style="text-align:center;color:var(--text2);font-size:14px">Aucun programme pour l'instant. Un programme regroupe plusieurs séances à refaire chaque semaine.</div>`;
+    else if(!_persoPrograms.length)h+=`<div class="lt-vide">Aucun programme pour l'instant.</div>`;
     h+=_persoPrograms.map((p,i)=>{const nb=(p.jours||[]).length;
-      return`<div class="plan-card fade-up hm-click" style="animation-delay:${Math.min(i*.05,.2)}s" onclick="currentProgIdx=${off+i};trainSubTab='programme';seanceOpen=false;renderTrainPreview()">
-        <div class="hm-row"><div class="hm-ico"><i data-ico=dumbbell></i></div><div class="hm-txt"><div class="hm-t">${_e(p.nom)}</div><div class="hm-s">${nb} séance${nb>1?'s':''}</div></div><i data-ico=chevron-right class="hm-chev"></i></div></div>`;}).join('');
+      return`<button class="lt-prog" onclick="currentProgIdx=${off+i};trainSubTab='programme';seanceOpen=false;renderTrainPreview()"><span><b>${_e(p.nom)}</b><small>${nb} séance${nb>1?'s':''}</small></span>${ico('chevron-right')}</button>`;}).join('');
+    h+=`<button class="lt-link" onclick="histMode='sessions';trainSubTab='historique';renderTrainPreview()">Historique de mes séances</button>`;
   }
   // Programme assigné par le coach
   if(!_coachPrograms.length&&_loadFailed.programs){
