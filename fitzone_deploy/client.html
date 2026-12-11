@@ -1406,7 +1406,7 @@ body.lq-on .tab-bar{display:none}
 .fz-ask-box{position:relative;width:100%;max-width:520px;background:var(--white);border-radius:22px 22px 0 0;padding:22px 20px max(20px,env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.9,.3,1)}
 .fz-ask.show .fz-ask-bg{opacity:1}.fz-ask.show .fz-ask-box{transform:none}
 .fz-ask-t{font-size:19px;font-weight:800;color:var(--text)}
-.fz-ask-x{font-size:15px;color:var(--text2);line-height:1.5;margin-top:6px}
+.fz-ask-x{font-size:15px;color:var(--text2);line-height:1.5;margin-top:6px;white-space:pre-line}
 .fz-ask-b{display:flex;flex-direction:column;gap:8px;margin-top:18px}.fz-ask-b button{margin:0}
 .fz-ask-danger{min-height:48px;border:none;border-radius:12px;background:#c03030;color:#fff;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
 /* Enregistrer la séance */
@@ -1474,6 +1474,18 @@ body.lq-on .tab-bar{display:none}
 .rp-it-m{font-size:12px;color:var(--text3);margin-top:2px}
 .rp-note{font-size:12.5px;color:var(--text3);line-height:1.45;margin:16px 2px}
 .cm-st-r{gap:0;justify-content:space-between}
+
+/* Fil communauté plein écran (façon Lyfta) */
+.cm-post{margin:0 -20px 10px;border:none;border-radius:0;box-shadow:none}
+.cm-post .cm-hd{padding:16px 20px 0}
+.cm-post .cm-ti{font-size:22px;padding:14px 20px 0}
+.cm-post .cm-tx{font-size:16px;padding:6px 20px 0}
+.cm-post .cm-st{padding:14px 20px 16px}.cm-post .cm-st b{font-size:20px}
+.cm-post .cm-car img{aspect-ratio:3/4}
+.cm-post .cm-ex{margin:0 20px}
+.cm-post .cm-ac{margin-top:0;padding:6px 12px 10px;border-top:none}
+.cm-post .cm-ph+.cm-ac,.cm-post .cm-ex+.cm-ac{margin-top:6px}
+.le-note{font-size:12.5px;color:var(--text3);line-height:1.45;margin-top:10px}.le-note:empty{display:none}
 </style>
 </head>
 <body>
@@ -3421,13 +3433,31 @@ function lwEndPhoto(inp){
   const f=inp.files&&inp.files[0];if(!f)return;
   const img=new Image();img.onload=()=>{_fin.photo=img;_fin.sel='photo';renderLeTpl();};img.src=URL.createObjectURL(f);inp.value='';
 }
-function _storyBlob(){return new Promise(r=>storyCanvas(_fin.sel).toBlob(r,'image/png'));}
+// Rogne le vide transparent autour d'un autocollant (sinon il arrive énorme dans Instagram)
+function _rogner(c){
+  const x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data;let t=c.height,l=c.width,r=0,bo=0;
+  for(let y=0;y<c.height;y+=2)for(let i=0;i<c.width;i+=2)if(d[(y*c.width+i)*4+3]>8){if(y<t)t=y;if(y>bo)bo=y;if(i<l)l=i;if(i>r)r=i;}
+  if(r<=l||bo<=t)return c;const m=24;l=Math.max(0,l-m);t=Math.max(0,t-m);r=Math.min(c.width,r+m);bo=Math.min(c.height,bo+m);
+  const o=document.createElement('canvas');o.width=r-l;o.height=bo-t;o.getContext('2d').drawImage(c,l,t,o.width,o.height,0,0,o.width,o.height);return o;
+}
+function _storyBlob(){return new Promise(r=>{let c=storyCanvas(_fin.sel);if(STORY_TRANSP[_fin.sel])c=_rogner(c);c.toBlob(r,'image/png');});}
 async function lwShare(){
   if(!_fin)return;if(_fin.sel==='photo'&&!_fin.photo){document.getElementById('lePhoto').click();return;}
+  if(STORY_TRANSP[_fin.sel]){
+    // Un PNG transparent partagé comme fichier arrive sur fond noir dans Instagram : on le copie, puis on le colle dans la story.
+    try{
+      if(!(navigator.clipboard&&window.ClipboardItem))throw new Error('presse-papier');
+      await navigator.clipboard.write([new ClipboardItem({'image/png':_storyBlob()})]);
+      await fzAsk({titre:'Autocollant copié',texte:'1. Ouvre Instagram et crée ta story avec ta photo ou ta vidéo.\n2. Touche « Aa », puis appuie longuement et choisis « Coller ».\nL\'autocollant se pose sans fond : déplace-le et agrandis-le avec deux doigts.',boutons:[{l:'Ouvrir Instagram',v:'ig',style:'gold'},{l:'OK',v:null}]}).then(v=>{if(v==='ig')location.href='instagram://story-camera';});
+      return;
+    }catch(e){console.warn('[COPIE]',e);toast('Copie impossible ici : enregistre l\'image, puis ajoute-la comme autocollant');lwSaveImg();return;}
+  }
   const blob=await _storyBlob();const f=new File([blob],'fitzone-seance.png',{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
   lwSaveImg(blob);
 }
+function _leBtn(){const b=document.getElementById('leShareBtn');if(b&&_fin){b.innerHTML=STORY_TRANSP[_fin.sel]?ico('copy',18)+' Copier l\'autocollant':ico('share',18)+' Partager';}
+  const n=document.getElementById('leNote');if(n&&_fin)n.textContent=STORY_TRANSP[_fin.sel]?'Format sans fond : il se colle par-dessus ta photo ou ta vidéo dans la story Instagram.':'';}
 async function lwSaveImg(blob){
   if(!_fin)return;if(_fin.sel==='photo'&&!_fin.photo){document.getElementById('lePhoto').click();return;}
   blob=blob instanceof Blob?blob:await _storyBlob();
@@ -3588,7 +3618,7 @@ function lwEndOpen(d){
     ${prs.length?`<div class="le-h">${prs.length} record${prs.length>1?'s':''} battu${prs.length>1?'s':''}</div><div class="le-prs">${prs.map(p=>`<div class="le-pr"><div class="le-pr-b">PR</div><div class="le-pr-x"><b>${_e(p.nom)}</b><span>${_e(p.l)} : ${_e(p.val)}${p.avant?` <i>(avant ${_e(p.avant)})</i>`:''}</span></div></div>`).join('')}</div>`:''}
     <div class="le-h">Partager en story</div>
     <div class="le-tpl" id="leTpl"></div>
-    <div class="le-acts"><button class="btn-gold" onclick="lwShare()">${ico('share',18)} Partager</button><button class="btn-outline" onclick="lwSaveImg()">Enregistrer l'image</button></div>
+    <div class="le-note" id="leNote"></div><div class="le-acts"><button class="btn-gold" id="leShareBtn" onclick="lwShare()">${ico('share',18)} Partager</button><button class="btn-outline" onclick="lwSaveImg()">Enregistrer l'image</button></div>
     <input type="file" id="lePhoto" accept="image/*" style="display:none" onchange="lwEndPhoto(this)">
     <div class="le-h">Exercices</div>
     <div class="le-ex">${d.exos.map(e=>`<div><b>${_e(e.nom)}</b><span>${e.n} série${e.n>1?'s':''}${e.best?' · meilleure '+_e(e.best):''}</span></div>`).join('')}</div>
@@ -3605,7 +3635,7 @@ function renderLeTpl(){
   box.innerHTML=list.map(([k,l])=>{let src='';if(k!=='photo'||_fin.photo){const c=storyCanvas(k);src=c.toDataURL('image/png');}
     return`<button class="le-tp${_fin.sel===k?' on':''}${STORY_TRANSP[k]?' damier':''}" onclick="lwTpl('${k}')">${src?`<img src="${src}" alt="">`:`<span class="le-tp-ph">${ico('camera',22)}<br>Choisir une photo</span>`}<em>${l}</em></button>`;}).join('')
     +(_fin.photo?`<button class="le-tp" onclick="document.getElementById('lePhoto').click()"><span class="le-tp-ph">${ico('camera',22)}<br>Autre photo</span><em>Changer</em></button>`:'');
-  icoHydrate(box);
+  icoHydrate(box);_leBtn();
 }
 
 /* Silhouettes avant / arrière : muscles travaillés colorés selon le nombre de séries */
@@ -3736,7 +3766,7 @@ function storyCanvas(kind){
 
 /* ===== COMMUNAUTÉ ===== */
 let _commu={posts:[],profils:{},likes:{},nbCom:{},fin:false,charge:false};
-function _quand(iso){const d=new Date(iso),n=new Date(),diff=(n-d)/1000;if(diff<60)return'à l\'instant';if(diff<3600)return'il y a '+Math.floor(diff/60)+' min';if(diff<86400)return'il y a '+Math.floor(diff/3600)+' h';return d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+function _quand(iso){const d=new Date(iso),n=new Date(),diff=(n-d)/1000,h=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});if(diff<60)return'À l\'instant';if(diff<3600)return'Il y a '+Math.floor(diff/60)+' min';const j=x=>x.toDateString(),hier=new Date(n);hier.setDate(n.getDate()-1);if(j(d)===j(n))return'Aujourd\'hui à '+h;if(j(d)===j(hier))return'Hier à '+h;return d.toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'})+' à '+h;}
 function _durCourt(s){s=+s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+String(m).padStart(2,'0'):m+' min';}
 async function renderCommu(recharger){
   const el=document.getElementById('commuContent');if(!el)return;
