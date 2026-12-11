@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { clientAdmin, exigerCoach, Refus, reponseRefus } from "../_shared/securite.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
-const SENDER = "Fitzone Evolution <noreply@xn--fitzone-volution-iqb.fr>";
+const SENDER = "Fitzone Evolution <noreply@fitzone-evolution.cloud>";
 const CLIENT_LOGIN_BASE = "https://fitval.github.io/FITZONE-EVOLUTION/fitzone_deploy/client-login.html";
 
 const corsHeaders = {

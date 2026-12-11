@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { clientAdmin, exigerCoach, Refus } from "../_shared/securite.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
-const SENDER = "Fitzone Evolution <noreply@xn--fitzone-volution-iqb.fr>";
+const SENDER = "Fitzone Evolution <noreply@fitzone-evolution.cloud>";
 
 // Seules pages de retour acceptées quand l'appel ne vient pas d'un coach connecté.
 // Les variantes sans .html sont servies par GitHub Pages (signet, adresse tapée) : sans elles,

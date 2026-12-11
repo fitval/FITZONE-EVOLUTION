@@ -14,7 +14,7 @@ import { clientAdmin } from "../_shared/securite.ts";
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const TURNSTILE_SECRET_KEY = Deno.env.get("TURNSTILE_SECRET_KEY");
 const LIGHT_COACH_ID = Deno.env.get("LIGHT_COACH_ID");
-const SENDER = "Fitzone Evolution <noreply@xn--fitzone-volution-iqb.fr>";
+const SENDER = "Fitzone Evolution <noreply@fitzone-evolution.cloud>";
 const CLIENT_LOGIN_BASE = "https://fitval.github.io/FITZONE-EVOLUTION/fitzone_deploy/client-login.html";
 const LIMITE_PAR_HEURE = 60;
 

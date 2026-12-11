@@ -14,7 +14,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
-const SENDER = "Fitzone Evolution <noreply@xn--fitzone-volution-iqb.fr>";
+const SENDER = "Fitzone Evolution <noreply@fitzone-evolution.cloud>";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
