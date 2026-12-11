@@ -380,6 +380,13 @@ body {
   margin-bottom: 16px;
 }
 
+/* ===== UNE QUESTION PAR PAGE ===== */
+.pg-off { display: none !important; }
+.pg-in { animation: stepIn 0.3s cubic-bezier(0.4,0,0.2,1); }
+body.pg-mode .step .form-label { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+#pageErr { color: #dc2626; font-size: 13px; font-weight: 600; text-align: center; margin-top: 14px; }
+#pageErr:empty { display: none; }
+
 /* ===== NAV BOTTOM ===== */
 .nav-bottom {
   position: fixed;
@@ -1014,13 +1021,14 @@ body {
         <div class="recap-grid" id="recapNutrition"></div>
       </div>
     </div>
+    <div id="pageErr"></div>
 
   </div>
 
   <!-- NAV -->
   <div class="nav-bottom">
     <button class="btn-back" id="btnBack" onclick="prevStep()" style="display:none">← Retour</button>
-    <button class="btn-next" id="btnNext" onclick="nextStep()">Continuer →</button>
+    <button class="btn-next" id="btnNext" onclick="nextStep()">Continuer</button>
   </div>
 
 </div>
@@ -1124,7 +1132,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   await chargerQuestionsCoach();
   showState('app');
   restaurerBrouillon();
-  updateProgress();
+  initPager();
 });
 
 // Questions extras + personnalisation v2 définies par le coach (aussi après la signature du contrat).
@@ -1157,7 +1165,7 @@ function sauverBrouillon() {
         champs[el.id] = (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value;
       });
       localStorage.setItem(BROUILLON_CLE, JSON.stringify({
-        t: Date.now(), step: currentStep, champs, selectedValues, selectedDays, selectedExclusions
+        t: Date.now(), step: currentStep, page: pageIdx, champs, selectedValues, selectedDays, selectedExclusions
       }));
     } catch (e) { /* stockage plein ou indisponible : pas de brouillon */ }
   }, 400);
@@ -1496,42 +1504,137 @@ function showState(s) {
 }
 
 function updateProgress() {
-  const pct = (currentStep / TOTAL_STEPS) * 100;
-  document.getElementById('progressFill').style.width = pct + '%';
-  document.getElementById('stepPill').textContent = currentStep + ' / ' + TOTAL_STEPS;
-
-  const labels = document.querySelectorAll('.prog-label');
-  labels.forEach((l, i) => l.classList.toggle('active', i === currentStep - 1));
-
-  document.getElementById('btnBack').style.display = currentStep > 1 ? 'block' : 'none';
+  const n = PAGES.length || TOTAL_STEPS, i = PAGES.length ? pageIdx + 1 : currentStep;
+  document.getElementById('progressFill').style.width = (i / n * 100) + '%';
+  document.getElementById('stepPill').textContent = i + ' / ' + n;
+  document.querySelectorAll('.prog-label').forEach((l, k) => l.classList.toggle('active', k === currentStep - 1));
+  document.getElementById('btnBack').style.display = i > 1 ? 'block' : 'none';
   const btnNext = document.getElementById('btnNext');
-  if (currentStep === TOTAL_STEPS) {
-    btnNext.textContent = '✅ Envoyer mon questionnaire';
-    btnNext.classList.add('gold');
-  } else {
-    btnNext.textContent = 'Continuer →';
-    btnNext.classList.remove('gold');
-  }
+  if (i === n) { btnNext.textContent = 'Envoyer mon questionnaire'; btnNext.classList.add('gold'); }
+  else { btnNext.textContent = 'Continuer'; btnNext.classList.remove('gold'); }
 }
 
-async function nextStep() {
-  if (!validateStep()) return;
-  if (currentStep === TOTAL_STEPS) { await submitForm(); return; }
-
-  document.getElementById('step-' + currentStep).classList.remove('active');
-  currentStep++;
-  document.getElementById('step-' + currentStep).classList.add('active');
+/* ===== Une question par page =====
+   Les 6 étapes et leurs champs ne changent pas (mêmes réponses envoyées) : on n'en affiche qu'une question à la fois.
+   Les questions ajoutées par le coach (dashboard) prennent chacune leur page ; celles qu'il masque sont sautées. */
+let PAGES = [], pageIdx = 0, _pagerReady = false;
+const Q_REQ_IDS = ['birthDate', 'sex', 'height', 'weight', 'whyFitzone', 'sessionDuration', 'mealHabits', 'favoriteFoods'];
+const Q_REQ_CHOIX = { mainGoal: 'Choisis ton objectif principal.', motivation: 'Indique ta motivation sur 10.', experienceLevel: 'Choisis ton niveau.', activityLevel: "Choisis ton niveau d'activité.", dietType: 'Choisis ton régime alimentaire.', mealsPerDay: 'Choisis ton nombre de repas.', prepTime: 'Choisis ton temps de préparation.' };
+function _unitVisible(u) {
+  if (u.style.display === 'none') return false;
+  if (u.matches('.form-row, .form-row-3')) return [...u.querySelectorAll('.form-group')].some(f => f.style.display !== 'none');
+  return true;
+}
+function _allReadonly(u) {
+  const f = [...u.querySelectorAll('input, select, textarea')];
+  return f.length > 0 && f.every(x => x.readOnly);
+}
+function buildPages() {
+  PAGES = [];
+  for (let s = 1; s <= TOTAL_STEPS; s++) {
+    const step = document.getElementById('step-' + s);
+    const units = []; let recap = null, tete = [];
+    const ajoute = el => { if (_unitVisible(el)) { units.push({ els: [...tete, el], anchor: el }); tete = []; } };
+    [...step.children].forEach(el => {
+      if (el.matches('.step-eyebrow, .step-title, .step-desc')) return;
+      if (recap) { recap.push(el); return; }
+      if (s === TOTAL_STEPS && el.matches('.section-divider')) { recap = [el]; return; }
+      if (el.matches('.section-divider, .section-heading')) { tete.push(el); return; }
+      if (el.id === 'extraQuestionsContainer') {
+        [...el.children].forEach(c => { if (c.matches('.section-heading')) tete.push(c); else ajoute(c); });
+        return;
+      }
+      ajoute(el);
+    });
+    const pages = [];
+    units.forEach(u => {
+      const der = pages[pages.length - 1];
+      const ro = _allReadonly(u.anchor);
+      const excl = u.anchor.matches('.excl-section') && u.anchor.dataset.fid !== 'exclSection_ustensiles';
+      // Prénom / nom / email (non modifiables) s'affichent avec la question suivante ; les exclusions alimentaires
+      // (viandes, poissons, laitiers…) forment une seule question.
+      if (der && (der.ro || (excl && der.excl))) { der.els.push(...u.els); der.ro = der.ro && ro; return; }
+      pages.push({ step: s, els: u.els.slice(), ro, excl });
+    });
+    if (tete.length && pages.length) pages[pages.length - 1].els.push(...tete);
+    PAGES.push(...pages);
+    if (recap) PAGES.push({ step: s, els: recap, recap: true });
+  }
+}
+function showPage(i) {
+  i = Math.max(0, Math.min(i, PAGES.length - 1));
+  pageIdx = i;
+  const p = PAGES[i];
+  currentStep = p.step;
+  document.querySelectorAll('#appState .step').forEach(st => st.classList.toggle('active', st.id === 'step-' + p.step));
+  const step = document.getElementById('step-' + p.step);
+  const premiere = PAGES.findIndex(q => q.step === p.step) === i;
+  step.querySelectorAll('.step-title, .step-desc').forEach(e => e.classList.toggle('pg-off', !premiere));
+  PAGES.filter(q => q.step === p.step).forEach(q => q.els.forEach(e => e.classList.add('pg-off')));
+  p.els.forEach(e => e.classList.remove('pg-off'));
+  step.classList.remove('pg-in'); void step.offsetWidth; step.classList.add('pg-in');
+  if (p.recap) buildRecap();
+  document.getElementById('pageErr').textContent = '';
   updateProgress();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  if (currentStep === TOTAL_STEPS) buildRecap();
+  window.scrollTo({ top: 0 });
+  sauverBrouillon();
+}
+function pageErr(msg) { document.getElementById('pageErr').textContent = msg; return false; }
+function validatePage() {
+  const p = PAGES[pageIdx]; if (!p) return true;
+  const dans = el => p.els.some(e => e.contains(el));
+  const a = sel => p.els.some(e => e.matches(sel) || e.querySelector(sel));
+  for (const id of Q_REQ_IDS) {
+    const el = document.getElementById(id);
+    if (el && dans(el) && !String(el.value || '').trim()) return pageErr('Réponds à cette question pour continuer.');
+  }
+  for (const [n, msg] of Object.entries(Q_REQ_CHOIX)) if (!selectedValues[n] && a(`[onclick*="'${n}'"]`)) return pageErr(msg);
+  if (a('[onclick^="toggleDay"]') && !selectedDays.length) return pageErr("Choisis au moins un jour d'entraînement.");
+  for (const e of p.els) for (const el of [e, ...e.querySelectorAll('[data-required="1"]')]) {
+    if (!el.matches('[data-required="1"]') || el.type === 'file') continue;
+    if (!String(el.value || '').trim()) return pageErr('Cette question est obligatoire.');
+  }
+  return true;
+}
+function initPager() {
+  buildPages();
+  if (!PAGES.length) { updateProgress(); return; }
+  document.body.classList.add('pg-mode');
+  let depart = 0;
+  try {
+    const b = JSON.parse(localStorage.getItem(BROUILLON_CLE) || 'null');
+    if (b) {
+      if (Number.isInteger(b.page) && PAGES[b.page] && PAGES[b.page].step === b.step) depart = b.page;
+      else { const k = PAGES.findIndex(q => q.step === (b.step || 1)); if (k > 0) depart = k; }
+    }
+  } catch (e) {}
+  showPage(depart);
+  _pagerReady = true;
+}
+// Une question à choix unique, seule sur sa page : on passe à la suivante dès qu'elle est choisie.
+function _autoNext() {
+  if (!_pagerReady) return;
+  const p = PAGES[pageIdx]; if (!p) return;
+  if (p.els.some(e => e.querySelector('input:not([type=radio]):not([type=hidden]), textarea, select'))) return;
+  clearTimeout(window._autoNextT);
+  window._autoNextT = setTimeout(nextStep, 280);
+}
+// Entrée dans un champ = Continuer (pas dans un texte long)
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !_pagerReady || !e.target.matches || !e.target.matches('#appState input')) return;
+  e.preventDefault(); nextStep();
+});
+
+async function nextStep() {
+  if (!PAGES.length) return;
+  if (!validatePage()) return;
+  if (pageIdx === PAGES.length - 1) { await submitForm(); return; }
+  if (PAGES[pageIdx + 1].step !== PAGES[pageIdx].step && !validateStep()) return;
+  showPage(pageIdx + 1);
 }
 
 function prevStep() {
-  document.getElementById('step-' + currentStep).classList.remove('active');
-  currentStep--;
-  document.getElementById('step-' + currentStep).classList.add('active');
-  updateProgress();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (pageIdx > 0) showPage(pageIdx - 1);
 }
 
 function validateStep() {
@@ -1634,7 +1737,7 @@ async function submitForm() {
     if (!(el.value || '').trim()) missingExtras.push(el.closest('.form-group')?.querySelector('.form-label')?.textContent || 'Champ requis');
   });
   if (missingExtras.length) {
-    btn.disabled = false; btn.textContent = '✅ Envoyer mon questionnaire';
+    btn.disabled = false; btn.textContent = 'Envoyer mon questionnaire';
     alert('Merci de remplir : ' + missingExtras.slice(0,3).join(', '));
     return;
   }
@@ -1650,7 +1753,7 @@ async function submitForm() {
     btn.textContent = '⏳ Envoi en cours…';
   } catch (e) {
     console.error('[QUESTIONNAIRE photos]', e);
-    btn.disabled = false; btn.textContent = '✅ Envoyer mon questionnaire';
+    btn.disabled = false; btn.textContent = 'Envoyer mon questionnaire';
     alert(e.message);
     return;
   }
@@ -1691,7 +1794,7 @@ async function submitForm() {
     // Redirection directe vers l'app client (accès aux modules en attente de validation coach)
     window.location.href = 'client.html';
   } catch (e) {
-    btn.disabled = false; btn.textContent = '✅ Envoyer mon questionnaire';
+    btn.disabled = false; btn.textContent = 'Envoyer mon questionnaire';
     alert('Erreur : ' + e.message);
   }
 }
@@ -1785,7 +1888,7 @@ async function proceedToQuestionnaire() {
   if (cs) cs.style.display = 'none';
   showState('app');
   restaurerBrouillon();
-  updateProgress();
+  initPager();
   window.scrollTo({ top: 0 });
 }
 
@@ -1793,12 +1896,14 @@ function selectChoice(el, name, value) {
   document.querySelectorAll(`[onclick*="'${name}'"]`).forEach(c => c.classList.remove('selected'));
   el.classList.add('selected');
   selectedValues[name] = value;
+  _autoNext();
 }
 
 function selectScale(name, value, btn) {
   document.querySelectorAll('#motivationScale .scale-btn').forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
   selectedValues[name] = value;
+  _autoNext();
 }
 
 function toggleDay(el, day) {
