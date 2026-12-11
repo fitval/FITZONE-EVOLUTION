@@ -13431,7 +13431,7 @@ async function deleteClientStart(id){
   const c=allClients.find(x=>x.id===id)||curClient;
   if(!c)return;
   const name=(c.first_name||'')+' '+(c.last_name||'');
-  if(!await fzConfirm('Supprimer le client '+name+' ?\n\nToutes ses données seront définitivement effacées (programmes, bilans, logs, plans...).',{ok:'Supprimer',danger:true}))return;
+  if(!await fzConfirm('Supprimer le client '+name+' ?\n\nSes données sont définitivement effacées : programmes, plans, bilans, journaux, messages, photos, publications et compte de connexion.\n\nSes paiements et contrats sont conservés à son nom (obligation comptable, 10 ans).',{ok:'Supprimer',danger:true}))return;
   // Double confirmation : retaper le prénom (ou SUPPRIMER si la fiche n'a pas de prénom)
   const attendu=String(c.first_name||'').trim()||'SUPPRIMER';
   const check=await fzPrompt('Pour confirmer, tape '+(c.first_name?'le prénom du client : ':'le mot : ')+attendu,'',{ok:'Supprimer définitivement',danger:true});
@@ -13440,29 +13440,20 @@ async function deleteClientStart(id){
 }
 
 async function deleteClientConfirmed(id){
+  // Fonction serveur supprimer-client : garde paiements et contrats, efface le reste et le compte de connexion.
   toast('Suppression en cours...');
-  // Delete all related data
-  const tables=['daily_logs','bilans','train_logs','plans','plans_full','programs','questionnaires','seances','roadmaps'];
-  const res=await Promise.all(tables.map(t=>
-    Promise.resolve(db.from(t).delete().eq('client_id',id)).then(r=>r,e=>({error:e}))
-  ));
-  const echecs=tables.filter((t,i)=>res[i]&&res[i].error);
-  if(echecs.length)console.warn('deleteClientConfirmed: tables en échec',echecs,res.filter(r=>r&&r.error).map(r=>r.error.message||r.error));
-  // Delete the client record
   let errMsg=null;
   try{
-    const{data,error}=await db.from('clients').delete().eq('id',id).select('id');
-    if(error)errMsg=error.message;else if(!data||!data.length)errMsg='suppression refusée';
+    const r=await fetch(SUPA+'/functions/v1/supprimer-client',{method:'POST',headers:await enTetesFonction(),body:JSON.stringify({client_id:id})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)errMsg=d.error||('erreur '+r.status);
   }catch(e){errMsg=(e&&e.message)||'erreur réseau';}
   if(errMsg){
-    toast('La fiche client N\'A PAS été supprimée : '+errMsg+(echecs.length?' — et '+echecs.length+' type(s) de données non supprimé(s) : '+echecs.join(','):''),'err');
-    await fzAlert('La fiche client n\'a pas été supprimée ('+errMsg+').'+(echecs.length?'\n\nCertaines données n\'ont pas pu être effacées : '+echecs.join(', ')+'.':'\n\nAttention : ses données liées (programmes, bilans, journaux…) ont pu être effacées.'));
-    return;
+    await fzAlert('La suppression n\'est pas allée au bout : '+errMsg+'.\n\nRéessaie : les étapes déjà faites ne sont pas refaites.');
+    await loadClients();return;
   }
-  if(echecs.length)toast('Client supprimé — données non effacées : '+echecs.join(','));
-  else toast('Client supprimé définitivement');
+  toast('Client supprimé définitivement');
   await loadClients();
-  // Go back to client list
   document.getElementById('detPage').classList.remove('show');
   showPage('clients',document.getElementById('nav-cl'));
 }
@@ -17535,6 +17526,10 @@ async function renderPaymentsPage(){
     </tr></thead>
     <tbody>${tbody}</tbody>
   </table></div>`;
+  // Paiements de clients supprimés : conservés pour la comptabilité, sous le nom enregistré à la suppression
+  const arch=_allPayments.filter(p=>!p.client_id).sort((a,b)=>a.due_date>b.due_date?-1:1);
+  if(arch.length)el.innerHTML+=`<div style="margin-top:22px"><div style="font-size:14px;font-weight:800;margin-bottom:4px">Clients supprimés</div><div style="font-size:12px;color:var(--text3);margin-bottom:8px">Paiements conservés pour la comptabilité (10 ans).</div>
+    <table style="width:100%;border-collapse:collapse"><thead><tr style="text-align:left;font-size:11.5px;color:var(--text3)"><th style="padding:6px 10px">Client</th><th style="padding:6px 10px">Échéance</th><th style="padding:6px 10px">Montant</th><th style="padding:6px 10px">Statut</th></tr></thead><tbody>${arch.map(p=>`<tr><td style="padding:7px 10px;border-top:1px solid var(--border);font-size:13px">${esc(p.client_nom||'Client supprimé')}</td><td style="padding:7px 10px;border-top:1px solid var(--border);font-size:13px">${p.due_date?new Date(p.due_date+'T12:00:00').toLocaleDateString('fr-FR'):'—'}</td><td style="padding:7px 10px;border-top:1px solid var(--border);font-size:13px">${eur(p.amount,2)}</td><td style="padding:7px 10px;border-top:1px solid var(--border);font-size:13px">${p.status==='paid'?'Soldé':p.status==='canceled'?'Annulé':'En attente'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function filterPayTable(q){
   q=q.toLowerCase().trim();
