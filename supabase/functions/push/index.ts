@@ -177,10 +177,16 @@ Deno.serve(async (req: Request) => {
         cle = evt === "like" ? "jaime" : "commentaires";
         donnees = { title: evt === "like" ? qui + " aime ta publication" : qui + " a commenté", body: evt === "like" ? apercu(p.titre) : donnees.body, tag: "fz-commu-" + postId };
       } else if (evt === "post") {
-        const { data: p } = await admin.from("posts").select("client_id, type, titre, created_at").eq("id", id).maybeSingle();
+        const { data: p } = await admin.from("posts").select("client_id, type, titre, created_at, audience").eq("id", id).maybeSingle();
         if (!p || String(p.client_id) !== moi.clientId || !recent(p.created_at)) return json({ ok: true, envoyes: 0 });
         const { data: abs } = await admin.from("commu_abonnements").select("suiveur").eq("suivi", moi.clientId).eq("statut", "accepte").limit(1000);
         cibles = (abs ?? []).map((a: Record<string, unknown>) => String(a.suiveur));
+        if (p.audience === "amis" && cibles.length) {
+          // Réservée aux amis : seulement les abonnés que l'auteur suit aussi
+          const { data: retour } = await admin.from("commu_abonnements").select("suivi").eq("suiveur", moi.clientId).eq("statut", "accepte").in("suivi", cibles);
+          const amis = new Set((retour ?? []).map((a: Record<string, unknown>) => String(a.suivi)));
+          cibles = cibles.filter((c) => amis.has(c));
+        }
         cle = "abonnements";
         donnees = { title: qui + (p.type === "repas" ? " a partagé un repas" : " a publié une séance"), body: apercu(p.titre), tag: "fz-post-" + id };
       } else if (evt === "abonne" || evt === "demande") {

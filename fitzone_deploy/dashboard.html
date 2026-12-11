@@ -1505,6 +1505,13 @@ body:has(#detPage.show) .toast{bottom:54px}
       <div class="cl">Tous les clients</div>
       <div id="adminClientsList" style="margin-top:12px"></div>
     </div>
+    <div class="card cp" style="margin-top:16px">
+      <div class="cl">Comptes inactifs</div>
+      <div style="font-size:12.5px;color:var(--text3);margin:6px 0 12px;line-height:1.5">FITZONE Light : email de rappel après 11 mois sans activité, puis suppression complète 30 jours plus tard (photos, données, compte). Les clients en coaching ne sont jamais supprimés ici : leurs paiements et contrats se gardent 10 ans.</div>
+      <div id="purgeRes" style="font-size:13.5px;margin-bottom:10px"></div>
+      <button class="btn btn-ghost" onclick="purgeInactifs('apercu')">Voir ce qui est concerné</button>
+      <button class="btn btn-danger" style="margin-left:6px" onclick="purgeInactifs('executer')">Envoyer les rappels et supprimer</button>
+    </div>
   </div>
 
   <!-- PAGE: RECRUITMENT — FORMS -->
@@ -3080,6 +3087,18 @@ const db=createClient(SUPA,KEY);
 })();
 
 // En-têtes des appels aux fonctions Edge : clé publique + jeton de la session en cours.
+async function purgeInactifs(mode){
+  if(mode==='executer'){const a=await purgeInactifs('apercu');if(!a)return;
+    if(!a.light_a_prevenir&&!a.light_a_supprimer){toast('Rien à faire');return;}
+    if(!(await fzConfirm(`${a.light_a_prevenir} rappel(s) à envoyer et ${a.light_a_supprimer} compte(s) FITZONE Light à supprimer définitivement.\nContinuer ?`,{ok:'Continuer',danger:true})))return;}
+  const el=document.getElementById('purgeRes');if(el)el.textContent='En cours…';
+  try{
+    const r=await fetch(SUPA+'/functions/v1/purge-inactifs',{method:'POST',headers:await enTetesFonction(),body:JSON.stringify({mode})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);
+    if(el)el.innerHTML=`Light à prévenir : <b>${d.light_a_prevenir}</b> · Light à supprimer : <b>${d.light_a_supprimer}</b> · Déjà prévenus : <b>${d.light_deja_prevenus}</b> · Coaching inactifs depuis 1 an (à traiter toi-même) : <b>${d.coaching_inactifs_a_traiter}</b>`+(mode==='executer'?`<br>Rappels envoyés : <b>${d.rappels_envoyes}</b> · Comptes supprimés : <b>${d.supprimes}</b>${d.echecs.length?' · Échecs : '+esc(d.echecs.join(', ')):''}`:'');
+    return d;
+  }catch(e){if(el)el.textContent='Impossible : '+e.message;return null;}
+}
 async function enTetesFonction(){
   const{data:{session}}=await db.auth.getSession();
   const h={'Content-Type':'application/json','apikey':KEY};

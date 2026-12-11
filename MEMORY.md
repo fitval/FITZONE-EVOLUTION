@@ -171,6 +171,12 @@
 
 ## Historique des sessions
 
+### Session 2026-12-11 (nuit) — Publications « Amis », comptes inactifs, profil des clients payants
+- **Public d'une publication** : `posts.audience` (`tous` | `amis`). Amis = abonnements acceptés dans les deux sens (`sont_amis`). Règle `peut_voir_publication(auteur, audience)` utilisée par `posts_lecture`, `peut_voir_post`, `photo_publiee`. Choix « Qui peut voir » (`_audHtml`) à l'enregistrement d'une séance et au partage d'un repas. `_abonnes` (qui me suit) → bouton « Amis ». La fonction `push` ne prévient que les amis pour une publication `amis`. Migration `20261211220000_audience_publications.sql`.
+- **Profil communauté** : la carte en haut du fil ouvre toujours le profil et le crée s'il n'existe pas (les clients payants n'en avaient pas : ils n'avaient jamais publié).
+- **Comptes inactifs** : `clients.derniere_activite` (mise à jour par `rpc noter_activite` à l'ouverture de l'app, une fois par heure) et `rappel_inactivite_at`. Fonction `purge-inactifs` (admin seulement, `--no-verify-jwt`, appelant vérifié par `exigerCoach({adminSeulement})`) : `apercu` (nombres) ou `executer`. Light : rappel par email à 335 jours, suppression complète à 365 jours si rappel depuis 28 jours ou plus (photos `communaute`, tables liées sans cascade, fiche, compte de connexion). Jamais si la fiche a des paiements ou des contrats. Coaching : seulement compté. Bouton dans Dashboard › Administration › Clients (carte « Comptes inactifs »). Pas encore planifiée : lancement à la main. Migration `20261211210000_inactivite.sql`.
+- Attention : supprimer une fiche client efface en cascade `payments` et `client_contracts` (à conserver 10 ans).
+
 ### Session 2026-12-11 (fin) — Profil communauté public/privé, photos d'exercices, menus
 - **Profil communauté** (`cmProfil(cid)`, écran `#cmPf`, z-index 165 sous `#cmDet`) : avatar, bio, compteurs, grille des publications, réglage « Profil privé » (`cmPrive`), demandes reçues (`cmAccepter` passe la demande à `accepte` et s'abonne en retour, `cmRefuser`). Ouverture : carte « Mon profil » en haut du fil, avatar/pseudo d'une publication ou d'un commentaire, menu « … ».
 - `commu_abonnements.statut` (`attente` | `accepte`) ; `communaute_profils.prive`. La base filtre la visibilité : `peut_voir(auteur)` (soi, admin, coach de l'auteur, profil public, ou abonnement accepté), utilisée par `posts`, `post_likes`, `post_commentaires` et `photo_publiee`. Migration `20261211200000_profils_prives.sql`.

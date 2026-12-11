@@ -1555,6 +1555,11 @@ body.lq-on .tab-bar{display:none}
 .pf-t{aspect-ratio:1;background:var(--bg);overflow:hidden;cursor:pointer}.pf-t img{width:100%;height:100%;object-fit:cover}
 .pf-tx{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;text-align:center;color:var(--gold)}.pf-tx b{font-size:12.5px;color:var(--text);line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.pf-tx span{font-size:11.5px;color:var(--text3)}
 .pf-dem-n{font-style:normal;color:#c03030;font-weight:700}
+
+.aud{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.aud button{display:grid;grid-template-columns:28px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;border:1.5px solid var(--border);background:var(--white);border-radius:14px;padding:12px 14px;font-family:inherit;cursor:pointer;color:var(--text2)}
+.aud button svg{grid-row:1/3}.aud button b{font-size:15px;color:var(--text)}.aud button span{font-size:12.5px;color:var(--text3)}
+.aud button.on{border-color:var(--gold);background:var(--gold-pale,#fbf6e9);color:var(--gold)}
 </style>
 </head>
 <body>
@@ -2406,6 +2411,8 @@ async function loadData(){
   {const bc=document.getElementById('btnChat');if(bc)bc.style.display=chatAllowed()?'':'none';}
   {const bk=document.getElementById('btnCalendar');if(bk)bk.style.display=lightUI()?'none':'';}   // roadmap préparée par le coach
   if(!chatAllowed())pushSync();
+  // Dernière activité (suppression des comptes inactifs après 1 an) : au plus une fois par heure
+  try{if(Date.now()-(+localStorage.getItem('fz_act')||0)>36e5)db.rpc('noter_activite').then(({error})=>{if(!error)localStorage.setItem('fz_act',String(Date.now()));});}catch(e){}
   if(location.hash==='#commu'){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>switchTab('Commu'),0);}
   if(chatAllowed()){loadChat();pushSync();if(location.hash==='#coach'){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>switchTab('Chat'),0);}}   // messagerie coach (non bloquant : l'app s'ouvre sans attendre le fil)
   if(trackerAllowed()){           // suivis d'habitudes : onglet ouvert par le coach (clients.show_tracker)
@@ -3601,7 +3608,7 @@ async function lwFinish(){
   }
   try{await loadBiblio();}catch(e){}
   const dur=_lwSec(),d=_finData(dur,st);
-  _sv={d,photos:[],titre:d.nom==='Séance libre'?'':d.nom,texte:'',publier:true};
+  _sv={d,photos:[],titre:d.nom==='Séance libre'?'':d.nom,texte:'',publier:true,audience:'tous'};try{await monProfilCommu(false);}catch(e){}
   let el=document.getElementById('lwSave');if(!el){el=document.createElement('div');el.id='lwSave';document.body.appendChild(el);}
   el.style.display='flex';renderLwSave();
 }
@@ -3615,7 +3622,8 @@ function renderLwSave(){
     <div class="sv-ph">${_sv.photos.map((p,i)=>`<div class="sv-th"><img src="${p.url}" alt=""><button onclick="svDelPhoto(${i})" aria-label="Retirer">${ico('x',14)}</button></div>`).join('')}${_sv.photos.length<6?`<label class="sv-add">${ico('camera',24)}<span>Ajouter</span><input type="file" accept="image/*" multiple onchange="svAddPhotos(this)" style="display:none"></label>`:''}</div>
     <div class="sv-lab">Commentaire</div>
     <textarea class="sv-txt" maxlength="1000" placeholder="Comment s'est passée ta séance ?" oninput="_sv.texte=this.value">${_e(_sv.texte)}</textarea>
-    <label class="sv-pub"><div><b>Publier dans la communauté</b><span>Tes photos, ton commentaire et le détail de ta séance seront visibles par les membres FITZONE.</span></div><input type="checkbox" ${_sv.publier?'checked':''} onchange="_sv.publier=this.checked"><i></i></label>
+    <label class="sv-pub"><div><b>Publier dans la communauté</b><span>Tes photos, ton commentaire et le détail de ta séance seront visibles selon le choix ci-dessous.</span></div><input type="checkbox" ${_sv.publier?'checked':''} onchange="_sv.publier=this.checked;document.getElementById('svAud').style.display=this.checked?'':'none'"><i></i></label>
+    <div id="svAud" style="${_sv.publier?'':'display:none'}">${_audHtml(_sv,'_sv')}</div>
     <button class="btn-gold" id="svGo" onclick="lwSaveGo()">Enregistrer</button>
     <button class="sv-del" onclick="lwAbandon()">Supprimer la séance</button>
   </div>`;
@@ -3682,7 +3690,7 @@ async function lwSaveGo(){
       if(prof){
         const donnees={dur:d.dur,vol:Math.round(d.vol),series:d.series,offre:clientData.offre||'coaching',prs:d.prs.map(p=>({nom:p.nom,l:p.l,val:p.val})),muscles:d.muscles,
           exos:_lw.exos.map(e=>({nom:e.nom,muscle:_musDe(e),sets:e.sets.filter(s=>s.done).map(s=>{const o={kg:s.kg||'',reps:s.reps||''};if(s.prl&&s.prl.length)o.pr=s.prl;return o;})})).filter(e=>e.sets.length)};
-        const {data:np,error:ep}=await db.from('posts').insert([{client_id:clientData.id,type:'seance',train_log_id:tl0?tl0.id:null,titre:nom,texte:(_sv.texte||'').trim()||null,photos:chemins,donnees}]).select('id').maybeSingle();
+        const {data:np,error:ep}=await db.from('posts').insert([{client_id:clientData.id,type:'seance',audience:_sv.audience==='amis'?'amis':'tous',train_log_id:tl0?tl0.id:null,titre:nom,texte:(_sv.texte||'').trim()||null,photos:chemins,donnees}]).select('id').maybeSingle();
         if(!ep){publie=true;if(np)notifCommu('post',np.id);}else console.error('[POST]',ep);
       }
     }catch(e){console.error('[POST]',e);}
@@ -3908,7 +3916,7 @@ async function renderCommu(recharger){
   if(recharger||!_commu.charge||window._commuDirty){window._commuDirty=false;_commu={posts:[],profils:{},likes:{},nbCom:{},fin:false,charge:false};el.innerHTML='<div class="empty"><div class="empty-text">Chargement…</div></div>';await chargerPosts();}
   if(!window._suivisOk){window._suivisOk=1;try{await chargerSuivis();}catch(e){}}
   const moi=await monProfilCommu(false);if(moi&&_commu.profils)_commu.profils[clientData.id]=moi;
-  let h=`<div class="cm-me"${moi?` onclick="cmProfil()" style="cursor:pointer"`:''}><div class="cm-av">${_avatar(moi)}</div><div class="cm-me-x"><b>${_e(moi?moi.pseudo:(clientData.first_name||'Toi'))}</b><span>${moi?(moi.prive?'Profil privé':'Profil public')+(window._nbDem?` · <em class="pf-dem-n">${window._nbDem} demande${window._nbDem>1?'s':''}</em>`:''):'Ton pseudo est créé à ta première publication'}</span></div>${moi?`<button class="cm-lnk">Mon profil</button>`:''}</div>
+  let h=`<div class="cm-me" onclick="cmProfil()" style="cursor:pointer"><div class="cm-av">${_avatar(moi)}</div><div class="cm-me-x"><b>${_e(moi?moi.pseudo:(clientData.first_name||'Toi'))}</b><span>${moi?(moi.prive?'Profil privé':'Profil public')+(window._nbDem?` · <em class="pf-dem-n">${window._nbDem} demande${window._nbDem>1?'s':''}</em>`:''):'Crée ton profil : pseudo, photo, public ou privé'}</span></div><button class="cm-lnk">${moi?'Mon profil':'Créer'}</button></div>
   <div class="cm-hint">Publie une séance en la terminant, ou un repas avec le bouton « Partager » de ton suivi Nutrition.</div>`;
   if(!_commu.posts.length)h+=`<div class="empty"><div class="empty-icon">${ico('users',28)}</div><div class="empty-text">Aucune publication pour l'instant. Lance-toi !</div></div>`;
   h+=_commu.posts.map(cmCarte).join('');
@@ -3943,7 +3951,7 @@ function cmCarte(p){
   const photos=(p.photos||[]).map(c=>_urlPhotos[c]).filter(Boolean);
   const exos=(d.exos||[]);
   return`<div class="cm-post" id="cm-${p.id}">
-    <div class="cm-hd"><div class="cm-av" onclick="cmProfil('${p.client_id}')">${_avatar(a)}</div><div class="cm-who" onclick="cmProfil('${p.client_id}')" style="cursor:pointer"><b>${_e(a.pseudo)}</b><span>${_quand(p.created_at)}${a.prive?' · '+ico('lock',11):''}</span></div><button class="lw-ib" onclick="cmMenu('${p.id}')" aria-label="Options">${ico('dots',22)}</button></div>
+    <div class="cm-hd"><div class="cm-av" onclick="cmProfil('${p.client_id}')">${_avatar(a)}</div><div class="cm-who" onclick="cmProfil('${p.client_id}')" style="cursor:pointer"><b>${_e(a.pseudo)}</b><span>${_quand(p.created_at)}${p.audience==='amis'?' · '+ico('heart',11)+' Amis':a.prive?' · '+ico('lock',11):''}</span></div><button class="lw-ib" onclick="cmMenu('${p.id}')" aria-label="Options">${ico('dots',22)}</button></div>
     <div onclick="cmOuvrir('${p.id}')" style="cursor:pointer">
       <div class="cm-ti">${_e(p.titre||(p.type==='repas'?'Repas':'Séance'))}</div>${p.texte?`<div class="cm-tx">${_e(p.texte)}</div>`:''}
       ${p.type==='repas'?`<div class="cm-st cm-st-r"><div><span>Calories</span><b>${+d.kcal||0}</b></div><div><span>Protéines</span><b>${+d.prot||0} g</b></div><div><span>Glucides</span><b>${+d.carb||0} g</b></div><div><span>Lipides</span><b>${+d.fat||0} g</b></div></div>`:''}
@@ -4103,10 +4111,18 @@ function renderShareMeal(){
     ${_itemsHtml(_rp.items)}
     <div class="sv-lab">Commentaire</div>
     <textarea class="sv-txt" maxlength="1000" placeholder="Ta recette, une astuce…" oninput="_rp.texte=this.value">${_e(_rp.texte)}</textarea>
-    <div class="rp-note">Le repas sera visible par les membres FITZONE, avec les quantités et les macros ci-dessus.</div>
+    ${_audHtml(_rp,'_rp')}
+    <div class="rp-note">Le repas sera visible avec les quantités et les macros ci-dessus.</div>
     <button class="btn-gold" id="rpGo" onclick="rpPublier()">Publier dans la communauté</button>
   </div>`;
   icoHydrate(el);
+}
+// Choix du public d'une publication (o = _sv ou _rp, nom = 'sv' ou 'rp')
+function _audHtml(o,nom){
+  const pr=!!(window._profilCommu&&window._profilCommu.prive),a=o.audience==='amis'?'amis':'tous';
+  return`<div class="sv-lab">Qui peut voir</div><div class="aud">
+    <button class="${a==='tous'?'on':''}" onclick="${nom}.audience='tous';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">${ico('users',18)}<b>${pr?'Mes abonnés':'Tout le monde'}</b><span>${pr?'Les membres que tu as acceptés':'Tous les membres FITZONE'}</span></button>
+    <button class="${a==='amis'?'on':''}" onclick="${nom}.audience='amis';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">${ico('heart',18)}<b>Amis</b><span>Les membres que tu suis et qui te suivent</span></button></div>`;
 }
 async function rpAddPhotos(inp){
   const fs=[...(inp.files||[])].slice(0,6-_rp.photos.length);inp.value='';
@@ -4122,7 +4138,7 @@ async function rpPublier(){
   etat('Publication…');
   const t=_repasTotaux(_rp.items);
   const donnees={repas:_rp.meal,date:ftDate,...t,offre:clientData.offre||'coaching',items:_rp.items.slice(0,40)};
-  const {data:np,error}=await db.from('posts').insert([{client_id:clientData.id,type:'repas',titre:((_rp.titre||'').trim()||_rp.meal).slice(0,80),texte:(_rp.texte||'').trim()||null,photos:chemins,donnees}]).select('id').maybeSingle();
+  const {data:np,error}=await db.from('posts').insert([{client_id:clientData.id,type:'repas',audience:_rp.audience==='amis'?'amis':'tous',titre:((_rp.titre||'').trim()||_rp.meal).slice(0,80),texte:(_rp.texte||'').trim()||null,photos:chemins,donnees}]).select('id').maybeSingle();
   if(!error&&np)notifCommu('post',np.id);
   if(error){console.error('[POST REPAS]',error);reset();toast(/row-level/.test(error.message||'')?'Limite de publications atteinte pour aujourd\'hui':'Publication impossible, réessaie');return;}
   window._commuDirty=true;closeShareMeal();toast('Repas publié dans la communauté');
@@ -4165,10 +4181,11 @@ async function cmSignaler(type,id,auteur){
   toast('Merci, c\'est signalé');
 }
 /* Abonnements : suivre un membre */
-let _suivis=new Set(),_demandes=new Set();
+let _suivis=new Set(),_demandes=new Set(),_abonnes=new Set();
 async function chargerSuivis(){
   const [a,b]=await Promise.all([db.from('commu_abonnements').select('suivi,statut').eq('suiveur',clientData.id),
     db.from('commu_abonnements').select('suiveur',{count:'exact',head:true}).eq('suivi',clientData.id).eq('statut','attente')]);
+  try{const {data:ab}=await db.from('commu_abonnements').select('suiveur').eq('suivi',clientData.id).eq('statut','accepte');_abonnes=new Set((ab||[]).map(x=>x.suiveur));}catch(e){}
   const l=a.data||[];_suivis=new Set(l.filter(x=>x.statut!=='attente').map(x=>x.suivi));_demandes=new Set(l.filter(x=>x.statut==='attente').map(x=>x.suivi));
   window._nbDem=b.count||0;
 }
@@ -4186,7 +4203,7 @@ async function cmSuivre(cid){
     const statut=a.prive?'attente':'accepte';
     const {error}=await db.from('commu_abonnements').insert([{suiveur:clientData.id,suivi:cid,statut}]);
     if(error&&!/duplicate/i.test(error.message||'')){toast('Action impossible');return;}
-    (statut==='attente'?_demandes:_suivis).add(cid);
+    (statut==='attente'?_demandes:_suivis).add(cid);if(statut!=='attente'&&_abonnes.has(cid))toast('Vous êtes amis');
     toast(statut==='attente'?'Demande envoyée':'Tu suis ce membre');notifCommu(statut==='attente'?'demande':'abonne',cid);
   }
   if(_cmDetId)renderCmDet();if(_pf)cmProfil(_pf.cid);else renderCommu();
@@ -4200,7 +4217,7 @@ let _pf=null;
 function _etatSuivi(cid){return _suivis.has(cid)?'ok':_demandes.has(cid)?'attente':'';}
 function _btnSuivi(cid,cls){
   const e=_etatSuivi(cid),a=_commu.profils[cid]||{};
-  const l=e==='ok'?'Abonné':e==='attente'?'Demande envoyée':(a.prive?'Demander à suivre':'Suivre');
+  const l=e==='ok'?(_abonnes.has(cid)?'Amis':'Abonné'):e==='attente'?'Demande envoyée':(a.prive?'Demander à suivre':'Suivre');
   return`<button class="${cls||'cd-suivre'}${e?' on':''}" onclick="event.stopPropagation();cmSuivre('${cid}')">${l}</button>`;
 }
 async function cmProfil(cid){
@@ -4212,7 +4229,7 @@ async function cmProfil(cid){
   _pf={cid,posts:null,nb:{},demandes:[]};
   el.innerHTML=`<div class="cd-top"><button class="cd-rb" onclick="cmProfilFermer()" aria-label="Retour">${ico('chevron-left',24)}</button></div><div class="pf-load">Chargement…</div>`;
   const moi=cid===clientData.id;
-  if(moi)await monProfilCommu(false);
+  if(moi&&!(await monProfilCommu(true))){cmProfilFermer();toast('Profil communauté indisponible, réessaie');return;}
   if(!_commu.profils[cid]||_commu.profils[cid].prive===undefined){const {data}=await db.from('communaute_profils').select('client_id,pseudo,photo,bio,prive').eq('client_id',cid).maybeSingle();if(data){_commu.profils[cid]={..._commu.profils[cid],...data};if(data.photo)await urlsPhotos([data.photo]);}}
   const [ps,ab1,ab2,dm]=await Promise.all([
     db.from('posts').select('*').eq('client_id',cid).order('created_at',{ascending:false}).limit(60),
@@ -4260,7 +4277,7 @@ async function cmAccepter(cid){
   if(error){toast('Action impossible');return;}
   const {error:e2}=await db.from('commu_abonnements').insert([{suiveur:clientData.id,suivi:cid,statut:'accepte'}]);
   if(e2&&/duplicate/i.test(e2.message||''))await db.from('commu_abonnements').delete().eq('suiveur',clientData.id).eq('suivi',cid).eq('statut','attente').then(()=>db.from('commu_abonnements').insert([{suiveur:clientData.id,suivi:cid,statut:'accepte'}]));
-  _suivis.add(cid);_demandes.delete(cid);notifCommu('accepte',cid);
+  _suivis.add(cid);_abonnes.add(cid);_demandes.delete(cid);notifCommu('accepte',cid);
   if(_pf){_pf.demandes=_pf.demandes.filter(c=>c!==cid);_pf.nb.abonnes++;_pf.nb.abonnements++;renderPf();}
   window._commuDirty=true;toast('Demande acceptée');
 }
