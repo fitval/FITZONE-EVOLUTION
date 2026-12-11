@@ -171,6 +171,15 @@
 
 ## Historique des sessions
 
+### Session 2026-12-11 (fin) — Profil communauté public/privé, photos d'exercices, menus
+- **Profil communauté** (`cmProfil(cid)`, écran `#cmPf`, z-index 165 sous `#cmDet`) : avatar, bio, compteurs, grille des publications, réglage « Profil privé » (`cmPrive`), demandes reçues (`cmAccepter` passe la demande à `accepte` et s'abonne en retour, `cmRefuser`). Ouverture : carte « Mon profil » en haut du fil, avatar/pseudo d'une publication ou d'un commentaire, menu « … ».
+- `commu_abonnements.statut` (`attente` | `accepte`) ; `communaute_profils.prive`. La base filtre la visibilité : `peut_voir(auteur)` (soi, admin, coach de l'auteur, profil public, ou abonnement accepté), utilisée par `posts`, `post_likes`, `post_commentaires` et `photo_publiee`. Migration `20261211200000_profils_prives.sql`.
+- `_suivis` (abonnements acceptés) et `_demandes` (demandes envoyées) ; `_btnSuivi`, `_etatSuivi`. Fonction `push` : événements `demande` et `accepte` ; les publications ne préviennent que les abonnés acceptés.
+- **Photos d'exercices** : `img/exos/<id>-0.webp` / `-1.webp` (free-exercise-db, 436 exercices, 360 px). `EXO_SANS_PHOTO` liste les 6 sans photo. Priorité des vignettes : vidéo du coach, puis photo, puis illustration du muscle. Fiche : animation départ/arrivée (`_photoAnim`).
+- **Muscle d'un exercice de programme** : `_exoInfo(nom)` / `_musDe(e)` le retrouvent par le nom (exercices du coach, bibliothèque) ; tous les muscles d'une séance sont en rouge plein (`_zonesSeance`).
+- **Menus** d'exercice et du minuteur de repos : feuille `fzAsk` (style `rouge` ajouté). Les fiches `openModal` ont un fond blanc (`#modalContent>.bib-fiche`).
+- Pages légales : éditeur FITZONE EVOLUTION LLC, contact equipe@, suppression 1 an après la dernière activité constatée.
+
 ### Session 2026-12-11 (suite) — Illustrations musculaires, modération, notifications, pages légales
 - **Illustrations musculaires** : `fitzone_deploy/img/muscles/*.webp` (silhouettes `base-avant`/`base-dos` + un calque rouge par muscle, `m-<nom>`). `MUS_FICHIERS`, `_zoneMuscle`, `musPret` ; `drawBody` superpose les calques (ancien dessin vectoriel gardé : `_drawBodyVec`) ; `musImage(muscle,sec,vue)` et `musDeuxVues` ; `muscleImgSrc` les utilise en premier. Le service worker met `/img/` en cache. Les tests Playwright passent par `http://localhost` (un canvas qui dessine des images en `file://` ne s'exporte pas).
 - **Vignette d'exercice publié** (`_exoVignette`) : miniature YouTube de la vidéo du coach, sinon illustration du muscle.

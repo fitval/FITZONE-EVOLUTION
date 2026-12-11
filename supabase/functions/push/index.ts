@@ -8,7 +8,7 @@ import { envoyerPush } from "../_shared/webpush.ts";
 //   desabonner  { endpoint }       retire cet appareil
 //   tester      {}                 envoie une notification d'essai à ses propres appareils
 //   message     { message_id }     prévient le destinataire d'un message que l'appelant vient d'envoyer
-//   commu       { evt, id }        communauté : like | commentaire | post | abonne, action faite par l'appelant
+//   commu       { evt, id }        communauté : like | commentaire | post | abonne | demande | accepte, action faite par l'appelant
 //                                  il y a moins de 10 min ; chaque destinataire selon ses préférences (notif_prefs)
 // La table push_abonnements n'est lisible que par cette fonction (clé secrète).
 
@@ -179,16 +179,25 @@ Deno.serve(async (req: Request) => {
       } else if (evt === "post") {
         const { data: p } = await admin.from("posts").select("client_id, type, titre, created_at").eq("id", id).maybeSingle();
         if (!p || String(p.client_id) !== moi.clientId || !recent(p.created_at)) return json({ ok: true, envoyes: 0 });
-        const { data: abs } = await admin.from("commu_abonnements").select("suiveur").eq("suivi", moi.clientId).limit(1000);
+        const { data: abs } = await admin.from("commu_abonnements").select("suiveur").eq("suivi", moi.clientId).eq("statut", "accepte").limit(1000);
         cibles = (abs ?? []).map((a: Record<string, unknown>) => String(a.suiveur));
         cle = "abonnements";
         donnees = { title: qui + (p.type === "repas" ? " a partagé un repas" : " a publié une séance"), body: apercu(p.titre), tag: "fz-post-" + id };
-      } else if (evt === "abonne") {
-        const { data: a } = await admin.from("commu_abonnements").select("created_at").eq("suiveur", moi.clientId).eq("suivi", id).maybeSingle();
+      } else if (evt === "abonne" || evt === "demande") {
+        const { data: a } = await admin.from("commu_abonnements").select("created_at, statut").eq("suiveur", moi.clientId).eq("suivi", id).maybeSingle();
         if (!a || !recent(a.created_at)) return json({ ok: true, envoyes: 0 });
         cibles = [id];
         cle = "abonnes";
-        donnees = { title: qui + " te suit", body: "Ouvre la communauté pour voir ses séances.", tag: "fz-abonne-" + moi.clientId };
+        donnees = a.statut === "attente"
+          ? { title: qui + " veut te suivre", body: "Accepte sa demande depuis ton profil communauté.", tag: "fz-abonne-" + moi.clientId }
+          : { title: qui + " te suit", body: "Ouvre la communauté pour voir ses séances.", tag: "fz-abonne-" + moi.clientId };
+      } else if (evt === "accepte") {
+        const { data: a } = await admin.from("commu_abonnements").select("created_at, statut").eq("suiveur", moi.clientId).eq("suivi", id).maybeSingle();
+        const { data: b } = await admin.from("commu_abonnements").select("statut").eq("suiveur", id).eq("suivi", moi.clientId).maybeSingle();
+        if (!a || a.statut !== "accepte" || !recent(a.created_at) || !b || b.statut !== "accepte") return json({ ok: true, envoyes: 0 });
+        cibles = [id];
+        cle = "abonnes";
+        donnees = { title: qui + " a accepté ta demande", body: "Vous voyez maintenant les publications l'un de l'autre.", tag: "fz-abonne-" + moi.clientId };
       } else return json({ error: "Événement inconnu" }, 400);
       cibles = await accepte(admin, cibles.filter((c) => c !== moi.clientId), cle);
       const cs = await comptes(admin, cibles);
