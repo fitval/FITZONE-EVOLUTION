@@ -1802,6 +1802,7 @@ async function init(){
         showState('App');
         renderHome();
         _runAutoResume();
+        _runAutoResumeWorkout();
         return;
       }
       // La base a répondu, sans erreur, qu'aucune fiche n'est liée à ce compte → sign out et retour au login
@@ -4046,6 +4047,19 @@ function _runAutoResume(){
   resumeRunningWorkout();
   toast('Séance running reprise');
 }
+/* Retour dans l'app après que le système a tué l'onglet : on rouvre la séance de
+   musculation exactement là où il était (vue, exercice, scroll), sans repasser par
+   l'accueil ni par l'historique. Une pause VOLONTAIRE (p.paused===true) garde son
+   bouton « Reprendre » : on ne relance pas une séance qu'il a mise en pause exprès. */
+function _runAutoResumeWorkout(){
+  if(workoutActive)return false;
+  const p=pausedWorkout();
+  if(!p||p.paused!==false)return false;
+  if(Date.now()-(p.ts||0)>12*3600*1000)return false;
+  switchTab('Train');
+  resumeWorkout();
+  return true;
+}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&runningActive)saveRunState();});
 function startRunningWorkout(){
   const p=curProg(),day=((p||{}).jours||[])[currentDayIdx];if(!day)return;
@@ -4416,11 +4430,12 @@ function saveWorkoutPause(paused){
       v:1,paused:paused!==false,date:today(),startDate:_woStartDate||today(),ts:Date.now(),
       progId:p.id||null,progIdx:currentProgIdx,dayIdx:currentDayIdx,
       sessionName:_woSessionName||'',elapsed:woElapsedSec(),
+      view:woView,scrolls:_woScrollNow(),
       exos:workoutData.map(ex=>{const o={...ex};delete o.videoFile;delete o._pool;return o;})
     }));
   }catch(e){console.warn('[WO PAUSE] sauvegarde impossible',e);}
 }
-function clearWorkoutPause(){try{localStorage.removeItem(WO_PAUSE_KEY);}catch(e){}}
+function clearWorkoutPause(){try{localStorage.removeItem(WO_PAUSE_KEY);localStorage.removeItem('fz_wo_scroll');}catch(e){}}
 // Séance interrompue récupérable. Au-delà de 48 h on n'y revient plus : les perfs
 // seraient enregistrées à une date qui n'a plus rien à voir avec la séance.
 function pausedWorkout(){
@@ -4474,6 +4489,10 @@ function resumeWorkout(){
   } else if(p){
     _woRestoreTarget(p); // le client a pu ouvrir un autre programme entre-temps
   }
+  if(p&&p.view){
+    woView=(p.view==='table')?'table':'cards';
+    try{localStorage.setItem('fz_woView',woView);}catch(e){}
+  }
   workoutPaused=false;workoutActive=true;
   trainSubTab='programme';seanceOpen=true;
   workoutStart=Date.now()-(workoutElapsed||0)*1000;
@@ -4481,7 +4500,8 @@ function resumeWorkout(){
   workoutTimerInterval=setInterval(updateWorkoutTimer,1000);
   const swb=document.getElementById('startWorkoutBtn');if(swb)swb.remove();
   renderActiveWorkout();
-  document.getElementById('scrollArea').scrollTop=0;
+  // On revient là où il s'était arrêté (et non en haut, sur l'historique des colonnes)
+  _woRestoreFromSnapshot(p);
 }
 // Quitter l'écran de pause sans rien perdre : la séance reste reprenable
 function leavePausedWorkout(){
@@ -4518,6 +4538,16 @@ function renderPausedWorkout(){
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&workoutActive&&workoutData.length)saveWorkoutPause(workoutPaused);
 });
+// Position mémorisée en continu : si l'onglet est tué sans visibilitychange, on
+// retrouve quand même l'exercice où il en était (règle du 04/12/2026).
+let _woScrollTimer=null;
+document.addEventListener('scroll',()=>{
+  if(!workoutActive)return;
+  clearTimeout(_woScrollTimer);
+  _woScrollTimer=setTimeout(()=>{
+    try{localStorage.setItem('fz_wo_scroll',JSON.stringify({..._woScrollNow(),ts:Date.now()}));}catch(e){}
+  },400);
+},true);
 
 function startWorkout(){
   // Séance déjà commencée puis mise en pause : on la reprend au lieu de tout écraser
@@ -4598,6 +4628,7 @@ function startWorkout(){
   // Start elapsed timer
   workoutTimerInterval=setInterval(updateWorkoutTimer,1000);
   _progTipText='';
+  _woScrollReset=true;   // nouvelle séance : on part du haut
   renderActiveWorkout();
   // Phrase d'intro : une seule fois par séance, jamais à chaque re-render
   const plan=planProgression(day);
@@ -4611,6 +4642,10 @@ function updateWorkoutTimer(){
 }
 
 function renderActiveWorkout(){
+  // On garde la position avant d'écraser le DOM (intro qui arrive, case cochée…),
+  // sauf au démarrage d'une séance où on doit partir du haut.
+  const _sc=_woScrollReset?{y:0,by:0,x:0}:_woScrollNow();
+  _woScrollReset=false;
   _dlCur=dlOf(curProg());   // séance reprise après un rechargement : on recalcule la décharge
   const day=((curProg()||{}).jours||[])[currentDayIdx];
   const dayName=(day&&(day.nom||'Jour '+(currentDayIdx+1)))||_woSessionName||'Séance';
@@ -4662,6 +4697,7 @@ function renderActiveWorkout(){
   h+=`<button class="btn-outline" style="margin:10px 0 34px" onclick="pauseWorkout()"><i data-ico=pause></i>Mettre en pause</button>`;
   document.getElementById('trainContent').innerHTML=h;
   updateWorkoutTimer();
+  _woScrollRestore(_sc);
 }
 
 function _renderWoExoCard(ex,ei,opts){
@@ -4937,6 +4973,39 @@ function _woWide(on){try{document.body.classList.toggle('wo-wide',!!on);}catch(e
 // Plein écran des visuels en tableau (plan alimentaire, notes d'entraînement) —
 // règle du 24/11/2026. Posé avant de construire le HTML : _ftTableauHTML lit la classe.
 function _tblWide(on){try{document.body.classList.toggle('tbl-wide',!!on);}catch(e){}}
+
+/* ===== POSITION DANS LA SÉANCE (04/12/2026) =====
+   Valentin : en revenant d'une autre app, il retombait en haut de la séance (le
+   tableau, donc sur l'historique des colonnes), plus à l'exercice où il était.
+   Deux causes : la séance est ré-affichée (phrase d'intro qui arrive en retard,
+   case cochée, reprise après que le système a tué l'onglet) et `resumeWorkout`
+   remettait explicitement le scroll à zéro. On mémorise donc la position —
+   verticale (page), verticale du tableau et horizontale (colonnes de séance) —
+   et on la remet après chaque rendu. */
+let _woScrollReset=false;
+function _woScrollNow(){
+  const sa=document.getElementById('scrollArea');
+  const pb=document.getElementById('pfBody');
+  const pr=document.getElementById('pfScroll');
+  return {y:sa?sa.scrollTop:0, by:pb?pb.scrollTop:0, x:pr?pr.scrollLeft:0};
+}
+function _woScrollRestore(s){
+  if(!s)return;
+  // Deux passes : le tableau se mesure après la mise en page, la première peut
+  // tomber avant que la hauteur réelle existe.
+  const poser=()=>{
+    const sa=document.getElementById('scrollArea'); if(sa&&s.y!=null)sa.scrollTop=s.y;
+    const pb=document.getElementById('pfBody'); if(pb&&s.by!=null)pb.scrollTop=s.by;
+    const pr=document.getElementById('pfScroll'); if(pr&&s.x!=null)pr.scrollLeft=s.x;
+  };
+  poser();
+  requestAnimationFrame(poser);
+}
+function _woRestoreFromSnapshot(p){
+  let s=(p&&p.scrolls)||null;
+  if(!s){try{const raw=localStorage.getItem('fz_wo_scroll');if(raw)s=JSON.parse(raw);}catch(e){}}
+  _woScrollRestore(s);
+}
 function setWoView(v){
   woView=(v==='table')?'table':'cards';
   try{localStorage.setItem('fz_woView',woView);}catch(e){}
