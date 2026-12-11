@@ -1518,13 +1518,22 @@ body.lq-on .tab-bar{display:none}
 .cd-h{font-size:22px;font-weight:800;color:var(--text);margin-bottom:14px}
 .cd-ex{margin-bottom:18px}
 .cd-exh{display:flex;align-items:center;gap:14px;margin-bottom:10px}.cd-exh b{display:block;font-size:17px;color:var(--text)}.cd-exh span{font-size:14px;color:var(--text3)}
-.cd-exi{width:52px;height:52px;border-radius:12px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--gold);flex-shrink:0}
+.cd-exi{width:52px;height:52px;border-radius:12px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--gold);flex-shrink:0;overflow:hidden;background:var(--white)}.cd-exi img{width:100%;height:100%}
 .cd-row{display:grid;grid-template-columns:44px 1fr 52px;align-items:center;padding:11px 20px;margin:0 -20px;font-size:16px;color:var(--text)}
 .cd-row.alt{background:var(--bg)}
 .cd-rh{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text3);padding:6px 20px}
 .cd-row span:last-child{text-align:right}.cd-k{color:var(--gold-deep,var(--gold));font-weight:700}.cd-orm{font-weight:600}
 .cd-prs{display:flex;flex-wrap:wrap;gap:10px;font-style:normal;font-size:13px;color:var(--text2);margin-top:4px}
 .cd-prs svg{vertical-align:-4px;margin-right:3px}.cm-med{flex-shrink:0}
+
+.mus-2v{display:flex;justify-content:center;gap:4px;margin:12px 0 4px;background:var(--white);border-radius:14px;padding:10px 0}.mus-2v img{width:44%;max-width:170px;height:auto}
+
+.cd-suivre{margin-left:auto;border:1.5px solid var(--gold);background:var(--gold);color:#1a1916;font-weight:800;font-size:13px;font-family:inherit;border-radius:18px;padding:7px 16px;cursor:pointer}
+.cd-suivre.on{background:none;color:var(--text2);border-color:var(--border2)}
+.cm-com a.cm-sig{color:var(--text3)}
+.np-etat{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text2);background:var(--bg);border-radius:12px;padding:12px 14px;line-height:1.4}.np-etat.ok{color:#2e7d4f;font-weight:700}
+.np-l{margin:0 0 8px}
+.fz-sheet{background:var(--white);color:var(--text);border-radius:22px;padding:22px 18px;width:min(420px,calc(100vw - 40px));max-height:84vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
@@ -1683,7 +1692,9 @@ body.lq-on .tab-bar{display:none}
     <div class="form-group"><label class="form-label">Nom</label><input type="text" class="form-input" id="profLastName"></div>
     <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" id="profEmail" readonly tabindex="-1" style="opacity:.65;pointer-events:none"><div id="profEmailHint" style="font-size:11.5px;color:var(--text3);margin-top:5px">Pour changer d'email, demande à ton coach.</div></div>
     <button class="btn-gold" onclick="saveProfile()" style="width:100%;margin-top:12px" id="profSaveBtn">Enregistrer</button>
+    <button class="btn-outline" onclick="closeProfileModal();openNotifPrefs()" style="width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px"><i data-ico=bell data-s=18></i> Notifications</button>
     <button id="lqRedoBtn" class="btn-outline" onclick="closeProfileModal();lqOpen(true)" style="display:none;width:100%;margin-top:12px">Refaire mon questionnaire</button>
+    <div style="display:flex;justify-content:center;gap:14px;margin-top:14px;font-size:12.5px"><a href="conditions.html" target="_blank" rel="noopener" style="color:var(--text3)">Conditions d'utilisation</a><a href="confidentialite.html" target="_blank" rel="noopener" style="color:var(--text3)">Confidentialité</a></div>
     <button id="logoutBtn" onclick="clientLogout()" style="width:100%;margin-top:12px;padding:12px;border:1.5px solid #c03030;border-radius:var(--r-sm);background:none;color:color-mix(in srgb,#c03030 var(--ink,100%),var(--text));font-weight:700;font-size:14px;cursor:pointer;display:none">Se déconnecter</button>
   </div>
 </div>
@@ -1992,6 +2003,7 @@ function resolveMuscleKey(n){
 // Résout l'image (base64 ou URL) du muscle ciblé, avec correspondance intelligente
 function muscleImgSrc(muscle){
   if(!muscle)return'';
+  {const m=musImage(muscle);if(m)return m;}
   const idx={};for(const key in coachMuscleImages){idx[normMuscle(key)]=coachMuscleImages[key];}
   const n=normMuscle(muscle);
   let v=idx[n];
@@ -2372,6 +2384,8 @@ async function loadData(){
   _syncLoadBanner();
   {const bc=document.getElementById('btnChat');if(bc)bc.style.display=chatAllowed()?'':'none';}
   {const bk=document.getElementById('btnCalendar');if(bk)bk.style.display=lightUI()?'none':'';}   // roadmap préparée par le coach
+  if(!chatAllowed())pushSync();
+  if(location.hash==='#commu'){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>switchTab('Commu'),0);}
   if(chatAllowed()){loadChat();pushSync();if(location.hash==='#coach'){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>switchTab('Chat'),0);}}   // messagerie coach (non bloquant : l'app s'ouvre sans attendre le fil)
   if(trackerAllowed()){           // suivis d'habitudes : onglet ouvert par le coach (clients.show_tracker)
     loadHabits().then(()=>{const sec=document.getElementById('tabTracker');if(sec&&sec.classList.contains('active'))renderTrackerTab();});
@@ -2967,7 +2981,7 @@ function openBibExo(i){
   let h=`<div class="bib-fiche"><div class="bib-f-t">${_e(x.nom)}</div>
     <div class="bib-f-tags">${tags.map((t,k)=>`<span class="exo-chip"${k===0?' style="background:var(--gold-pale);color:var(--gold-deep)"':''}>${_e(t)}</span>`).join('')}${x.equip?`<span class="exo-chip">${_e(x.equip)}</span>`:''}${x.niveau?`<span class="exo-chip">${_e(x.niveau)}</span>`:''}</div>`;
   if(v)h+=`<div class="bib-f-vid"><iframe src="https://www.youtube-nocookie.com/embed/${v}" allowfullscreen loading="lazy"></iframe></div>`;
-  else if(m)h+=`<div class="bib-f-img"><img src="${m}" alt="" referrerpolicy="no-referrer"></div>`;
+  {const dv=musDeuxVues(x.muscle,x.sec);if(dv)h+=dv;else if(!v&&m)h+=`<div class="bib-f-img"><img src="${m}" alt="" referrerpolicy="no-referrer"></div>`;}
   if(p.nb)h+=`<div class="bib-f-perf"><div><b>${p.best?String(p.best).replace('.',',')+' kg':'—'}</b><span>Meilleure charge${p.bestReps?' ('+p.bestReps+' reps)':''}</span></div><div><b>${p.rm?String(p.rm).replace('.',',')+' kg':'—'}</b><span>1RM estimé</span></div><div><b>${p.nb}</b><span>Séance${p.nb>1?'s':''}</span></div></div>`;
   if((x.consignes||[]).length)h+=`<div class="sec-title" style="margin-top:16px">Comment le faire</div><ol class="bib-f-c">${x.consignes.map(c=>`<li>${_e(c)}</li>`).join('')}</ol>`;
   if(_pickFor!=null)h+=`<button class="btn-gold" style="margin-top:16px" onclick="closeModal();pickBibExo(${i})">${ico('plus')}Ajouter à la séance</button>`;
@@ -3637,8 +3651,8 @@ async function lwSaveGo(){
       if(prof){
         const donnees={dur:d.dur,vol:Math.round(d.vol),series:d.series,offre:clientData.offre||'coaching',prs:d.prs.map(p=>({nom:p.nom,l:p.l,val:p.val})),muscles:d.muscles,
           exos:_lw.exos.map(e=>({nom:e.nom,muscle:e.muscle||'',sets:e.sets.filter(s=>s.done).map(s=>{const o={kg:s.kg||'',reps:s.reps||''};if(s.prl&&s.prl.length)o.pr=s.prl;return o;})})).filter(e=>e.sets.length)};
-        const {error:ep}=await db.from('posts').insert([{client_id:clientData.id,type:'seance',train_log_id:tl0?tl0.id:null,titre:nom,texte:(_sv.texte||'').trim()||null,photos:chemins,donnees}]);
-        if(!ep)publie=true;else console.error('[POST]',ep);
+        const {data:np,error:ep}=await db.from('posts').insert([{client_id:clientData.id,type:'seance',train_log_id:tl0?tl0.id:null,titre:nom,texte:(_sv.texte||'').trim()||null,photos:chemins,donnees}]).select('id').maybeSingle();
+        if(!ep){publie=true;if(np)notifCommu('post',np.id);}else console.error('[POST]',ep);
       }
     }catch(e){console.error('[POST]',e);}
   }
@@ -3678,7 +3692,7 @@ function lwEndOpen(d){
     <button class="btn-outline" style="margin-top:22px" onclick="lwEndClose()">Terminer</button>
   </div>`;
   icoHydrate(el);
-  renderLeTpl();
+  renderLeTpl();if(!_musOk)musPret.then(()=>{if(_fin)renderLeTpl();});
 }
 const STORY_TPL=[['photo','Sur ta photo'],['sticker','Autocollant'],['carte','Carte'],['records','Records'],['resume','Résumé']];
 const STORY_TRANSP={sticker:1,carte:1};
@@ -3692,27 +3706,55 @@ function renderLeTpl(){
 }
 
 /* Silhouettes avant / arrière : muscles travaillés colorés selon le nombre de séries */
+/* Illustrations musculaires (img/muscles) : une silhouette de base par vue + un calque rouge par muscle. */
+const MUS_FICHIERS={pec:[['pec','avant']],trap:[['trap','dos']],deltAv:[['delt-avant','avant']],deltLat:[['delt-lat','dos']],deltPost:[['delt-post','dos']],lat:[['lat','dos']],bic:[['bic','avant']],tri:[['tri-dos','dos'],['tri-avant','avant']],abs:[['abs','avant']],ischio:[['ischio','dos']],fess:[['fess','dos']],add:[['add','avant']],mol:[['mol-dos','dos'],['mol-avant','avant']],quad:[['quad','avant']]};
+const _musImg={};let _musOk=false;
+const musPret=new Promise(res=>{const noms=['base-avant','base-dos'];Object.values(MUS_FICHIERS).forEach(l=>l.forEach(([f])=>noms.push('m-'+f)));let n=0;const fin=()=>{if(++n===noms.length){_musOk=Object.values(_musImg).every(i=>i.naturalWidth>0);res(_musOk);}};
+  [...new Set(noms)].forEach(k=>{const i=new Image();i.onload=fin;i.onerror=fin;i.src='img/muscles/'+k+'.webp';_musImg[k]=i;});n+=noms.length-new Set(noms).size;});
 function _zoneMuscle(m){
   const s=String(m||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   if(/pec|poitrine/.test(s))return['pec'];
   if(/trap/.test(s))return['trap'];
-  if(/posterieur|arriere/.test(s)&&/delt|epaule/.test(s))return['deltA'];
-  if(/delt|epaule/.test(s))return['delt'];
-  if(/dorsal|dos|lat/.test(s))return['lat'];
+  if(/delt|epaule|shoulder/.test(s)){if(/poster|arriere/.test(s))return['deltPost'];if(/moyen|latera/.test(s))return['deltLat'];if(/anter|avant/.test(s))return['deltAv'];return['deltAv','deltLat'];}
+  if(/avant-bras|avant bras|forearm|lomb|cardio/.test(s))return[];
+  if(/dorsal|\bdos\b|\blats?\b|latissimus|tirage/.test(s))return['lat'];
   if(/bicep/.test(s))return['bic'];
   if(/tricep/.test(s))return['tri'];
-  if(/avant-bras|avant bras|forearm/.test(s))return['fa','faA'];
   if(/abdo|gainage|core|oblique/.test(s))return['abs'];
-  if(/lomb/.test(s))return['lomb'];
-  if(/ischio/.test(s))return['ischio'];
+  if(/ischio|femora/.test(s))return['ischio'];
   if(/fess|glute/.test(s))return['fess'];
   if(/adduct/.test(s))return['add'];
-  if(/mollet|calf/.test(s))return['mol','molA'];
+  if(/mollet|calf/.test(s))return['mol'];
   if(/quadri|cuisse|jambe|squat/.test(s))return['quad'];
   return[];
 }
 function _zonesSeance(d){const z={};(d.exos||[]).forEach(e=>_zoneMuscle(e.muscle).forEach(k=>z[k]=(z[k]||0)+(e.n||1)));const mx=Math.max(1,...Object.values(z));Object.keys(z).forEach(k=>z[k]=z[k]/mx);return z;}
+// Dessine la silhouette (avant ou dos) centrée en X, haut en Y, hauteur H ; zones = { muscle: intensité 0-1 }.
 function drawBody(x,X,Y,H,dos,zones,base,accent){
+  const b=_musImg[dos?'base-dos':'base-avant'];
+  if(!_musOk||!b||!b.naturalWidth)return _drawBodyVec(x,X,Y,H,dos,zones,base,accent);
+  const W=H*b.naturalWidth/b.naturalHeight,L=X-W/2;
+  x.save();x.drawImage(b,L,Y,W,H);x.shadowBlur=0;x.shadowColor='transparent';
+  Object.entries(zones||{}).forEach(([k,v])=>(MUS_FICHIERS[k]||[]).forEach(([f,vue])=>{if((vue==='dos')!==!!dos)return;const o=_musImg['m-'+f];if(o&&o.naturalWidth){x.globalAlpha=Math.min(1,.4+.6*(v||0));x.drawImage(o,L,Y,W,H);}}));
+  x.restore();
+}
+// Image d'un muscle pour les vignettes et fiches (vue où il se voit le mieux), mise en cache
+const _musCache={};
+function musImage(muscle,sec,vue){
+  if(!_musOk)return'';
+  const z={};_zoneMuscle(muscle).forEach(k=>z[k]=1);(sec||[]).forEach(m=>_zoneMuscle(m).forEach(k=>{if(!z[k])z[k]=.35;}));
+  const k1=Object.keys(z).find(k=>z[k]===1);if(!k1)return'';
+  const v=vue||MUS_FICHIERS[k1][0][1],cle=JSON.stringify([z,v]);if(_musCache[cle])return _musCache[cle];
+  const b=_musImg[v==='dos'?'base-dos':'base-avant'],c=document.createElement('canvas');c.width=b.naturalWidth;c.height=b.naturalHeight;
+  drawBody(c.getContext('2d'),c.width/2,0,c.height,v==='dos',z);
+  try{return _musCache[cle]=c.toDataURL('image/png');}catch(e){return'';}
+}
+// Les deux vues côte à côte (fiche d'exercice)
+function musDeuxVues(muscle,sec){
+  const a=musImage(muscle,sec,'avant'),d=musImage(muscle,sec,'dos');if(!a&&!d)return'';
+  return`<div class="mus-2v"><img src="${a}" alt="Vue de face"><img src="${d}" alt="Vue de dos"></div>`;
+}
+function _drawBodyVec(x,X,Y,H,dos,zones,base,accent){
   const s=H/220,P=(a,b)=>[X+(a-50)*s,Y+b*s];
   const cap=(a1,b1,a2,b2,w,col)=>{const p=P(a1,b1),q=P(a2,b2);x.strokeStyle=col;x.lineWidth=w*s;x.lineCap='round';x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.stroke();};
   const ell=(a,b,rx,ry,col,rot)=>{const p=P(a,b);x.fillStyle=col;x.beginPath();x.ellipse(p[0],p[1],rx*s,ry*s,rot||0,0,Math.PI*2);x.fill();};
@@ -3824,6 +3866,7 @@ function _durCourt(s){s=+s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60)
 async function renderCommu(recharger){
   const el=document.getElementById('commuContent');if(!el)return;
   if(recharger||!_commu.charge||window._commuDirty){window._commuDirty=false;_commu={posts:[],profils:{},likes:{},nbCom:{},fin:false,charge:false};el.innerHTML='<div class="empty"><div class="empty-text">Chargement…</div></div>';await chargerPosts();}
+  if(!window._suivisOk){window._suivisOk=1;try{await chargerSuivis();}catch(e){}}
   const moi=await monProfilCommu(false);if(moi&&_commu.profils)_commu.profils[clientData.id]=moi;
   let h=`<div class="cm-me"><div class="cm-av">${_avatar(moi)}</div><div class="cm-me-x"><b>${_e(moi?moi.pseudo:(clientData.first_name||'Toi'))}</b><span>${moi?'Ton profil communauté':'Ton pseudo est créé à ta première publication'}</span></div>${moi?`<button class="cm-lnk" onclick="cmEditProfil()">Modifier</button>`:''}</div>
   <div class="cm-hint">Publie une séance en la terminant, ou un repas avec le bouton « Partager » de ton suivi Nutrition.</div>`;
@@ -3860,7 +3903,7 @@ function cmCarte(p){
   const photos=(p.photos||[]).map(c=>_urlPhotos[c]).filter(Boolean);
   const exos=(d.exos||[]);
   return`<div class="cm-post" id="cm-${p.id}">
-    <div class="cm-hd"><div class="cm-av">${_avatar(a)}</div><div class="cm-who"><b>${_e(a.pseudo)}</b><span>${_quand(p.created_at)}</span></div>${moi?`<button class="lw-ib" onclick="cmMenu('${p.id}')" aria-label="Options">${ico('dots',22)}</button>`:''}</div>
+    <div class="cm-hd"><div class="cm-av">${_avatar(a)}</div><div class="cm-who"><b>${_e(a.pseudo)}</b><span>${_quand(p.created_at)}</span></div><button class="lw-ib" onclick="cmMenu('${p.id}')" aria-label="Options">${ico('dots',22)}</button></div>
     <div onclick="cmOuvrir('${p.id}')" style="cursor:pointer">
       <div class="cm-ti">${_e(p.titre||(p.type==='repas'?'Repas':'Séance'))}</div>${p.texte?`<div class="cm-tx">${_e(p.texte)}</div>`:''}
       ${p.type==='repas'?`<div class="cm-st cm-st-r"><div><span>Calories</span><b>${+d.kcal||0}</b></div><div><span>Protéines</span><b>${+d.prot||0} g</b></div><div><span>Glucides</span><b>${+d.carb||0} g</b></div><div><span>Lipides</span><b>${+d.fat||0} g</b></div></div>`:''}
@@ -3877,29 +3920,26 @@ function cmPeutCopier(p){if(p.type!=='seance'||!(p.donnees&&(p.donnees.exos||[])
 async function cmLike(id){
   const lk=_commu.likes[id]=_commu.likes[id]||[],i=lk.indexOf(clientData.id);
   if(i>=0){lk.splice(i,1);_cmMaj(id);const {error}=await db.from('post_likes').delete().eq('post_id',id).eq('client_id',clientData.id);if(error){lk.push(clientData.id);_cmMaj(id);}}
-  else{lk.push(clientData.id);_cmMaj(id);const {error}=await db.from('post_likes').insert([{post_id:id,client_id:clientData.id}]);if(error&&!/duplicate/i.test(error.message||'')){lk.splice(lk.indexOf(clientData.id),1);_cmMaj(id);}}
+  else{lk.push(clientData.id);_cmMaj(id);const {error}=await db.from('post_likes').insert([{post_id:id,client_id:clientData.id}]);if(error&&!/duplicate/i.test(error.message||'')){lk.splice(lk.indexOf(clientData.id),1);_cmMaj(id);}else if(!error)notifCommu('like',id);}
 }
 function _cmMaj(id){_cdMajSocial(id);const p=_commu.posts.find(x=>x.id===id),el=document.getElementById('cm-'+id);if(p&&el){const t=document.createElement('div');t.innerHTML=cmCarte(p);el.replaceWith(t.firstElementChild);icoHydrate(document.getElementById('cm-'+id));cmPhotos();}}
-async function cmMenu(id){
-  const v=await fzAsk({titre:'Ta publication',boutons:[{l:'Supprimer la publication',v:'del',style:'danger'},{l:'Annuler',v:null}]});
-  if(v!=='del')return;
-  const ok=await fzAsk({titre:'Supprimer cette publication ?',texte:'Elle disparaît de la communauté. Ton historique et ton suivi ne changent pas.',boutons:[{l:'Supprimer',v:1,style:'danger'},{l:'Annuler',v:null}]});
-  if(!ok)return;
-  const {error}=await db.from('posts').delete().eq('id',id);
-  if(error){toast('Suppression impossible');return;}
-  if(_cmDetId===id)cmFermer();_commu.posts=_commu.posts.filter(p=>p.id!==id);renderCommu();toast('Publication supprimée');
-}
 // Publication ouverte en plein écran (façon Lyfta) : photos en haut, fiche blanche par-dessus.
 const PR_COURT={'Charge max':'Poids','1RM estimé':'1RM','Meilleure série':'Volume','Reps max':'Reps'};
 function _medaille(rang){const c=['#d9a52b','#9aa3ad','#b8714a'][rang]||'#d9a52b';return`<svg class="cm-med" viewBox="0 0 24 24" width="18" height="18"><path d="M7 2h4l2 6H9z" fill="${c}" opacity=".55"/><path d="M17 2h-4l-2 6h4z" fill="${c}" opacity=".8"/><circle cx="12" cy="15" r="6.5" fill="${c}"/><circle cx="12" cy="15" r="4" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.3"/></svg>`;}
 let _cmDetId=null;
+// Vignette d'un exercice publié : vidéo du coach (bibliothèque) sinon illustration du muscle
+function _exoVignette(e){
+  const n=normExo(e.nom||''),x=(_biblio||[]).find(b=>normExo(b.nom)===n);
+  const v=ytId((x&&x.video)||e.video||'');if(v)return`<img src="https://img.youtube.com/vi/${v}/mqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" style="object-fit:cover">`;
+  const m=musImage(e.muscle||(x&&x.muscle),x&&x.sec);return m?`<img src="${m}" alt="" style="object-fit:contain">`:ico('dumbbell',24);
+}
 async function cmOuvrir(id,focus){
   const p=_commu.posts.find(x=>x.id===id);if(!p)return;_cmDetId=id;
   const manque=(_commu.likes[id]||[]).filter(c=>!_commu.profils[c]);
   if(manque.length){const {data}=await db.from('communaute_profils').select('client_id,pseudo,photo').in('client_id',manque);(data||[]).forEach(x=>_commu.profils[x.client_id]=x);const ph=(data||[]).map(x=>x.photo).filter(Boolean);if(ph.length)await urlsPhotos(ph);}
   let el=document.getElementById('cmDet');if(!el){el=document.createElement('div');el.id='cmDet';document.body.appendChild(el);}
   el.style.display='block';el.scrollTop=0;document.body.classList.add('lw-on');{const sa=document.getElementById('scrollArea');if(sa){window._cmSaY=sa.scrollTop;sa.style.overflow='hidden';}}
-  renderCmDet();
+  renderCmDet();if(!_biblio||!_musOk)Promise.all([loadBiblio(),musPret]).then(()=>{if(_cmDetId===id)document.querySelectorAll('#cmDet .cd-ex').forEach((el,k)=>{const p=_commu.posts.find(x=>x.id===id),e=((p&&p.donnees&&p.donnees.exos)||[])[k];const b=el.querySelector('.cd-exi');if(e&&b)b.innerHTML=_exoVignette(e);});});
   await cmComCharger(id);if(focus){const i=document.getElementById('cmComIn');if(i)i.scrollIntoView({block:'center'}),i.focus();}
 }
 function cmFermer(){const el=document.getElementById('cmDet');if(el){el.style.display='none';el.innerHTML='';}document.body.classList.remove('lw-on');_cmDetId=null;const sa=document.getElementById('scrollArea');if(sa){sa.style.overflow='';if(window._cmSaY!=null)sa.scrollTop=window._cmSaY;}}
@@ -3913,10 +3953,10 @@ function renderCmDet(){
   const d=p.donnees||{},a=_commu.profils[p.client_id]||{pseudo:'Membre'},moi=p.client_id===clientData.id;
   const photos=(p.photos||[]).map(c=>_urlPhotos[c]).filter(Boolean);
   const exos=(d.exos||[]).map(e=>({...e,n:(e.sets||[]).length}));
-  let h=`<div class="cd-top"><button class="cd-rb" onclick="cmFermer()" aria-label="Retour">${ico('chevron-left',24)}</button>${moi?`<button class="cd-rb" onclick="cmMenu('${p.id}')" aria-label="Options">${ico('dots',24)}</button>`:''}</div>`;
+  let h=`<div class="cd-top"><button class="cd-rb" onclick="cmFermer()" aria-label="Retour">${ico('chevron-left',24)}</button><button class="cd-rb" onclick="cmMenu('${p.id}')" aria-label="Options">${ico('dots',24)}</button></div>`;
   h+=photos.length?`<div class="cd-ph"><div class="cm-car">${photos.map(u=>`<img src="${u}" alt="">`).join('')}</div>${photos.length>1?`<b class="cm-n">1/${photos.length}</b>`:''}</div>`:'<div class="cd-noph"></div>';
   h+=`<div class="cd-sheet"><div class="cd-grip"></div>
-    <div class="cm-hd"><div class="cm-av">${_avatar(a)}</div><div class="cm-who"><b>${_e(a.pseudo)}</b><span>${p.type==='repas'?ico('utensils',13):ico('dumbbell',13)} ${_quand(p.created_at)}</span></div></div>
+    <div class="cm-hd"><div class="cm-av">${_avatar(a)}</div><div class="cm-who"><b>${_e(a.pseudo)}</b><span>${p.type==='repas'?ico('utensils',13):ico('dumbbell',13)} ${_quand(p.created_at)}</span></div>${moi?'':`<button class="cd-suivre${_suivis.has(p.client_id)?' on':''}" onclick="cmSuivre('${p.client_id}')">${_suivis.has(p.client_id)?'Abonné':'Suivre'}</button>`}</div>
     <div class="cd-ti">${_e(p.titre||(p.type==='repas'?'Repas':'Séance'))}</div>${p.texte?`<div class="cd-tx">${_e(p.texte)}</div>`:''}`;
   if(p.type==='seance'){
     h+=`<div class="cd-mu"><canvas id="cdBody" width="520" height="440"></canvas><div class="cd-st"><div><span>Durée</span><b>${_durCourt(d.dur)}</b></div><div><span>Volume</span><b>${(+d.vol||0).toLocaleString('fr-FR')} kg</b></div><div><span>Records</span><b>${(d.prs||[]).length?_medaille(0)+_medaille(1)+_medaille(2)+' ':''}${(d.prs||[]).length}</b></div><div><span>Séries</span><b>${+d.series||0}</b></div></div></div>`;
@@ -3924,7 +3964,7 @@ function renderCmDet(){
   h+=_cmSocial(p)+`</div>`;
   if(p.type==='seance'&&exos.length){
     h+=`<div class="cd-blk"><div class="cd-h">Exercices</div>${exos.map(e=>{const avecKg=(e.sets||[]).some(s=>+s.kg>0);
-      return`<div class="cd-ex"><div class="cd-exh"><div class="cd-exi">${ico('dumbbell',24)}</div><div><b>${_e(e.nom)}</b><span>${e.n} série${e.n>1?'s':''}</span></div></div>
+      return`<div class="cd-ex"><div class="cd-exh"><div class="cd-exi">${_exoVignette(e)}</div><div><b>${_e(e.nom)}</b><span>${e.n} série${e.n>1?'s':''}</span></div></div>
       <div class="cd-row cd-rh"><span>Série</span><span>${avecKg?'Poids & reps':'Reps'}</span><span>${avecKg?'1RM':''}</span></div>
       ${(e.sets||[]).map((s,k)=>{const kg=parseFloat(String(s.kg).replace(',','.'))||0,r=parseInt(s.reps)||0,orm=_orm(kg,r),pr=s.pr||[];
         return`<div class="cd-row${k%2?' alt':''}"><span class="cd-k">${k+1}</span><span>${kg?_lwFmt(kg)+' kg x '+r:_e(String(s.reps||'–'))+(r?' reps':'')}${pr.length?`<em class="cd-prs">${pr.map(l=>_medaille(0)+_e(PR_COURT[l]||l)).join('')}</em>`:''}</span><span class="cd-orm">${orm?Math.round(orm):''}</span></div>`;}).join('')}</div>`;}).join('')}
@@ -3935,7 +3975,8 @@ function renderCmDet(){
     <div class="cm-new"><input id="cmComIn" maxlength="500" placeholder="Ajouter un commentaire" onkeydown="if(event.key==='Enter')cmComEnvoyer('${p.id}')"><button onclick="cmComEnvoyer('${p.id}')" aria-label="Envoyer">${ico('send',18)}</button></div></div>`;
   el.innerHTML=h;icoHydrate(el);cmPhotos();
   const cv=document.getElementById('cdBody');
-  if(cv){const x=cv.getContext('2d'),z=_zonesSeance({exos});drawBody(x,130,10,420,false,z,'#e4e0d8',_accent());drawBody(x,390,10,420,true,z,'#e4e0d8',_accent());}
+  const dessine=()=>{const c=document.getElementById('cdBody');if(!c)return;const x=c.getContext('2d'),z=_zonesSeance({exos});x.clearRect(0,0,c.width,c.height);drawBody(x,130,10,420,false,z,'#e4e0d8',_accent());drawBody(x,390,10,420,true,z,'#e4e0d8',_accent());};
+  if(cv){dessine();if(!_musOk)musPret.then(dessine);}
 }
 function _cdMajSocial(id){if(_cmDetId!==id)return;const p=_commu.posts.find(x=>x.id===id),el=document.getElementById('cmDet');if(!p||!el)return;const s=el.querySelector('.cd-soc'),a=el.querySelector('.cd-ac');if(!s||!a)return;const t=document.createElement('div');t.innerHTML=_cmSocial(p);s.replaceWith(t.children[0]);a.replaceWith(t.children[0]);icoHydrate(el);}
 async function cmComCharger(id){
@@ -3945,13 +3986,14 @@ async function cmComCharger(id){
   {const ph=cs.map(c=>(_commu.profils[c.client_id]||{}).photo).filter(Boolean);if(ph.length)await urlsPhotos(ph);}
   _commu.nbCom[id]=cs.length;
   const box=document.getElementById('cmComs');if(!box)return;
-  box.innerHTML=cs.length?cs.map(c=>{const a=_commu.profils[c.client_id]||{pseudo:'Membre'};return`<div class="cm-com"><div class="cm-av sm">${_avatar(a)}</div><div><b>${_e(a.pseudo)}</b> ${_e(c.texte)}<span>${_quand(c.created_at)}${c.client_id===clientData.id?` · <a onclick="cmComSuppr('${c.id}','${id}')">Supprimer</a>`:''}</span></div></div>`;}).join(''):'<div class="empty-text" style="font-size:13px">Sois le premier à commenter.</div>';
+  box.innerHTML=cs.length?cs.map(c=>{const a=_commu.profils[c.client_id]||{pseudo:'Membre'};return`<div class="cm-com"><div class="cm-av sm">${_avatar(a)}</div><div><b>${_e(a.pseudo)}</b> ${_e(c.texte)}<span>${_quand(c.created_at)}${c.client_id===clientData.id?` · <a onclick="cmComSuppr('${c.id}','${id}')">Supprimer</a>`:` · <a class="cm-sig" onclick="cmSignaler('com','${c.id}','${c.client_id}')">Signaler</a>`}</span></div></div>`;}).join(''):'<div class="empty-text" style="font-size:13px">Sois le premier à commenter.</div>';
 }
 async function cmComEnvoyer(id){
   const i=document.getElementById('cmComIn');const t=(i&&i.value||'').trim();if(!t)return;
   if(!(await monProfilCommu(true))){toast('Profil communauté indisponible, réessaie');return;}
-  i.value='';const {error}=await db.from('post_commentaires').insert([{post_id:id,client_id:clientData.id,texte:t}]);
+  i.value='';const {data:nc,error}=await db.from('post_commentaires').insert([{post_id:id,client_id:clientData.id,texte:t}]).select('id').maybeSingle();
   if(error){i.value=t;toast('Commentaire non envoyé');return;}
+  if(nc)notifCommu('commentaire',nc.id);
   await cmComCharger(id);_cmMaj(id);
 }
 async function cmComSuppr(cid,pid){const {error}=await db.from('post_commentaires').delete().eq('id',cid);if(error){toast('Suppression impossible');return;}await cmComCharger(pid);_cmMaj(pid);}
@@ -3967,11 +4009,12 @@ async function cmCopier(id){
 }
 async function cmEditProfil(){
   const p=await monProfilCommu(false);if(!p)return;
-  openModal(`<div class="bib-fiche"><div class="bib-f-t">Mon profil communauté</div>
+  openModal(`<div class="bib-fiche fz-sheet"><div class="bib-f-t">Mon profil communauté</div>
     <div class="cm-pf"><label class="cm-av lg" id="cmPfAv">${_avatar(p)}<input type="file" accept="image/*" style="display:none" onchange="cmPfPhoto(this)"></label><span>Touche la photo pour la changer</span></div>
     <div class="form-group"><label class="form-label">Pseudo</label><input class="form-input" id="cmPfPseudo" maxlength="30" value="${_e(p.pseudo)}"></div>
     <div class="form-group"><label class="form-label">Bio</label><input class="form-input" id="cmPfBio" maxlength="160" value="${_e(p.bio||'')}" placeholder="Ton objectif, ta salle…"></div>
-    <button class="btn-gold" onclick="cmPfSave()">Enregistrer</button></div>`);
+    <button class="btn-gold" onclick="cmPfSave()">Enregistrer</button>
+    <button class="sv-del" style="width:100%;margin-top:10px" onclick="cmToutSupprimer()">Supprimer mon profil communauté</button></div>`);
 }
 let _cmPfBlob=null;
 async function cmPfPhoto(inp){const f=inp.files&&inp.files[0];if(!f)return;try{_cmPfBlob=await photoReduite(f,500);document.getElementById('cmPfAv').querySelector('img,span').outerHTML=`<img src="${URL.createObjectURL(_cmPfBlob)}" alt="">`;}catch(e){toast('Photo illisible');}}
@@ -3979,9 +4022,11 @@ async function cmPfSave(){
   const pseudo=(document.getElementById('cmPfPseudo').value||'').trim(),bio=(document.getElementById('cmPfBio').value||'').trim();
   if(pseudo.length<2){toast('Pseudo : 2 caractères minimum');return;}
   const maj={pseudo,bio:bio||null,updated_at:new Date().toISOString()};
+  const anc=(window._profilCommu||{}).photo;
   if(_cmPfBlob){try{const [c]=await envoyerPhotos([_cmPfBlob],'profil');maj.photo=c;await urlsPhotos([c]);}catch(e){toast('Photo non envoyée');return;}}
   const {data,error}=await db.from('communaute_profils').update(maj).eq('client_id',clientData.id).select().maybeSingle();
   if(error){toast(/duplicate|unique/i.test(error.message||'')?'Ce pseudo est déjà pris':'Enregistrement impossible');return;}
+  if(maj.photo&&anc&&anc!==maj.photo)db.storage.from('communaute').remove([anc]).catch(()=>{});
   _cmPfBlob=null;window._profilCommu=data;_commu.profils[clientData.id]=data;closeModal();renderCommu();toast('Profil enregistré');
 }
 /*/COMMU*/
@@ -4035,11 +4080,102 @@ async function rpPublier(){
   etat('Publication…');
   const t=_repasTotaux(_rp.items);
   const donnees={repas:_rp.meal,date:ftDate,...t,offre:clientData.offre||'coaching',items:_rp.items.slice(0,40)};
-  const {error}=await db.from('posts').insert([{client_id:clientData.id,type:'repas',titre:((_rp.titre||'').trim()||_rp.meal).slice(0,80),texte:(_rp.texte||'').trim()||null,photos:chemins,donnees}]);
+  const {data:np,error}=await db.from('posts').insert([{client_id:clientData.id,type:'repas',titre:((_rp.titre||'').trim()||_rp.meal).slice(0,80),texte:(_rp.texte||'').trim()||null,photos:chemins,donnees}]).select('id').maybeSingle();
+  if(!error&&np)notifCommu('post',np.id);
   if(error){console.error('[POST REPAS]',error);reset();toast(/row-level/.test(error.message||'')?'Limite de publications atteinte pour aujourd\'hui':'Publication impossible, réessaie');return;}
   window._commuDirty=true;closeShareMeal();toast('Repas publié dans la communauté');
 }
 /*/REPAS*/
+
+/*MODO*/
+/* ===== Suppression immédiate, signalements, abonnements, préférences de notifications ===== */
+// Efface tout de suite les photos d'une publication (stockage) ; une séance perd aussi ses photos dans l'historique.
+async function _effacerPhotos(p){
+  const ph=(p&&p.photos)||[];
+  if(ph.length){const {error}=await db.storage.from('communaute').remove(ph);if(error)console.warn('[PHOTOS SUPPR]',error.message);ph.forEach(c=>delete _urlPhotos[c]);}
+  if(p&&p.train_log_id&&ph.length){try{await db.rpc('retirer_photos_seance',{p_log:p.train_log_id});}catch(e){}}
+}
+async function cmMenu(id){
+  const p=_commu.posts.find(x=>x.id===id);if(!p)return;
+  if(p.client_id===clientData.id){
+    const v=await fzAsk({titre:'Ta publication',boutons:[{l:'Supprimer la publication',v:'del',style:'danger'},{l:'Annuler',v:null}]});
+    if(v!=='del')return;
+    const ok=await fzAsk({titre:'Supprimer cette publication ?',texte:'Elle est effacée tout de suite, avec ses photos, ses j\'aime et ses commentaires. Rien n\'est conservé.'+(p.type==='seance'&&(p.photos||[]).length?' Les photos disparaissent aussi de ta séance ; tes séries restent dans ton historique.':''),boutons:[{l:'Supprimer',v:1,style:'danger'},{l:'Annuler',v:null}]});
+    if(!ok)return;
+    const {error}=await db.from('posts').delete().eq('id',id);
+    if(error){toast('Suppression impossible');return;}
+    await _effacerPhotos(p);
+    if(_cmDetId===id)cmFermer();_commu.posts=_commu.posts.filter(x=>x.id!==id);renderCommu();toast('Publication supprimée');
+    return;
+  }
+  const suivi=_suivis.has(p.client_id),a=_commu.profils[p.client_id]||{pseudo:'ce membre'};
+  const v=await fzAsk({titre:a.pseudo,boutons:[{l:suivi?'Ne plus suivre':'Suivre',v:'suivre',style:suivi?'':'gold'},{l:'Signaler la publication',v:'sig',style:'danger'},{l:'Annuler',v:null}]});
+  if(v==='suivre')cmSuivre(p.client_id);
+  if(v==='sig')cmSignaler('post',id,p.client_id);
+}
+async function cmSignaler(type,id,auteur){
+  const motif=await fzAsk({titre:'Pourquoi signales-tu ce contenu ?',texte:'Ton signalement est anonyme. Le coach le voit et peut supprimer le contenu.',boutons:[{l:'Contenu choquant ou inapproprié',v:'Contenu inapproprié'},{l:'Harcèlement ou moquerie',v:'Harcèlement'},{l:'Arnaque ou publicité',v:'Spam'},{l:'Autre chose',v:'Autre'},{l:'Annuler',v:null}]});
+  if(!motif)return;
+  const row={client_id:clientData.id,auteur_id:auteur,motif};row[type==='post'?'post_id':'commentaire_id']=id;
+  const {error}=await db.from('signalements').insert([row]);
+  if(error&&!/duplicate|unique/i.test(error.message||'')){toast('Signalement impossible, réessaie');return;}
+  toast('Merci, c\'est signalé');
+}
+/* Abonnements : suivre un membre */
+let _suivis=new Set();
+async function chargerSuivis(){const {data}=await db.from('commu_abonnements').select('suivi').eq('suiveur',clientData.id);_suivis=new Set((data||[]).map(x=>x.suivi));}
+async function cmSuivre(cid){
+  if(cid===clientData.id)return;
+  if(_suivis.has(cid)){_suivis.delete(cid);const {error}=await db.from('commu_abonnements').delete().eq('suiveur',clientData.id).eq('suivi',cid);if(error){_suivis.add(cid);toast('Action impossible');}else toast('Tu ne suis plus ce membre');}
+  else{if(!(await monProfilCommu(true))){toast('Profil communauté indisponible');return;}_suivis.add(cid);const {error}=await db.from('commu_abonnements').insert([{suiveur:clientData.id,suivi:cid}]);if(error&&!/duplicate/i.test(error.message||'')){_suivis.delete(cid);toast('Action impossible');}else{toast('Tu suis ce membre');notifCommu('abonne',cid);}}
+  if(_cmDetId)renderCmDet();renderCommu();
+}
+/* Prévient les membres concernés (la fonction push vérifie l'action et respecte leurs préférences) */
+function notifCommu(evt,id){
+  if(typeof VAPID_PUBLIC==='undefined'||VAPID_PUBLIC.startsWith('__')||!id)return;
+  enTetesFonction().then(h=>fetch(SUPA+'/functions/v1/push',{method:'POST',keepalive:true,headers:h,body:JSON.stringify({action:'commu',evt,id})})).catch(()=>{});
+}
+/* Supprimer mon profil communauté : tout part immédiatement */
+async function cmToutSupprimer(){
+  const ok=await fzAsk({titre:'Supprimer ton profil communauté ?',texte:'Tes publications, leurs photos, tes commentaires, tes j\'aime, tes abonnements et ton pseudo sont effacés tout de suite. Rien n\'est conservé. Tes séances et ton suivi restent dans ton historique.',boutons:[{l:'Tout supprimer',v:1,style:'danger'},{l:'Annuler',v:null}]});
+  if(!ok)return;
+  try{
+    const {data:mes}=await db.from('posts').select('id,photos,train_log_id').eq('client_id',clientData.id);
+    for(const p of (mes||[])){await db.from('posts').delete().eq('id',p.id);await _effacerPhotos(p);}
+    await db.from('post_commentaires').delete().eq('client_id',clientData.id);
+    await db.from('post_likes').delete().eq('client_id',clientData.id);
+    await db.from('commu_abonnements').delete().or(`suiveur.eq.${clientData.id},suivi.eq.${clientData.id}`);
+    const prof=window._profilCommu||(await db.from('communaute_profils').select('photo').eq('client_id',clientData.id).maybeSingle()).data;
+    if(prof&&prof.photo)await db.storage.from('communaute').remove([prof.photo]);
+    const {error}=await db.from('communaute_profils').delete().eq('client_id',clientData.id);
+    if(error)throw error;
+    window._profilCommu=null;window._syncPh=1;_suivis=new Set();closeModal();window._commuDirty=true;renderCommu(true);toast('Profil communauté supprimé');
+  }catch(e){console.error('[SUPPR PROFIL]',e);toast('Suppression incomplète, réessaie');}
+}
+/* Préférences de notifications (Mon profil › Notifications) */
+const NOTIF_TYPES=[['coach','Messages de mon coach','Quand ton coach t\'écrit',()=>chatAllowed()],['abonnements','Publications des membres que je suis','Une séance ou un repas publié',()=>true],['commentaires','Commentaires sur mes publications','Quand quelqu\'un commente',()=>true],['jaime','J\'aime sur mes publications','Quand quelqu\'un aime',()=>true],['abonnes','Nouveaux abonnés','Quand quelqu\'un te suit',()=>true]];
+let _notifPrefs=null;
+async function openNotifPrefs(){
+  if(!_notifPrefs){const {data}=await db.from('notif_prefs').select('*').eq('client_id',clientData.id).maybeSingle();_notifPrefs=data||{coach:true,abonnements:true,commentaires:true,jaime:true,abonnes:true};}
+  const e=pushEtat();
+  const etat=e==='granted'?`<div class="np-etat ok">${ico('check',18)} Activées sur cet appareil</div>`
+    :e==='default'?`<button class="btn-gold" id="pushBtn" onclick="pushActiver().then(openNotifPrefs)">Activer les notifications sur cet appareil</button>`
+    :e==='installer'?`<div class="np-etat">Ajoute d'abord l'app à ton écran d'accueil (Partager › Sur l'écran d'accueil), puis reviens ici.</div>`
+    :e==='denied'?`<div class="np-etat">Notifications bloquées : autorise-les dans les réglages du téléphone (Notifications › FITZONE).</div>`
+    :`<div class="np-etat">Ce navigateur ne peut pas recevoir de notifications.</div>`;
+  openModal(`<div class="bib-fiche fz-sheet"><div class="bib-f-t">Notifications</div>${etat}
+    <div class="sv-lab">Ce que je veux recevoir</div>
+    ${NOTIF_TYPES.filter(t=>t[3]()).map(([k,l,d])=>`<label class="sv-pub np-l"><div><b>${l}</b><span>${d}</span></div><input type="checkbox" ${_notifPrefs[k]!==false?'checked':''} onchange="notifPref('${k}',this.checked)"><i></i></label>`).join('')}
+    <div class="rp-note">Tu peux changer d'avis à tout moment. Les notifications de la communauté ne contiennent jamais tes données de suivi.</div></div>`);
+  icoHydrate(document.getElementById('modalContent'));
+}
+async function notifPref(k,v){
+  _notifPrefs[k]=v;
+  const row={client_id:clientData.id,updated_at:new Date().toISOString()};NOTIF_TYPES.forEach(([t])=>row[t]=_notifPrefs[t]!==false);
+  const {error}=await db.from('notif_prefs').upsert(row,{onConflict:'client_id'});
+  if(error){toast('Réglage non enregistré');_notifPrefs[k]=!v;openNotifPrefs();}
+}
+/*/MODO*/
 
 function _quitEdit(){
   if(_ed&&_ed.dirty&&!confirm('Quitter sans enregistrer tes modifications ?'))return false;
@@ -11619,6 +11755,7 @@ async function pushPrevenir(messageId){
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
   const d=e.data||{};
   if(d.type==='FZ_OPEN'&&String(d.url||'').includes('#coach')&&clientData&&chatAllowed())switchTab('Chat');
+  if(d.type==='FZ_OPEN'&&String(d.url||'').includes('#commu')&&clientData){window._commuDirty=true;switchTab('Commu');}
   if(d.type==='FZ_PUSH'&&clientData&&chatAllowed())loadChat();
 });
 </script>

@@ -942,6 +942,13 @@ body:has(#detPage.show) .toast{bottom:54px}
   /* Liste des clients : nom, statut et lien ; le reste est dans la fiche */
   #page-clients table th:nth-child(n+3):not(:last-child),#clBody td:nth-child(n+3):not(:last-child){display:none}
 }
+
+.md-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
+.md-th{width:48px;height:48px;border-radius:10px;overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--gold);flex-shrink:0}.md-th img{width:100%;height:100%;object-fit:cover}
+.md-x{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.md-x b{font-size:14px}.md-x span{font-size:13px;color:var(--text2);overflow:hidden;text-overflow:ellipsis}.md-x small{font-size:11.5px;color:var(--text3)}
+.md-a{display:flex;gap:6px;flex-shrink:0}
+.md-badge{display:inline-block;min-width:20px;padding:1px 7px;border-radius:10px;background:#c03030;color:#fff;font-size:12px;text-align:center;vertical-align:2px}
+.md-coms{margin:0 0 10px 60px;padding:8px 12px;background:var(--bg);border-radius:10px;font-size:13px}.md-coms>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0}
 </style>
 </head>
 <body>
@@ -996,6 +1003,7 @@ body:has(#detPage.show) .toast{bottom:54px}
     </div>
 
     <div class="sb-item" onclick="showPage('learning',this)" id="nav-lr"><span class="sb-ico"><i data-ico="graduation-cap"></i></span>Formation</div>
+    <div class="sb-item" onclick="showPage('communaute',this)" id="nav-cm"><span class="sb-ico"><i data-ico="users"></i></span>Communauté</div>
 
     <div class="sb-item" onclick="toggleSub('sub-recruit',this,'arr-rec')" id="nav-rec-p" style="display:none">
       <span class="sb-ico"><i data-ico="briefcase"></i></span>Recrutement<span class="sb-arrow" id="arr-rec"><i data-ico="chevron-right"></i></span>
@@ -1449,6 +1457,9 @@ body:has(#detPage.show) .toast{bottom:54px}
   </div>
 
   <!-- PAGE: LEARNING -->
+  <div class="page" id="page-communaute">
+    <div id="cmModo"></div>
+  </div>
   <div class="page" id="page-learning">
     <div id="modList"></div>
   </div>
@@ -3815,13 +3826,14 @@ function showPage(name,el){
   navPush({fz:1,p:name});
   document.querySelectorAll('.sb-item').forEach(n=>n.classList.remove('active'));
   if(el)el.classList.add('active');
-  const titles={overview:'Accueil',messagerie:'Messagerie',clients:'Clients',bilans:'Questionnaires reçus','bilans-all':'Bilans hebdo','nut-plans':'Plans alimentaires','nut-alim':'Aliments','nut-repas':'Repas et recettes','tr-progs':'Programmes','tr-seances':'Séances','tr-exos':'Exercices','tr-muscles':'Schémas musculaires',learning:'Formation',equipe:'Équipe',settings:'Paramètres','q-editor':'Éditeur de questionnaires',contracts:'Contrats',payments:'Paiements',notifications:'Notifications','admin-coaches':'Gestion des coachs','admin-clients':'Clients (tous les coachs)','rec-forms':'Formulaires de recrutement','rec-responses':'Candidatures','reward-requests':'Récompenses',marketing:'Marketing et finances'};
+  const titles={communaute:'Communauté',overview:'Accueil',messagerie:'Messagerie',clients:'Clients',bilans:'Questionnaires reçus','bilans-all':'Bilans hebdo','nut-plans':'Plans alimentaires','nut-alim':'Aliments','nut-repas':'Repas et recettes','tr-progs':'Programmes','tr-seances':'Séances','tr-exos':'Exercices','tr-muscles':'Schémas musculaires',learning:'Formation',equipe:'Équipe',settings:'Paramètres','q-editor':'Éditeur de questionnaires',contracts:'Contrats',payments:'Paiements',notifications:'Notifications','admin-coaches':'Gestion des coachs','admin-clients':'Clients (tous les coachs)','rec-forms':'Formulaires de recrutement','rec-responses':'Candidatures','reward-requests':'Récompenses',marketing:'Marketing et finances'};
   document.getElementById('tbTitle').textContent=titles[name]||name;
   document.getElementById('backBtn').style.display='none';
   const nc=`<button class="btn btn-primary" onclick="openNewClientModal()">${ico('plus')}Nouveau client</button>`;
   const actMap={overview:nc,clients:nc,'nut-plans':`<button class="btn btn-ghost" onclick="startMacrosPlan()">${ico('bar-chart-3')}Plan macros</button><button class="btn btn-primary" onclick="startFullPlan()">${ico('plus')}Plan complet</button>`,'tr-progs':`<button class="btn btn-ghost" onclick="openGenTrainPlanStandalone()">${ico('sparkles')}Programme IA</button><button class="btn btn-primary" onclick="openProgBuilder()">${ico('plus')}Programme</button>`,'tr-seances':`<button class="btn btn-primary" onclick="openSeanceBuilder()">${ico('plus')}Séance</button>`,'tr-exos':`<button class="btn btn-primary" onclick="openExo()">${ico('plus')}Exercice</button>`,'nut-alim':`<button class="btn btn-primary" onclick="openAlim()">${ico('plus')}Aliment</button>`,'nut-repas':`<button class="btn btn-primary" onclick="openRepas()">${ico('plus')}Repas</button>`,learning:`<button class="btn btn-primary" onclick="openMod()">${ico('plus')}Module</button>`,equipe:`<button class="btn btn-primary btn-sm" onclick="openCoach()">${ico('plus')}Coach</button>`,'rec-forms':`<button class="btn btn-primary" onclick="openRecFormBuilder()">${ico('plus')}Formulaire</button>`,payments:`<button class="btn btn-primary" onclick="openPaymentModal()">${ico('plus')}Ajouter une échéance</button>`};
   document.getElementById('tbActs').innerHTML=actMap[name]||'';
   if(name==='bilans')renderBilans();
+  if(name==='communaute')renderModo();
   if(name==='nut-plans'){closeProgBuilder();closePlanBuilder();renderPlansListPage();}
   if(name==='tr-progs'){closePlanBuilder();closeProgBuilder();renderProgList();}
   if(name==='tr-seances'){renderSeanceList();}
@@ -13181,6 +13193,77 @@ async function deleteCoachAccount(coachId,email){
   await renderAdminCoaches();
   await loadClients();
 }
+
+/*MODO*/
+/* ===== COMMUNAUTÉ : modération (signalements et publications) =====
+   Le coach supprime les publications et commentaires de ses clients (l'admin : tous).
+   Une suppression est immédiate : publication, j'aime, commentaires et signalements partent ensemble,
+   et les photos sont effacées du stockage dans la foulée. Rien n'est conservé. */
+let _mdPosts=[],_mdProfils={},_mdSig=[],_mdComs={},_mdUrls={};
+function _mdMiens(cid){return !!window._perms?.isSuperAdmin||allClients.some(c=>c.id===cid)||(allLight||[]).some(c=>c.id===cid);}
+function _mdPseudo(cid){const p=_mdProfils[cid];const c=allClients.find(x=>x.id===cid)||(allLight||[]).find(x=>x.id===cid);return (p?p.pseudo:'Membre')+(c?' ('+[c.first_name,c.last_name].filter(Boolean).join(' ')+')':'');}
+function _mdQuand(iso){const d=new Date(iso);return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+async function renderModo(){
+  const el=document.getElementById('cmModo');if(!el)return;
+  el.innerHTML='<div class="card cp" style="color:var(--text3)">Chargement…</div>';
+  const [ps,sg]=await Promise.all([
+    db.from('posts').select('id,client_id,type,titre,texte,photos,train_log_id,created_at').order('created_at',{ascending:false}).limit(60),
+    db.from('signalements').select('*').order('created_at',{ascending:false}).limit(200)]);
+  if(ps.error){el.innerHTML='<div class="card cp">Lecture impossible : '+esc(ps.error.message)+'</div>';return;}
+  _mdPosts=ps.data||[];_mdSig=sg.data||[];
+  const comIds=[...new Set(_mdSig.map(s=>s.commentaire_id).filter(Boolean))];
+  if(comIds.length){const {data}=await db.from('post_commentaires').select('id,post_id,client_id,texte,created_at').in('id',comIds);(data||[]).forEach(c=>_mdComs[c.id]=c);}
+  const ids=[...new Set(_mdPosts.map(p=>p.client_id).concat(_mdSig.map(s=>s.auteur_id)))];
+  if(ids.length){const {data}=await db.from('communaute_profils').select('client_id,pseudo,photo').in('client_id',ids);(data||[]).forEach(p=>_mdProfils[p.client_id]=p);}
+  const ph=[].concat(..._mdPosts.map(p=>(p.photos||[]).slice(0,1))).filter(c=>!_mdUrls[c]);
+  if(ph.length){const {data}=await db.storage.from('communaute').createSignedUrls(ph,3600);(data||[]).forEach(d=>{if(d&&d.signedUrl)_mdUrls[d.path]=d.signedUrl;});}
+  // Signalements regroupés par contenu
+  const grp={};_mdSig.forEach(s=>{const k=s.post_id||s.commentaire_id;(grp[k]=grp[k]||{k,post_id:s.post_id,commentaire_id:s.commentaire_id,auteur:s.auteur_id,motifs:[],n:0,der:s.created_at}).n++;grp[k].motifs.push(s.motif||'Autre');});
+  const gl=Object.values(grp);
+  let h=`<div class="card cp" style="margin-bottom:16px"><div style="font-size:16px;font-weight:800;margin-bottom:4px">Signalements ${gl.length?`<span class="md-badge">${gl.length}</span>`:''}</div>
+    <div style="font-size:12.5px;color:var(--text3);margin-bottom:10px">Contenus signalés par les membres. « Supprimer » efface tout de suite le contenu et ses photos ; « Garder » retire seulement le signalement.</div>`;
+  h+=gl.length?gl.map(g=>{
+    const p=g.post_id?_mdPosts.find(x=>x.id===g.post_id):null,c=g.commentaire_id?_mdComs[g.commentaire_id]:null;
+    const txt=p?(p.titre||'')+(p.texte?' — '+p.texte:''):c?c.texte:'(contenu déjà supprimé)';
+    const motifs=[...new Set(g.motifs)].join(', ');
+    return`<div class="md-row"><div class="md-x"><b>${g.post_id?'Publication':'Commentaire'} de ${esc(_mdPseudo(g.auteur))}</b><span>${esc(txt).slice(0,220)}</span><small>${g.n} signalement${g.n>1?'s':''} · ${esc(motifs)} · ${_mdQuand(g.der)}</small></div>
+      <div class="md-a">${_mdMiens(g.auteur)?`<button class="btn btn-danger btn-sm" onclick="${g.post_id?`mdSupprPost('${g.post_id}')`:`mdSupprCom('${g.commentaire_id}')`}">Supprimer</button>`:''}<button class="btn btn-ghost btn-sm" onclick="mdGarder('${g.k}')">Garder</button></div></div>`;}).join('')
+    :'<div style="font-size:13px;color:var(--text3)">Aucun signalement.</div>';
+  h+=`</div><div class="card cp"><div style="font-size:16px;font-weight:800;margin-bottom:10px">Publications récentes</div>`;
+  h+=_mdPosts.length?_mdPosts.map(p=>{const u=(p.photos||[])[0]&&_mdUrls[p.photos[0]];
+    return`<div class="md-row"><div class="md-th">${u?`<img src="${u}" alt="">`:ico(p.type==='repas'?'utensils':'dumbbell')}</div><div class="md-x"><b>${esc(p.titre||(p.type==='repas'?'Repas':'Séance'))}</b><span>${esc(_mdPseudo(p.client_id))}${p.texte?' — '+esc(p.texte).slice(0,140):''}</span><small>${p.type==='repas'?'Repas':'Séance'} · ${(p.photos||[]).length} photo${(p.photos||[]).length>1?'s':''} · ${_mdQuand(p.created_at)}</small></div>
+      <div class="md-a"><button class="btn btn-ghost btn-sm" onclick="mdComs('${p.id}',this)">Commentaires</button>${_mdMiens(p.client_id)?`<button class="btn btn-danger btn-sm" onclick="mdSupprPost('${p.id}')">Supprimer</button>`:''}</div></div><div id="mdc-${p.id}"></div>`;}).join('')
+    :'<div style="font-size:13px;color:var(--text3)">Aucune publication pour l\'instant.</div>';
+  el.innerHTML=h+'</div>';
+}
+async function mdSupprPost(id){
+  const p=_mdPosts.find(x=>x.id===id)||(await db.from('posts').select('id,client_id,photos,train_log_id').eq('id',id).maybeSingle()).data;if(!p)return;
+  if(!(await fzConfirm('Supprimer cette publication ?\nElle est effacée tout de suite avec ses photos, ses j\'aime, ses commentaires et ses signalements. Rien n\'est conservé.',{ok:'Supprimer',danger:true})))return;
+  const {error}=await db.from('posts').delete().eq('id',id).select('id');
+  if(error){toast('Suppression impossible : '+error.message);return;}
+  if((p.photos||[]).length){const r=await db.storage.from('communaute').remove(p.photos);if(r.error)toast('Publication supprimée, mais photos non effacées : '+r.error.message);
+    if(p.train_log_id)await db.from('train_logs').update({photos:[]}).eq('id',p.train_log_id);}
+  toast('Publication supprimée');renderModo();
+}
+async function mdSupprCom(id){
+  if(!(await fzConfirm('Supprimer ce commentaire ?\nIl est effacé tout de suite.',{ok:'Supprimer',danger:true})))return;
+  const {error}=await db.from('post_commentaires').delete().eq('id',id);
+  if(error){toast('Suppression impossible : '+error.message);return;}
+  toast('Commentaire supprimé');renderModo();
+}
+async function mdGarder(k){
+  const {error}=await db.from('signalements').delete().or(`post_id.eq.${k},commentaire_id.eq.${k}`);
+  if(error){toast('Action impossible : '+error.message);return;}
+  toast('Signalement retiré');renderModo();
+}
+async function mdComs(id,btn){
+  const box=document.getElementById('mdc-'+id);if(!box)return;if(box.innerHTML){box.innerHTML='';return;}
+  const {data}=await db.from('post_commentaires').select('id,client_id,texte,created_at').eq('post_id',id).order('created_at');
+  const cs=data||[];const manque=[...new Set(cs.map(c=>c.client_id))].filter(c=>!_mdProfils[c]);
+  if(manque.length){const {data:pr}=await db.from('communaute_profils').select('client_id,pseudo').in('client_id',manque);(pr||[]).forEach(p=>_mdProfils[p.client_id]=p);}
+  box.innerHTML=`<div class="md-coms">${cs.length?cs.map(c=>`<div><span><b>${esc(_mdPseudo(c.client_id))}</b> ${esc(c.texte)}</span>${_mdMiens(c.client_id)?`<button class="btn btn-ghost btn-sm" onclick="mdSupprCom('${c.id}')">Supprimer</button>`:''}</div>`).join(''):'<div style="color:var(--text3)">Aucun commentaire.</div>'}</div>`;
+}
+/*/MODO*/
 
 function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
 /* Fibres : null / vide = inconnu. fibN → nombre (0 si inconnu, pour les sommes),

@@ -237,6 +237,7 @@ body {
 #view-login, #view-reset, #view-newpw, #view-confirmed, #view-signup, #view-signup-ok { display: none; }
 #view-login.active, #view-reset.active, #view-newpw.active, #view-confirmed.active, #view-signup.active, #view-signup-ok.active { display: block; }
 .cb-row { display:flex; gap:10px; align-items:flex-start; font-size:13px; color:var(--text2); line-height:1.45; margin:4px 0 16px; cursor:pointer; }
+.cb-row a { color:var(--gold, #c49a2a); font-weight:600; }
 .cb-row input { width:18px; height:18px; margin-top:1px; accent-color:var(--gold, #c49a2a); flex-shrink:0; }
 #ts-box { min-height:66px; margin-bottom:14px; display:flex; justify-content:center; }
 #signup-link { display:none; }
@@ -303,7 +304,7 @@ body {
         <div class="fg"><label class="fl">Prénom</label><input class="fi" type="text" id="su-prenom" maxlength="60" autocomplete="given-name" placeholder="Ton prénom"></div>
         <div class="fg"><label class="fl">Email</label><input class="fi" type="email" id="su-email" autocomplete="email" placeholder="ton@email.com"></div>
         <div class="fg"><label class="fl">Date de naissance</label><input class="fi" type="date" id="su-naissance" autocomplete="bday"></div>
-        <label class="cb-row"><input type="checkbox" id="su-ok"><span>J'ai 18 ans ou plus et j'accepte les conditions d'utilisation et la politique de confidentialité de FITZONE.</span></label>
+        <label class="cb-row"><input type="checkbox" id="su-ok"><span>J'ai 18 ans ou plus, j'accepte les <a href="conditions.html" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>, et j'accepte que mes données de santé (poids, mensurations, alimentation) servent à mon suivi.</span></label>
         <div id="ts-box"></div>
         <button class="btn btn-gold" id="btn-signup" onclick="doSignup()">Créer mon compte</button>
         <div class="link-row"><a href="#" onclick="showView('login');return false;">J'ai déjà un compte</a></div>

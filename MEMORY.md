@@ -171,6 +171,16 @@
 
 ## Historique des sessions
 
+### Session 2026-12-11 (suite) — Illustrations musculaires, modération, notifications, pages légales
+- **Illustrations musculaires** : `fitzone_deploy/img/muscles/*.webp` (silhouettes `base-avant`/`base-dos` + un calque rouge par muscle, `m-<nom>`). `MUS_FICHIERS`, `_zoneMuscle`, `musPret` ; `drawBody` superpose les calques (ancien dessin vectoriel gardé : `_drawBodyVec`) ; `musImage(muscle,sec,vue)` et `musDeuxVues` ; `muscleImgSrc` les utilise en premier. Le service worker met `/img/` en cache. Les tests Playwright passent par `http://localhost` (un canvas qui dessine des images en `file://` ne s'exporte pas).
+- **Vignette d'exercice publié** (`_exoVignette`) : miniature YouTube de la vidéo du coach, sinon illustration du muscle.
+- **Suppression immédiate** : `cmMenu` (sa publication) efface le post, puis ses photos du stockage (`_effacerPhotos`) et celles de la séance (`rpc retirer_photos_seance`). « Supprimer mon profil communauté » (`cmToutSupprimer`) : publications + photos, commentaires, j'aime, abonnements, profil. Photo de profil remplacée → l'ancienne est effacée.
+- **Signaler** (publications et commentaires des autres, `signalements`), **Suivre** (`commu_abonnements`, bouton dans la fiche et le menu « … »).
+- **Dashboard › Communauté** (`renderModo`, `mdSupprPost`, `mdSupprCom`, `mdGarder`) : signalements groupés par contenu, publications récentes, suppression immédiate (photos comprises).
+- **Notifications** : Mon profil › Notifications (`openNotifPrefs`, table `notif_prefs`, vrai par défaut). Fonction `push`, action `commu {evt: like|commentaire|post|abonne, id}` : vérifie que l'appelant a fait l'action il y a moins de 10 min, respecte `notif_prefs`, écrit aussi dans `notifications`. L'action `message` respecte `prefs.coach`. Lien de notification `client.html#commu`.
+- **Pages légales** : `conditions.html`, `confidentialite.html` (champs entre crochets à compléter : éditeur, SIRET, contact, médiateur, durées). Liens dans la case d'inscription (avec consentement données de santé) et en bas de Mon profil.
+- Migration `20261211190000_moderation_notifications.sql` ; lecture des photos `communaute` limitée à ses propres photos, aux photos publiées (`photo_publiee`) et à la modération.
+
 ### Session 2026-12-03 — Page Messagerie, dashboard sur téléphone, bouton WhatsApp
 - **Page Messagerie** (`showPage('messagerie')`, menu + barre du bas) : tous les fils, façon WhatsApp. PC et ≥ 600 px : liste à gauche, fil à droite ; < 600 px : une colonne, ouvrir un fil cache la liste (retour = historique du navigateur, état `{p:'messagerie',m:id}`).
 - Les fonctions du fil (`msgLoad`, `msgSend`, `msgMarkRead`…) travaillent sur `_msgCli` (client du fil affiché), plus sur `curClient`. Un seul fil dans la page à la fois (mêmes id `msgThread` / `msgInput`) : ouvrir l'un vide l'autre. `showPage` coupe la souscription du fil (un message n'est « lu » que s'il est à l'écran).

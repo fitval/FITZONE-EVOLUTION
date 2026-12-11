@@ -8,6 +8,8 @@ import { envoyerPush } from "../_shared/webpush.ts";
 //   desabonner  { endpoint }       retire cet appareil
 //   tester      {}                 envoie une notification d'essai à ses propres appareils
 //   message     { message_id }     prévient le destinataire d'un message que l'appelant vient d'envoyer
+//   commu       { evt, id }        communauté : like | commentaire | post | abonne, action faite par l'appelant
+//                                  il y a moins de 10 min ; chaque destinataire selon ses préférences (notif_prefs)
 // La table push_abonnements n'est lisible que par cette fonction (clé secrète).
 
 const cors = {
@@ -53,6 +55,24 @@ async function notifier(admin: Admin, userIds: string[], donnees: Record<string,
   }));
   return envoyes;
 }
+
+// Préférences : true par défaut quand le membre n'a rien réglé
+async function accepte(admin: Admin, clientIds: string[], cle: string): Promise<string[]> {
+  if (!clientIds.length) return [];
+  const { data } = await admin.from("notif_prefs").select("*").in("client_id", clientIds);
+  const refus = new Set((data ?? []).filter((p: Record<string, unknown>) => p[cle] === false).map((p: Record<string, unknown>) => String(p.client_id)));
+  return clientIds.filter((id) => !refus.has(id));
+}
+async function comptes(admin: Admin, clientIds: string[]): Promise<{ id: string; user_id: string }[]> {
+  if (!clientIds.length) return [];
+  const { data } = await admin.from("clients").select("id, user_id").in("id", clientIds).not("user_id", "is", null);
+  return (data ?? []).map((c: Record<string, unknown>) => ({ id: String(c.id), user_id: String(c.user_id) }));
+}
+async function pseudo(admin: Admin, clientId: string): Promise<string> {
+  const { data } = await admin.from("communaute_profils").select("pseudo").eq("client_id", clientId).maybeSingle();
+  return String(data?.pseudo ?? "Un membre");
+}
+const recent = (iso: unknown) => Date.now() - new Date(String(iso)).getTime() < 10 * 60 * 1000;
 
 const apercu = (t: unknown) => {
   const s = String(t ?? "").replace(/\s+/g, " ").trim();
@@ -121,6 +141,7 @@ Deno.serve(async (req: Request) => {
       if (m.sender === "coach") {
         if (!moi.coachId) throw new Refus(403, "Réservé aux coachs");
         if (!cliente.user_id) return json({ ok: true, envoyes: 0 });
+        if (!(await accepte(admin, [String(cliente.id)], "coach")).length) return json({ ok: true, envoyes: 0 });
         const n = await notifier(admin, [String(cliente.user_id)], {
           title: "Ton coach t'a écrit",
           body: apercu(m.body) || "Nouveau message",
@@ -131,6 +152,50 @@ Deno.serve(async (req: Request) => {
         return json({ ok: true, envoyes: n });
       }
       return json({ ok: true, envoyes: 0 });
+    }
+
+    if (action === "commu") {
+      if (!moi.clientId) return json({ ok: true, envoyes: 0 });
+      const evt = String(corps.evt ?? ""), id = String(corps.id ?? "");
+      if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "Identifiant invalide" }, 400);
+      const qui = await pseudo(admin, moi.clientId);
+      let cibles: string[] = [], cle = "", donnees: Record<string, unknown> = {}, type = "commu";
+      if (evt === "like" || evt === "commentaire") {
+        let postId = id;
+        if (evt === "like") {
+          const { data: l } = await admin.from("post_likes").select("post_id, created_at").eq("post_id", id).eq("client_id", moi.clientId).maybeSingle();
+          if (!l || !recent(l.created_at)) return json({ ok: true, envoyes: 0 });
+        } else {
+          const { data: c } = await admin.from("post_commentaires").select("post_id, client_id, texte, created_at").eq("id", id).maybeSingle();
+          if (!c || String(c.client_id) !== moi.clientId || !recent(c.created_at)) return json({ ok: true, envoyes: 0 });
+          postId = String(c.post_id);
+          donnees.body = apercu(c.texte);
+        }
+        const { data: p } = await admin.from("posts").select("client_id, titre").eq("id", postId).maybeSingle();
+        if (!p || String(p.client_id) === moi.clientId) return json({ ok: true, envoyes: 0 });
+        cibles = [String(p.client_id)];
+        cle = evt === "like" ? "jaime" : "commentaires";
+        donnees = { title: evt === "like" ? qui + " aime ta publication" : qui + " a commenté", body: evt === "like" ? apercu(p.titre) : donnees.body, tag: "fz-commu-" + postId };
+      } else if (evt === "post") {
+        const { data: p } = await admin.from("posts").select("client_id, type, titre, created_at").eq("id", id).maybeSingle();
+        if (!p || String(p.client_id) !== moi.clientId || !recent(p.created_at)) return json({ ok: true, envoyes: 0 });
+        const { data: abs } = await admin.from("commu_abonnements").select("suiveur").eq("suivi", moi.clientId).limit(1000);
+        cibles = (abs ?? []).map((a: Record<string, unknown>) => String(a.suiveur));
+        cle = "abonnements";
+        donnees = { title: qui + (p.type === "repas" ? " a partagé un repas" : " a publié une séance"), body: apercu(p.titre), tag: "fz-post-" + id };
+      } else if (evt === "abonne") {
+        const { data: a } = await admin.from("commu_abonnements").select("created_at").eq("suiveur", moi.clientId).eq("suivi", id).maybeSingle();
+        if (!a || !recent(a.created_at)) return json({ ok: true, envoyes: 0 });
+        cibles = [id];
+        cle = "abonnes";
+        donnees = { title: qui + " te suit", body: "Ouvre la communauté pour voir ses séances.", tag: "fz-abonne-" + moi.clientId };
+      } else return json({ error: "Événement inconnu" }, 400);
+      cibles = await accepte(admin, cibles.filter((c) => c !== moi.clientId), cle);
+      const cs = await comptes(admin, cibles);
+      if (!cs.length) return json({ ok: true, envoyes: 0 });
+      await admin.from("notifications").insert(cs.map((c) => ({ client_id: c.id, type, title: String(donnees.title), body: String(donnees.body ?? "") })));
+      const n = await notifier(admin, cs.map((c) => c.user_id), { ...donnees, url: SITE + "client.html#commu" });
+      return json({ ok: true, envoyes: n });
     }
 
     return json({ error: "Action inconnue" }, 400);
