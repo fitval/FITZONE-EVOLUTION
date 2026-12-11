@@ -1263,6 +1263,10 @@ html[data-theme="dark"] .card-red-border { box-shadow:inset 3px 0 0 #f08d8d, var
 .ed-ex-p{display:grid;grid-template-columns:70px 1fr 1fr;gap:8px;margin-top:8px}
 .ed-ex-p label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:600;color:var(--text3)}
 .ed-ex-p input,.ed-ex-p select{width:100%;padding:9px 10px;border:1px solid var(--border2);border-radius:10px;font-size:14px;font-family:var(--font);background:var(--white);color:var(--text)}
+.lt-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.lt-act{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:var(--r);border:1px solid var(--border);background:var(--white);font-family:var(--font);text-align:left;cursor:pointer;color:var(--text)}
+.lt-act:first-child{border-color:var(--gold-border);background:var(--gold-pale)}
+.lt-act-t{font-size:15px;font-weight:800;line-height:1.2}.lt-act-s{font-size:12px;color:var(--text3);line-height:1.35}
 </style>
 </head>
 <body>
@@ -1412,7 +1416,7 @@ html[data-theme="dark"] .card-red-border { box-shadow:inset 3px 0 0 #f08d8d, var
     </div>
     <div class="form-group"><label class="form-label">Prénom</label><input type="text" class="form-input" id="profFirstName"></div>
     <div class="form-group"><label class="form-label">Nom</label><input type="text" class="form-input" id="profLastName"></div>
-    <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" id="profEmail" readonly tabindex="-1" style="opacity:.65;pointer-events:none"><div style="font-size:11.5px;color:var(--text3);margin-top:5px">Pour changer d'email, demande à ton coach.</div></div>
+    <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" id="profEmail" readonly tabindex="-1" style="opacity:.65;pointer-events:none"><div id="profEmailHint" style="font-size:11.5px;color:var(--text3);margin-top:5px">Pour changer d'email, demande à ton coach.</div></div>
     <button class="btn-gold" onclick="saveProfile()" style="width:100%;margin-top:12px" id="profSaveBtn">Enregistrer</button>
     <button id="logoutBtn" onclick="clientLogout()" style="width:100%;margin-top:12px;padding:12px;border:1.5px solid #c03030;border-radius:var(--r-sm);background:none;color:color-mix(in srgb,#c03030 var(--ink,100%),var(--text));font-weight:700;font-size:14px;cursor:pointer;display:none">Se déconnecter</button>
   </div>
@@ -2099,6 +2103,7 @@ async function loadData(){
   _loadFailed=failed;
   _syncLoadBanner();
   {const bc=document.getElementById('btnChat');if(bc)bc.style.display=chatAllowed()?'':'none';}
+  {const bk=document.getElementById('btnCalendar');if(bk)bk.style.display=lightUI()?'none':'';}   // roadmap préparée par le coach
   if(chatAllowed()){loadChat();pushSync();if(location.hash==='#coach'){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>switchTab('Chat'),0);}}   // messagerie coach (non bloquant : l'app s'ouvre sans attendre le fil)
   if(trackerAllowed()){           // suivis d'habitudes : onglet ouvert par le coach (clients.show_tracker)
     loadHabits().then(()=>{const sec=document.getElementById('tabTracker');if(sec&&sec.classList.contains('active'))renderTrackerTab();});
@@ -2117,6 +2122,7 @@ function switchTab(name){
   if(name!=='Train')_woWide(false);
   if(name!=='Nutri')_tblWide(false);
   if(name==='Chat'&&!chatAllowed())name='Home';
+  if(lightUI()&&(name==='Bilan'||name==='Calendar'||name==='Learn'))name='Home';
   if(name==='Tracker'&&!trackerAllowed())name='Home';
   if(workoutActive&&name!=='Train'){
     if(workoutPaused){workoutActive=false;}                                   // déjà en pause : tout est enregistré
@@ -2257,6 +2263,7 @@ async function saveDailyLog(date,patch){
 /* ===== PROFILE MODAL ===== */
 let profilePhotoData=null;
 function openProfileModal(){
+  {const h=document.getElementById('profEmailHint');if(h)h.textContent=lightUI()?'Pour changer d\'email, écris-nous depuis l\'adresse de ton compte.':'Pour changer d\'email, demande à ton coach.';}
   profilePhotoData=clientData.photo||null;
   document.getElementById('profFirstName').value=clientData.first_name||'';
   document.getElementById('profLastName').value=clientData.last_name||'';
@@ -2361,17 +2368,17 @@ function renderHome(){
   </div>`;
 
   // Bilan hebdomadaire
-  const bc=getBilanCountdown();
+  const bc=lightUI()?{}:getBilanCountdown();
   const bilanActive=bc.isBilanDay&&!bc.bilanDoneThisWeek;
   const bilanDone=bc.bilanDoneThisWeek;
-  html+=`<div class="card fade-up hm-click${bilanActive?' hm-alerte bilan-bubble-active':''}" onclick="switchTab('Bilan')" style="animation-delay:.08s">
+  if(!lightUI())html+=`<div class="card fade-up hm-click${bilanActive?' hm-alerte bilan-bubble-active':''}" onclick="switchTab('Bilan')" style="animation-delay:.08s">
     <div class="hm-row"><div class="hm-ico${bilanDone?' ok':bilanActive?'':' neutre'}"><i data-ico=${bilanDone?'check':'clipboard-list'}></i></div>
       <div class="hm-txt"><div class="hm-t">Bilan hebdomadaire</div><div class="hm-s">${bilanDone?'Envoyé cette semaine · voir ou refaire':bilanActive?"C'est le jour : remplis ton bilan":bc.label}</div></div>
       ${bilanDone?pill('Envoyé','ok'):bilanActive?pill("Aujourd'hui",'gold'):`<span class="pill mute nodot">Dans ${bc.days} j</span>`}</div>
   </div>`;
 
   // Prochaine séance : la seule carte sombre de l'accueil
-  if(programs.length>0){
+  if(programs.length>0&&!(curProg()||{})._tmp){
     const p=curProg(),j=p.jours||[];
     if(j.length>0){
       const d=j[0],cnt=(d.warmup||[]).length+(d.workout||[]).length+(d.cooldown||[]).length;
@@ -2391,10 +2398,10 @@ function renderHome(){
   </div>`;
 
   // Objectifs de la semaine (rédigés par le coach dans l'onglet Roadmap)
-  html+=renderWeeklyObjectives();
+  if(!lightUI())html+=renderWeeklyObjectives();
 
   // Visual roadmap at the bottom (masquable par le coach : clients.show_progress)
-  if(clientData.show_progress!==false)html+=renderRoadmapVisual();
+  if(clientData.show_progress!==false&&!lightUI())html+=renderRoadmapVisual();
 
   // Partner banners (last widgets)
   coachPartners.forEach((cp,ci)=>{
@@ -2417,7 +2424,7 @@ function renderHome(){
     </button>`;
   html+=`<div class="home-links">`;
   if(trackerAllowed())html+=lien("switchTab('Tracker')",'Mes suivis','Habitudes et objectifs du quotidien',ico('grid'));
-  html+=lien("switchTab('Bonus')",'Bonus','Niveau, points et récompenses',ico('award'));
+  html+=lien("switchTab('Bonus')",'Bonus',lightUI()?'Niveau et points':'Niveau, points et récompenses',ico('award'));
   html+=`</div>`;
 
   document.getElementById('homeCards').innerHTML=html;
@@ -2706,7 +2713,36 @@ function pickBibExo(i){
 }
 
 /* ---- Programmes perso ---- */
-function _mergePrograms(){programs=_coachPrograms.concat(_persoPrograms);}
+const LIBRE_KEY='fz_seance_libre';
+let _libreProg=(()=>{try{const r=localStorage.getItem(LIBRE_KEY);const d=r?JSON.parse(r):null;return d&&Array.isArray(d.jours)?d:null;}catch(e){return null;}})();
+function _mergePrograms(){programs=_coachPrograms.concat(_persoPrograms,_libreProg?[_libreProg]:[]);}
+function _clearLibre(){_libreProg=null;try{localStorage.removeItem(LIBRE_KEY);}catch(e){}_mergePrograms();}
+// Séance libre terminée ou abandonnée : on retire son programme temporaire
+function _libreMenage(){
+  if(!_libreProg||workoutActive)return;
+  const wp=pausedWorkout();
+  if(wp&&wp.progId===_libreProg.id)return;
+  const ci=programs.indexOf(_libreProg);
+  _clearLibre();
+  if(ci>=0&&currentProgIdx>=ci)currentProgIdx=0;
+}
+function newSeanceLibre(){
+  _ed={mode:'seance',id:null,nom:'',jours:[{nom:'Séance libre',workout:[]}],dirty:false};
+  trainSubTab='editProg';renderTrainPreview();
+}
+function lancerSeanceLibre(btn){
+  const jours=_edJoursPropres();
+  if(!jours[0].workout.length){toast('Ajoute au moins un exercice');return;}
+  const nom=(_ed.jours[0].nom||'').trim()||'Séance libre';
+  jours[0].nom=nom;jours[0]._libre=true;
+  _libreProg={id:'libre',_tmp:true,nom,jours,created_at:new Date().toISOString()};
+  try{localStorage.setItem(LIBRE_KEY,JSON.stringify(_libreProg));}catch(e){}
+  _mergePrograms();
+  _ed=null;_pickFor=null;
+  currentProgIdx=programs.indexOf(_libreProg);currentDayIdx=0;trainSubTab='programme';seanceOpen=true;
+  renderTrainPreview();
+  startWorkout();
+}
 function _persoToProg(r){return{id:'perso:'+r.id,_perso:true,_pid:r.id,nom:r.nom,jours:Array.isArray(r.jours)?r.jours:[],created_at:r.created_at};}
 async function reloadPerso(){
   const{data,error}=await db.from('programmes_perso').select('*').eq('client_id',clientData.id).order('created_at',{ascending:true});
@@ -2738,12 +2774,14 @@ function edDelJour(j){if(_ed.jours.length<=1){toast('Un programme garde au moins
 function edPick(j){_pickFor=j;_bibQ='';_bibMuscle='';_bibEquip='';_bibMax=60;trainSubTab='biblio';renderTrainPreview();}
 function renderEditProg(){
   if(!_ed){trainSubTab='list';renderTrainPreview();return;}
-  document.getElementById('trainTitle').textContent=_ed.id?'Modifier le programme':'Nouveau programme';
+  const modeSeance=_ed.mode==='seance';
+  document.getElementById('trainTitle').textContent=modeSeance?'Nouvelle séance':(_ed.id?'Modifier le programme':'Nouveau programme');
   const restOpts=v=>BIB_RESTS.map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${l}</option>`).join('');
-  let h=`<div class="form-group"><label class="form-label">Nom du programme</label><input class="form-input" maxlength="80" placeholder="Ex. Haut / bas du corps" value="${_e(_ed.nom)}" oninput="edSet(null,null,'nom',this.value)"></div>`;
+  let h=modeSeance?`<div class="pg-sub" style="margin:-10px 0 16px">Choisis tes exercices un par un, puis lance la séance. L'app retrouve tes dernières charges.</div>`
+    :`<div class="form-group"><label class="form-label">Nom du programme</label><input class="form-input" maxlength="80" placeholder="Ex. Haut / bas du corps" value="${_e(_ed.nom)}" oninput="edSet(null,null,'nom',this.value)"></div>`;
   _ed.jours.forEach((j,ji)=>{
     h+=`<div class="card ed-jour"><div class="ed-jh"><input class="form-input ed-jn" maxlength="40" value="${_e(j.nom)}" oninput="edSet(${ji},null,'nom',this.value)" aria-label="Nom de la séance">
-      <button class="ed-ib" onclick="edDelJour(${ji})" aria-label="Supprimer la séance">${ico('trash-2')}</button></div>`;
+      ${modeSeance?'':`<button class="ed-ib" onclick="edDelJour(${ji})" aria-label="Supprimer la séance">${ico('trash-2')}</button>`}</div>`;
     if(!(j.workout||[]).length)h+=`<div class="ed-vide">Aucun exercice pour l'instant.</div>`;
     (j.workout||[]).forEach((e,k)=>{
       h+=`<div class="ed-ex"><div class="ed-ex-h"><div class="ed-ex-n">${_e(e.nom)}<span>${_e(e.muscle||'')}</span></div>
@@ -2756,7 +2794,8 @@ function renderEditProg(){
     });
     h+=`<button class="btn-outline" style="margin-top:10px" onclick="edPick(${ji})">${ico('plus')}Ajouter un exercice</button></div>`;
   });
-  h+=`<button class="btn-outline" style="margin-bottom:16px" onclick="edAddJour()">${ico('plus')}Ajouter une séance</button>
+  if(modeSeance)h+=`<button class="btn-gold" onclick="lancerSeanceLibre(this)">${ico('play')}Lancer la séance</button>`;
+  else h+=`<button class="btn-outline" style="margin-bottom:16px" onclick="edAddJour()">${ico('plus')}Ajouter une séance</button>
     <button class="btn-gold" onclick="savePersoProgram(this)">${ico('check')}Enregistrer le programme</button>`;
   if(_ed.id)h+=`<button style="margin:14px auto 0;display:block;background:none;border:none;color:var(--red);font-size:13px;font-weight:700;font-family:var(--font);cursor:pointer" onclick="deletePersoProgram(this)">Supprimer ce programme</button>`;
   document.getElementById('trainContent').innerHTML=h;
@@ -2896,16 +2935,18 @@ function renderTrainLanding(){
   }
   // FITZONE Light : bibliothèque + programmes créés par le client (après ceux du coach dans programs)
   if(lightUI()){
-    h+=`<button class="plan-card fade-up hm-click" style="width:100%;text-align:left;border:1px solid var(--border);font-family:var(--font)" onclick="_pickFor=null;trainSubTab='biblio';renderTrainPreview()">
-      <div class="hm-row"><div class="hm-ico">${ico('book-open')}</div><div class="hm-txt"><div class="hm-t">Bibliothèque d'exercices</div><div class="hm-s">Consignes, vidéos et tes records</div></div>${ico('chevron-right',0,'hm-chev')}</div></button>`;
+    _libreMenage();
+    h+=`<div class="lt-actions">
+      <button class="lt-act" onclick="newSeanceLibre()"><span class="hm-ico">${ico('play')}</span><span class="lt-act-t">Nouvelle séance</span><span class="lt-act-s">Choisis tes exercices et lance-toi</span></button>
+      <button class="lt-act" onclick="newPersoProgram()"><span class="hm-ico">${ico('list')}</span><span class="lt-act-t">Créer un programme</span><span class="lt-act-s">Plusieurs séances à suivre dans la durée</span></button>
+    </div>`;
     h+=`<div class="sec-title">Mes programmes</div>`;
     const off=_coachPrograms.length;
     if(!_persoPrograms.length&&_loadFailed.perso)h+=_loadFailMsg('Tes programmes');
-    else if(!_persoPrograms.length)h+=`<div class="card" style="text-align:center;color:var(--text2);font-size:14px">Crée ton premier programme : choisis tes séances et tes exercices, l'app retient tes charges.</div>`;
+    else if(!_persoPrograms.length)h+=`<div class="card" style="text-align:center;color:var(--text2);font-size:14px">Aucun programme pour l'instant. Un programme regroupe plusieurs séances à refaire chaque semaine.</div>`;
     h+=_persoPrograms.map((p,i)=>{const nb=(p.jours||[]).length;
       return`<div class="plan-card fade-up hm-click" style="animation-delay:${Math.min(i*.05,.2)}s" onclick="currentProgIdx=${off+i};trainSubTab='programme';seanceOpen=false;renderTrainPreview()">
         <div class="hm-row"><div class="hm-ico"><i data-ico=dumbbell></i></div><div class="hm-txt"><div class="hm-t">${_e(p.nom)}</div><div class="hm-s">${nb} séance${nb>1?'s':''}</div></div><i data-ico=chevron-right class="hm-chev"></i></div></div>`;}).join('');
-    h+=`<button class="btn-gold" style="margin-bottom:8px" onclick="newPersoProgram()">${ico('plus')}Créer un programme</button>`;
   }
   // Programme assigné par le coach
   if(!_coachPrograms.length&&_loadFailed.programs){
@@ -2936,7 +2977,7 @@ function _progTipKey(day){
 }
 let _progTipText='';   // phrase d'intro IA de la séance en cours
 async function loadProgressionIntro(day,plan){
-  if(!plan.length)return;
+  if(!plan.length||lightUI())return;
   const key=_progTipKey(day);
   const cache=(()=>{try{return localStorage.getItem(key);}catch(e){return null;}})();
   if(cache){_progTipText=cache;renderActiveWorkout();return;}
@@ -4608,6 +4649,7 @@ function normExo(s){return String(s||'').toLowerCase().normalize('NFD').replace(
 // Nom de la séance en cours : la même règle que celle utilisée pour enregistrer
 // (voir la sauvegarde de séance), sinon la comparaison ne retrouve aucune séance.
 function sessionNameOf(day){
+  if(day&&day._libre)return'';   // séance libre : dernière perf de l'exercice, toutes séances confondues
   return (day&&(day.nom||'Jour '+(currentDayIdx+1)))||_woSessionName||'Séance';
 }
 // La dernière perf d'un exercice DANS CETTE SÉANCE. Un exercice qui revient dans
@@ -4673,6 +4715,7 @@ function exoSuggestions(sets){
   return out;
 }
 const PROG_CHARGE_RULE="Quand tu montes la charge : +0,5 à 1,25 kg par côté (ou +1,25 kg s'il n'y a qu'un épi de charge). Pas plus — au-delà, l'exécution se dégrade et la surcharge ne paie plus.";
+const PROG_DISCLAIMER_LIGHT="Une technique propre compte plus que la charge : elle améliore le stimulus musculaire, et donc tes gains. Voilà ce que tu peux viser cette semaine.";
 const PROG_DISCLAIMER="Valide toujours l'exécution de tes exercices avec ton coach : une technique propre améliore le stimulus musculaire, et donc tes gains. En attendant, voilà ce que tu peux viser cette semaine.";
 // Bloc affiché sur la carte d'un exercice pendant la séance
 function progBlock(sugg,nom,sessionName){
@@ -4883,13 +4926,13 @@ function startWorkout(){
   // Find previous log for same session
   const targetName=day.nom||'Jour '+(currentDayIdx+1);
   _woSessionName=targetName;
-  const prevLog=trainLogs.find(l=>l.type!=='activity'&&l.session_name===targetName&&Array.isArray(l.exercises)&&l.exercises.length);
+  const prevLog=day._libre?null:trainLogs.find(l=>l.type!=='activity'&&l.session_name===targetName&&Array.isArray(l.exercises)&&l.exercises.length);
   const prevExos=prevLog?prevLog.exercises||[]:[];
 
   allExos.forEach((ex,i)=>{
     const sets=ex.setsData||ex.sets_data||[];
     const nSets=dlSetCount(_dlCur,ex.nom,sets.length||parseInt(ex.sets)||3);
-    const prev=prevExos.find(pe=>normExo(pe.nom)===normExo(ex.nom))||lastPerfFor(ex.nom,targetName);
+    const prev=prevExos.find(pe=>normExo(pe.nom)===normExo(ex.nom))||lastPerfFor(ex.nom,day._libre?'':targetName);
     const setsArr=[];
     for(let s=0;s<nSets;s++){
       const setDef=sets[s]||sets[0]||{};
@@ -4970,7 +5013,7 @@ function renderActiveWorkout(){
   // Disclaimer affiché une fois, seulement s'il y a au moins une proposition
   if(workoutData.some(ex=>exoSuggestions(ex.sets).length)){
     const monteCharge=workoutData.some(ex=>exoSuggestions(ex.sets).some(g=>g.type==='charge'));
-    h+=`<div class="tip">${ico('lightbulb')}<div>${_progTipText?`<b style="color:var(--text)">${_progTipText}</b><br>`:''}${PROG_DISCLAIMER}${monteCharge?`<br><span style="display:inline-block;margin-top:6px">${PROG_CHARGE_RULE}</span>`:''}</div></div>`;
+    h+=`<div class="tip">${ico('lightbulb')}<div>${_progTipText?`<b style="color:var(--text)">${_progTipText}</b><br>`:''}${lightUI()?PROG_DISCLAIMER_LIGHT:PROG_DISCLAIMER}${monteCharge?`<br><span style="display:inline-block;margin-top:6px">${PROG_CHARGE_RULE}</span>`:''}</div></div>`;
   }
   if(woView==='table'){
     h+=renderWoTable();
@@ -5782,7 +5825,8 @@ function _coachFib(){const v=fibNum(macroTarget&&macroTarget.fibres_g);return v>
 function renderNutriList(){
   currentPlanIdx=null;
   nutriView='list';toggleFab();_ftClearSaveBar();_tblWide(false);
-  let h=`<div class="card hm-click" onclick="openFoodTracker()" style="margin-bottom:18px"><div class="hm-row"><div class="hm-ico"><i data-ico=list-checks></i></div><div class="hm-txt"><div class="hm-t">Tracking alimentaire</div><div class="hm-s">Note ce que tu manges, repas par repas</div></div><i data-ico=chevron-right class="hm-chev"></i></div></div><div class="sec-title" style="margin-top:0">${plans.length>1?'Mes plans':'Mon plan'}</div>`;
+  let h=`<div class="card hm-click" onclick="openFoodTracker()" style="margin-bottom:18px"><div class="hm-row"><div class="hm-ico"><i data-ico=list-checks></i></div><div class="hm-txt"><div class="hm-t">Tracking alimentaire</div><div class="hm-s">Note ce que tu manges, repas par repas</div></div><i data-ico=chevron-right class="hm-chev"></i></div></div>${lightUI()&&!plans.length?'':`<div class="sec-title" style="margin-top:0">${plans.length>1?'Mes plans':'Mon plan'}</div>`}`;
+  if(!plans.length&&lightUI()){document.getElementById('nutriContent').innerHTML=h;return;}
   if(!plans.length){h+=_loadFailed.plans?_loadFailMsg('Ton plan nutrition'):`<div class="empty"><div class="empty-icon"><i data-ico=utensils></i></div><div class="empty-text">Aucun plan nutrition assigné.</div></div>`;document.getElementById('nutriContent').innerHTML=h;return;}
   plans.forEach((p,i)=>{
     const hideMacros=!!(p.hide_macros||p.hideMacros);
@@ -8966,7 +9010,7 @@ let nutriView='list';
 function toggleFab(){
   const active=document.querySelector('.tab-btn.active');
   const isNutri=active&&active.id==='btnNutri';
-  const show=isNutri&&nutriView==='list';
+  const show=isNutri&&nutriView==='list'&&!lightUI();
   document.getElementById('mealEstFab').style.display=show?'block':'none';
 }
 function handleEstPhoto(input){
