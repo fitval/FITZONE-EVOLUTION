@@ -1505,13 +1505,6 @@ body:has(#detPage.show) .toast{bottom:54px}
       <div class="cl">Tous les clients</div>
       <div id="adminClientsList" style="margin-top:12px"></div>
     </div>
-    <div class="card cp" style="margin-top:16px">
-      <div class="cl">Comptes inactifs</div>
-      <div style="font-size:12.5px;color:var(--text3);margin:6px 0 12px;line-height:1.5">FITZONE Light : email de rappel après 11 mois sans activité, puis suppression complète 30 jours plus tard (photos, données, compte). Les clients en coaching ne sont jamais supprimés ici : leurs paiements et contrats se gardent 10 ans.</div>
-      <div id="purgeRes" style="font-size:13.5px;margin-bottom:10px"></div>
-      <button class="btn btn-ghost" onclick="purgeInactifs('apercu')">Voir ce qui est concerné</button>
-      <button class="btn btn-danger" style="margin-left:6px" onclick="purgeInactifs('executer')">Envoyer les rappels et supprimer</button>
-    </div>
   </div>
 
   <!-- PAGE: RECRUITMENT — FORMS -->
@@ -1540,6 +1533,13 @@ body:has(#detPage.show) .toast{bottom:54px}
   <!-- PAGE: SETTINGS -->
   <div class="page" id="page-settings">
     <div class="set-grid"><div class="set-col">
+    <div class="card cp" id="setPurge">
+        <div class="cl">Comptes inactifs</div>
+        <div style="font-size:12.5px;color:var(--text3);margin:6px 0 12px;line-height:1.5">FITZONE Light : email de rappel après 11 mois sans activité, puis suppression complète 30 jours plus tard (photos, données, compte). Les clients en coaching ne sont jamais supprimés ici : leurs paiements et contrats se gardent 10 ans.</div>
+        <div id="purgeRes" style="font-size:13.5px;margin-bottom:10px"></div>
+        <button class="btn btn-ghost" onclick="purgeInactifs('apercu')">Voir ce qui est concerné</button>
+        <button class="btn btn-danger" style="margin-left:6px" onclick="purgeInactifs('executer')">Envoyer les rappels et supprimer</button>
+      </div>
       <div class="card cp">
         <div class="cl">Profil coach</div>
         <div class="fr2"><div class="fg"><label class="fl">Prénom</label><input class="fi" id="sFirst" value="Valentin"></div><div class="fg"><label class="fl">Nom</label><input class="fi" id="sLast" value="Branche"></div></div>
@@ -3866,7 +3866,7 @@ function showPage(name,el){
   if(name==='rec-responses')renderRecResponses();
   if(name==='reward-requests'){renderRewardsSettings();renderLevelsSettings();renderRewardRequestsPage();}
   if(name==='marketing'){renderMkTracking();renderMkFinance();}
-  if(name==='settings'){loadPartner();loadActivityTypes();pushCoachRender();}
+  if(name==='settings'){{const sp=document.getElementById('setPurge');if(sp)sp.style.display=window._perms?.isAdmin||window._perms?.isSuperAdmin?'':'none';}loadPartner();loadActivityTypes();pushCoachRender();}
   if(name==='q-editor')renderQEditor();
   if(name==='contracts')renderContractTemplates();
   if(name==='payments')renderPaymentsPage();
