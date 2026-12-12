@@ -1,5 +1,6 @@
 // Comptes inactifs — politique de confidentialité : suppression 1 an après la dernière activité constatée.
-// Appelant : un administrateur (dashboard), vérifié par exigerCoach({ adminSeulement: true }).
+// Appelant : un administrateur (dashboard), vérifié par exigerCoach({ adminSeulement: true }),
+// ou la tâche planifiée de la base (secret du coffre, migration 20261212090000_purge_planifiee.sql).
 // Corps : { mode: "apercu" | "executer" }  — "apercu" (par défaut) ne change rien et renvoie des nombres.
 //
 // FITZONE Light (automatique) :
@@ -60,7 +61,15 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
   const admin = clientAdmin();
   try {
-    await exigerCoach(req, admin, { adminSeulement: true });
+    // Tâche planifiée (pg_cron, 1er et 15 du mois) : secret du coffre de la base, vérifié par purge_cron_ok.
+    // Sinon : un administrateur connecté (dashboard).
+    const secret = req.headers.get("x-cron-secret");
+    if (secret) {
+      const { data: ok } = await admin.rpc("purge_cron_ok", { s: secret });
+      if (ok !== true) throw new Refus(401, "Non autorisé");
+    } else {
+      await exigerCoach(req, admin, { adminSeulement: true });
+    }
     const corps = await req.json().catch(() => ({}));
     const executer = corps?.mode === "executer";
 

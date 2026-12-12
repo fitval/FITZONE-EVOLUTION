@@ -42,7 +42,9 @@
       if(theme!=null)localStorage.setItem('fz_client_theme',theme);
     }catch(e){}},
     get:function(){try{return localStorage.getItem('fz_client_brand');}catch(e){return null;}},
-    getTheme:function(){try{return localStorage.getItem('fz_client_theme')||'light';}catch(e){return 'light';}}
+    getTheme:function(){try{return localStorage.getItem('fz_theme_choisi')||localStorage.getItem('fz_client_theme')||'light';}catch(e){return 'light';}},
+    // Choix personnel du client (questionnaire ou profil) : prioritaire sur le thème réglé par le coach
+    choisi:function(){try{var t=localStorage.getItem('fz_theme_choisi');return t==='dark'||t==='light'?t:null;}catch(e){return null;}}
   };
   window.FZ_BRAND.apply(window.FZ_BRAND.get());
   window.FZ_BRAND.setTheme(window.FZ_BRAND.getTheme());
@@ -1718,6 +1720,7 @@ body.lq-on .tab-bar{display:none}
     <div class="form-group"><label class="form-label">Nom</label><input type="text" class="form-input" id="profLastName"></div>
     <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" id="profEmail" readonly tabindex="-1" style="opacity:.65;pointer-events:none"><div id="profEmailHint" style="font-size:11.5px;color:var(--text3);margin-top:5px">Pour changer d'email, demande à ton coach.</div></div>
     <button class="btn-gold" onclick="saveProfile()" style="width:100%;margin-top:12px" id="profSaveBtn">Enregistrer</button>
+    <button class="btn-outline" id="btnTheme" onclick="basculerTheme()" style="width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px"><i data-ico=moon data-s=18></i> Mode clair / sombre</button>
     <button class="btn-outline" onclick="closeProfileModal();openNotifPrefs()" style="width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px"><i data-ico=bell data-s=18></i> Notifications</button>
     <button id="lqRedoBtn" class="btn-outline" onclick="closeProfileModal();lqOpen(true)" style="display:none;width:100%;margin-top:12px">Refaire mon questionnaire</button>
     <div style="display:flex;justify-content:center;gap:14px;margin-top:14px;font-size:12.5px"><a href="conditions.html" target="_blank" rel="noopener" style="color:var(--text3)">Conditions d'utilisation</a><a href="confidentialite.html" target="_blank" rel="noopener" style="color:var(--text3)">Confidentialité</a></div>
@@ -2375,7 +2378,7 @@ async function loadData(){
     const st=sData[0];
     if(FZ_BRAND.valid(st.client_brand_color)){FZ_BRAND.apply(st.client_brand_color);FZ_BRAND.cache(st.client_brand_color);}
     else{FZ_BRAND.apply(FZ_BRAND.DEFAULT);FZ_BRAND.cache(FZ_BRAND.DEFAULT);}
-    {const th=st.client_theme==='dark'?'dark':'light';FZ_BRAND.setTheme(th);FZ_BRAND.cache(null,th);}
+    {const th=FZ_BRAND.choisi()||(st.client_theme==='dark'?'dark':'light');FZ_BRAND.setTheme(th);FZ_BRAND.cache(null,th);}
     if(st.gamif_levels&&st.gamif_levels.length)LEVELS=st.gamif_levels;
     if(st.muscle_group_images&&typeof st.muscle_group_images==='object')coachMuscleImages=st.muscle_group_images;
     if(Array.isArray(st.activity_types)&&st.activity_types.length)coachActivityTypes=st.activity_types;
@@ -2394,7 +2397,7 @@ async function loadData(){
   else if(pAp&&pAp.data&&typeof pAp.data==='object'){
     const apData=pAp.data;
     if(FZ_BRAND.valid(apData.client_brand_color)){FZ_BRAND.apply(apData.client_brand_color);FZ_BRAND.cache(apData.client_brand_color);}
-    const th=apData.client_theme==='dark'?'dark':'light';
+    const th=FZ_BRAND.choisi()||(apData.client_theme==='dark'?'dark':'light');
     FZ_BRAND.setTheme(th);FZ_BRAND.cache(null,th);
   }
   // Roadmap (objectifs rédigés par le coach, avec dates de validité)
@@ -2584,6 +2587,7 @@ function openProfileModal(){
   else{prev.textContent=(clientData.first_name||'?')[0].toUpperCase();prev.style.background='var(--gold)';}
   document.getElementById('logoutBtn').style.display='block';
   {const b=document.getElementById('lqRedoBtn');if(b)b.style.display=lightUI()?'flex':'none';}
+  {const b=document.getElementById('btnTheme');if(b){b.innerHTML=_btnThemeHtml();icoHydrate(b);}}
   document.getElementById('profileModal').classList.add('show');document.body.style.overflow='hidden';
 }
 async function clientLogout(){
@@ -3377,7 +3381,8 @@ const LQ_Q=[
   {id:'niveau',t:'Ton niveau en musculation',type:'choix',o:[['debutant','Débutant','Moins de 6 mois'],['intermediaire','Intermédiaire','6 mois à 2 ans'],['confirme','Confirmé','Plus de 2 ans']]},
   {id:'lieu',t:'Où t\'entraînes-tu ?',type:'choix',o:[['salle','En salle'],['maison_materiel','À la maison, avec du matériel'],['maison','À la maison, sans matériel']]},
   {id:'regime',t:'Ton alimentation',type:'choix',o:[['omnivore','Je mange de tout'],['vegetarien','Végétarien'],['vegan','Vegan'],['sans_porc','Sans porc']]},
-  {id:'sante',t:'As-tu une blessure, une maladie ou un traitement qui limite le sport ?',type:'choix',o:[['non','Non'],['oui','Oui']],why:'Pas besoin de détailler.'}
+  {id:'sante',t:'As-tu une blessure, une maladie ou un traitement qui limite le sport ?',type:'choix',o:[['non','Non'],['oui','Oui']],why:'Pas besoin de détailler.'},
+  {id:'theme',t:'Ton app, tu la préfères…',type:'choix',o:[['light','En mode clair'],['dark','En mode sombre']],why:'Tu pourras changer à tout moment dans ton profil.'}
 ];
 function lqAge(d){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');if(!m)return null;const n=new Date();let a=n.getFullYear()-+m[1];if(n.getMonth()+1<+m[2]||(n.getMonth()+1===+m[2]&&n.getDate()<+m[3]))a--;return a;}
 function lqCalcul(r){
@@ -3460,6 +3465,7 @@ async function lqSave(){
   const {data,error}=await db.from('profil_light').upsert(row,{onConflict:'client_id'}).select().maybeSingle();
   if(error){if(b){b.disabled=false;b.textContent='Réessayer';}toast('Enregistrement impossible, vérifie ta connexion.','error');return;}
   profilLight=data||row;
+  if(_lq.r.theme)choisirTheme(_lq.r.theme);
   lqClose();
   toast('Tes objectifs sont enregistrés.');
   try{if(typeof renderNutriList==='function'&&document.getElementById('nutriContent'))renderNutriList();}catch(e){}
@@ -3472,6 +3478,15 @@ async function lqCharger(){
   if(!profilLight)lqOpen(false);
 }
 /*/LQ*/
+// Thème choisi par le client (mode clair / sombre), gardé sur cet appareil
+function choisirTheme(th){
+  th=th==='dark'?'dark':'light';
+  try{localStorage.setItem('fz_theme_choisi',th);}catch(e){}
+  FZ_BRAND.setTheme(th);FZ_BRAND.cache(null,th);
+  const b=document.getElementById("btnTheme");if(b){b.innerHTML=_btnThemeHtml();icoHydrate(b);}
+}
+function _btnThemeHtml(){const d=document.documentElement.getAttribute('data-theme')==='dark';return `<i data-ico=${d?'sun':'moon'} data-s=18></i> ${d?'Passer en mode clair':'Passer en mode sombre'}`;}
+function basculerTheme(){choisirTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');}
 
 /*FIN*/
 /* ===== Records personnels (PR) =====

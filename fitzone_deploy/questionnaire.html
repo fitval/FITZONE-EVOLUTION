@@ -383,7 +383,17 @@ body {
 /* ===== UNE QUESTION PAR PAGE ===== */
 .pg-off { display: none !important; }
 .pg-in { animation: stepIn 0.3s cubic-bezier(0.4,0,0.2,1); }
-body.pg-mode .step .form-label { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+/* Une question par page, même allure que le questionnaire de l'app : grande question, réponses en cartes empilées */
+body.pg-mode .progress-labels, body.pg-mode .step-eyebrow, body.pg-mode .step-title, body.pg-mode .step-desc { display: none !important; }
+body.pg-mode .step .form-label { font-size: 24px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.2; margin-bottom: 8px; color: var(--text); }
+body.pg-mode .step .form-hint { font-size: 13.5px; margin-bottom: 14px; }
+body.pg-mode .step .form-group { margin-top: 6px; }
+body.pg-mode .form-row, body.pg-mode .form-row-3 { display: block; }
+body.pg-mode .choice-grid, body.pg-mode .choice-grid-3 { grid-template-columns: 1fr; gap: 10px; }
+body.pg-mode .choice-card { padding: 16px 18px; border-radius: 14px; }
+body.pg-mode .choice-icon { display: none; }
+body.pg-mode .form-input, body.pg-mode .form-select, body.pg-mode .form-textarea { font-size: 17px; padding: 15px 16px; border-radius: 14px; }
+.qs-cache { display: none !important; }
 #pageErr { color: #dc2626; font-size: 13px; font-weight: 600; text-align: center; margin-top: 14px; }
 #pageErr:empty { display: none; }
 
@@ -989,6 +999,16 @@ body.pg-mode .step .form-label { font-size: 16px; font-weight: 700; margin-botto
       <div class="step-desc">Une dernière question, puis on vérifie tout ensemble avant d'envoyer.</div>
 
       <div class="form-group">
+        <label class="form-label">Ton app, tu la préfères…<span class="form-optional">optionnel</span></label>
+        <div class="form-hint">Tu pourras changer à tout moment dans ton profil.</div>
+        <select class="form-select" id="appTheme" onchange="try{if(this.value)localStorage.setItem('fz_theme_choisi',this.value)}catch(e){}">
+          <option value="">—</option>
+          <option value="light">En mode clair</option>
+          <option value="dark">En mode sombre</option>
+        </select>
+      </div>
+
+      <div class="form-group">
         <label class="form-label">Autre chose à partager ?<span class="form-optional">optionnel</span></label>
         <div class="form-hint">Contexte perso, stress, événements à venir, tout ce qui peut m'aider à adapter ton accompagnement.</div>
         <textarea class="form-textarea" id="extraInfo" placeholder="Tout ce que tu n'as pas pu dire dans les étapes précédentes…"></textarea>
@@ -1534,14 +1554,19 @@ function buildPages() {
   for (let s = 1; s <= TOTAL_STEPS; s++) {
     const step = document.getElementById('step-' + s);
     const units = []; let recap = null, tete = [];
-    const ajoute = el => { if (_unitVisible(el)) { units.push({ els: [...tete, el], anchor: el }); tete = []; } };
+    const ajoute = el => {
+      if (!_unitVisible(el)) return;
+      if (el.matches('.form-row, .form-row-3')) { [...el.children].forEach(g => { if (g.matches('.form-group')) ajoute(g); }); return; }
+      if (_allReadonly(el)) { el.classList.add('pg-off'); return; }   // prénom, nom, email : déjà remplis
+      units.push({ els: [el], anchor: el });
+    };
     [...step.children].forEach(el => {
       if (el.matches('.step-eyebrow, .step-title, .step-desc')) return;
       if (recap) { recap.push(el); return; }
       if (s === TOTAL_STEPS && el.matches('.section-divider')) { recap = [el]; return; }
-      if (el.matches('.section-divider, .section-heading')) { tete.push(el); return; }
+      if (el.matches('.section-divider, .section-heading')) { el.classList.add('pg-off'); return; }
       if (el.id === 'extraQuestionsContainer') {
-        [...el.children].forEach(c => { if (c.matches('.section-heading')) tete.push(c); else ajoute(c); });
+        [...el.children].forEach(c => { if (c.matches('.section-heading')) c.classList.add('pg-off'); else ajoute(c); });
         return;
       }
       ajoute(el);
@@ -1574,6 +1599,7 @@ function showPage(i) {
   p.els.forEach(e => e.classList.remove('pg-off'));
   step.classList.remove('pg-in'); void step.offsetWidth; step.classList.add('pg-in');
   if (p.recap) buildRecap();
+  document.querySelectorAll('select.qs-cache').forEach(_syncCartes);
   document.getElementById('pageErr').textContent = '';
   updateProgress();
   window.scrollTo({ top: 0 });
@@ -1596,7 +1622,22 @@ function validatePage() {
   }
   return true;
 }
+// Une liste déroulante devient des cartes à toucher, comme dans l'app (la liste reste la source de la réponse).
+function selectsEnCartes() {
+  document.querySelectorAll('#appState select.form-select:not(.qs-cache)').forEach(sel => {
+    const grille = document.createElement('div'); grille.className = 'choice-grid';
+    [...sel.options].filter(o => o.value).forEach(o => {
+      const c = document.createElement('div'); c.className = 'choice-card'; c.dataset.v = o.value;
+      c.innerHTML = '<div class="choice-label"></div>'; c.firstChild.textContent = o.textContent;
+      c.onclick = () => { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); _syncCartes(sel); sauverBrouillon(); _autoNext(); };
+      grille.appendChild(c);
+    });
+    sel.classList.add('qs-cache'); sel.after(grille); sel._cartes = grille; _syncCartes(sel);
+  });
+}
+function _syncCartes(sel) { if (sel._cartes) [...sel._cartes.children].forEach(c => c.classList.toggle('selected', c.dataset.v === sel.value)); }
 function initPager() {
+  selectsEnCartes();
   buildPages();
   if (!PAGES.length) { updateProgress(); return; }
   document.body.classList.add('pg-mode');
@@ -1615,7 +1656,7 @@ function initPager() {
 function _autoNext() {
   if (!_pagerReady) return;
   const p = PAGES[pageIdx]; if (!p) return;
-  if (p.els.some(e => e.querySelector('input:not([type=radio]):not([type=hidden]), textarea, select'))) return;
+  if (p.els.some(e => e.querySelector('input:not([type=radio]):not([type=hidden]), textarea, select:not(.qs-cache)'))) return;
   clearTimeout(window._autoNextT);
   window._autoNextT = setTimeout(nextStep, 280);
 }

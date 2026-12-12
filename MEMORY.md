@@ -820,3 +820,9 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - Écouteur `scroll` en capture qui mémorise la position dans `fz_wo_scroll` (effacé par
   `clearWorkoutPause`) : couvre le cas où l'onglet est tué sans `visibilitychange`.
 - Testé : aller-retour de position exact sur `#scrollArea` / `#pfBody` / `#pfScroll` (137/59/241).
+
+### 12/12/2026
+- **Comptes inactifs planifiés** : tâche pg_cron `purge-inactifs` le 1er et le 15 du mois à 4 h UTC (migration `20261212090000_purge_planifiee.sql`). Elle appelle la fonction avec l'en-tête `x-cron-secret` ; le secret est tiré au hasard dans le coffre `vault` (nom `purge_inactifs_cron`) et vérifié par la RPC `purge_cron_ok` (service_role seulement). Sans en-tête : admin connecté comme avant.
+- **Thème choisi par le client** : `localStorage fz_theme_choisi` (questionnaire de l'app : question `theme` ; questionnaire d'intégration : champ `appTheme` ; profil : bouton `#btnTheme`). Prioritaire sur `settings.client_theme` du coach (`FZ_BRAND.choisi()`).
+- **Questionnaire d'intégration** (`questionnaire.html`) : mêmes questions, même allure que le questionnaire de l'app — un champ par page (les lignes à 2-3 champs sont découpées), listes déroulantes changées en cartes (`selectsEnCartes`), titres d'étape et de section masqués, prénom/nom/email (déjà remplis) sautés.
+- Pages légales : FITZONE EVOLUTION LLC, Wyoming, EIN et adresse ajoutés.
