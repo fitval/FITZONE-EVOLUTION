@@ -670,6 +670,41 @@ body.wo-wide .pf2-left .pf2-nr .pf2-c { background:rgba(var(--gold-rgb),.06); }
 .push-btn:disabled { opacity:.6; }
 .home-links { display:flex; flex-direction:column; gap:10px; margin:18px 0 8px; }
 .home-cm-hd { margin:28px 0 12px; scroll-margin-top:12px; }
+.mes-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:24px; }
+.mes-tile { text-align:left; background:var(--white); border:1px solid var(--border); border-radius:18px; padding:14px 14px 10px; cursor:pointer; color:var(--text); font:inherit; display:flex; flex-direction:column; gap:4px; min-height:132px; }
+.mes-tile:active { transform:scale(.98); }
+.mes-large { grid-column:1 / -1; min-height:0; }
+.mes-hd { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; color:var(--text2); }
+.mes-hd i, .mes-hd svg { color:var(--gold); }
+.mes-v { font-size:26px; font-weight:800; letter-spacing:-.5px; margin-top:4px; }
+.mes-v small { font-size:13px; font-weight:600; color:var(--text3); }
+.mes-add { font-size:15px; font-weight:700; color:var(--gold); }
+.mes-sub { font-size:11.5px; color:var(--text3); }
+.mes-mini { height:28px; margin-top:auto; }
+.mes-hd em { margin-left:auto; font-style:normal; font-weight:600; font-size:11.5px; color:var(--text3); }
+.mes-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.mes-chips span { font-size:12.5px; background:var(--bg); border-radius:999px; padding:5px 10px; color:var(--text2); }
+.mes-chips b { color:var(--text); }
+.mens-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.mens-grid label { display:flex; flex-direction:column; gap:4px; font-size:12.5px; font-weight:700; color:var(--text2); }
+.mens-grid input { font-size:18px; font-weight:700; padding:11px 12px; }
+.mes-tx { font-size:14px; line-height:1.45; white-space:pre-wrap; }
+.mes-vide { color:var(--text3); }
+.mes-date { display:flex; align-items:center; gap:10px; margin:4px 0 14px; }
+.mes-date input { border:1px solid var(--border); border-radius:10px; padding:8px 10px; background:var(--bg); color:var(--text); font:inherit; }
+.mes-date span { font-size:13px; color:var(--text3); }
+.mes-in { display:flex; align-items:center; gap:10px; }
+.mes-in input { font-size:24px; font-weight:800; padding:14px 16px; }
+.mes-in span { font-size:15px; color:var(--text3); font-weight:600; }
+.mes-notes { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+.mes-notes button { height:48px; border-radius:12px; border:1.5px solid var(--border); background:var(--white); color:var(--text); font-size:17px; font-weight:800; cursor:pointer; }
+.mes-notes button.on { background:var(--gold); border-color:var(--gold); color:#fff; }
+.mes-leg { display:flex; justify-content:space-between; font-size:11.5px; color:var(--text3); margin-top:6px; }
+.mes-graph { height:60px; margin:6px 0 10px; }
+.mes-hist > div { display:flex; justify-content:space-between; gap:12px; padding:10px 2px; border-top:1px solid var(--border); font-size:13.5px; cursor:pointer; }
+.mes-hist > div span { color:var(--text3); white-space:nowrap; }
+.mes-hist > div b { text-align:right; font-weight:700; }
+.mes-hist small { font-size:11px; color:var(--text3); font-weight:600; }
 .home-cm-hd b { font-size:20px; font-weight:800; letter-spacing:-.3px; }
 .home-link { display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:14px 16px; border-radius:var(--r-sm); border:1px solid var(--border); background:var(--white); color:var(--text); font-family:var(--font); cursor:pointer; }
 .home-link:active { transform:scale(.99); }
@@ -1626,6 +1661,10 @@ body.lq-on .tab-bar{display:none}
       <div class="pg-head"><button class="back-btn" onclick="switchTab('Home')"><i data-ico=chevron-left></i>Accueil</button><div class="pg-title">Rapport quotidien</div><div class="pg-sub">Tes données du jour, en une minute</div></div>
       <div id="suiviContent"></div>
     </div>
+    <div id="tabMesures" class="tab-section">
+      <div class="pg-head"><div class="pg-title">Suivi</div><div class="pg-sub">Note une mesure quand tu veux : chacune se remplit à part.</div></div>
+      <div id="mesContent"></div>
+    </div>
     <div id="tabLearn" class="tab-section">
       <div class="pg-head"><button class="back-btn" onclick="switchTab('Home')"><i data-ico=chevron-left></i>Accueil</button><div class="pg-title">Apprentissage</div></div>
       <div id="learnContent"></div>
@@ -1676,6 +1715,9 @@ body.lq-on .tab-bar{display:none}
     </button>
     <button class="tab-btn" onclick="switchTab('Nutri')" id="btnNutri">
       <i data-ico=salad></i><span>Nutrition</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('Mesures')" id="btnMesures" style="display:none">
+      <i data-ico=trending-up></i><span>Suivi</span>
     </button>
     <button class="tab-btn" onclick="switchTab('Chat')" id="btnChat">
       <i data-ico=message-circle></i><span>Mon coach</span><b class="tab-badge" id="tabChatBadge"></b>
@@ -2407,7 +2449,8 @@ async function loadData(){
   _loadFailed=failed;
   _syncLoadBanner();
   {const bc=document.getElementById('btnChat');if(bc)bc.style.display=chatAllowed()?'':'none';}
-  {const bk=document.getElementById('btnCalendar');if(bk)bk.style.display=lightUI()?'none':'';}   // roadmap préparée par le coach
+  {const bk=document.getElementById('btnCalendar');if(bk)bk.style.display=lightUI()?'none':'';}
+  {const bm=document.getElementById('btnMesures');if(bm)bm.style.display=lightUI()?'':'none';}   // gratuit : suivi mesure par mesure   // roadmap préparée par le coach
   if(!chatAllowed())pushSync();
   // Dernière activité (suppression des comptes inactifs après 1 an) : au plus une fois par heure
   try{if(Date.now()-(+localStorage.getItem('fz_act')||0)>36e5)db.rpc('noter_activite').then(({error})=>{if(!error)localStorage.setItem('fz_act',String(Date.now()));});}catch(e){}
@@ -2432,6 +2475,8 @@ function switchTab(name){
   if(name==='Chat'&&!chatAllowed())name='Home';
   if(lightUI()&&(name==='Bilan'||name==='Calendar'||name==='Learn'))name='Home';
   if(name==='Tracker'&&!trackerAllowed())name='Home';
+  if(lightUI()&&name==='Suivi')name='Mesures';   // gratuit : pas de rapport quotidien
+  if(!lightUI()&&name==='Mesures')name='Home';
   if(name==='Commu'){switchTab('Home');setTimeout(()=>{const z=document.getElementById('homeCm');if(z)z.scrollIntoView({behavior:'smooth',block:'start'});},80);return;}
   if(workoutActive&&name!=='Train'){
     if(workoutPaused){workoutActive=false;}                                   // déjà en pause : tout est enregistré
@@ -2453,6 +2498,7 @@ function switchTab(name){
   else if(name==='Bilan')renderBilanList();
   else if(name==='Chat')renderChat();
   else if(name==='Suivi')renderSuivi();
+  else if(name==='Mesures')renderMesures();
   else if(name==='Learn')renderLearn();
   else if(name==='Bonus')renderBonus();
   else if(name==='Calendar'){renderClientRoadmap();renderCalendar();}
@@ -2672,7 +2718,7 @@ function renderHome(){
       <i data-ico=chevron-right class="hm-chev"></i></div>
   </div>`;
 
-  html+=`<div class="card rapport-card${dailyBorder} fade-up hm-click" onclick="showSuiviInline()" style="animation-delay:.05s">
+  if(!lightUI())html+=`<div class="card rapport-card${dailyBorder} fade-up hm-click" onclick="showSuiviInline()" style="animation-delay:.05s">
     <div class="hm-row"><div class="hm-ico${dailyState==='complete'?' ok':''}"><i data-ico=${dailyState==='complete'?'check':'file-pen'}></i></div>
       <div class="hm-txt"><div class="hm-t">Rapport quotidien</div><div class="hm-s">${dailySub}</div></div>
       ${dailyPill}</div>
@@ -3476,6 +3522,103 @@ async function lqCharger(){
   if(!profilLight)lqOpen(false);
 }
 /*/LQ*/
+/* ===== SUIVI (offre gratuite) =====
+   Pas de rapport quotidien : chaque mesure se note à part, quand on veut, pour le jour choisi.
+   Stockage : daily_logs.data du jour (fusion par saveDailyLog), mêmes clés que le rapport quand elles existent. */
+const MESURES=[
+  {k:'Poids',l:'Poids',t:'num',u:'kg',step:0.1,ico:'scale',ph:'75,4'},
+  {k:'Sommeil (h)',l:'Sommeil',t:'num',u:'h',step:0.25,ico:'moon',ph:'7,5'},
+  {k:'Récupération (/10)',l:'Récupération',t:'note',ico:'zap',bas:'Épuisé',haut:'Au top'},
+  {k:'Stress (/10)',l:'Stress',t:'note',ico:'activity',bas:'Très calme',haut:'Très stressé'},
+  {k:'Pas',l:'Pas',t:'num',u:'pas',step:1,ico:'footprints',ph:'8000'},
+  {k:'Motivation (/10)',l:'Motivation',t:'note',ico:'flame',bas:'Aucune',haut:'À fond'},
+  {k:'Mensurations',l:'Mensurations',t:'mens',ico:'ruler'},
+  {k:'Commentaire',l:'Commentaire du jour',t:'texte',ico:'pencil'}
+];
+// Mensurations : une clé par tour (cm), mêmes libellés que le bilan quand ils existent
+const MENS=[['Tour de cou (cm)','Cou'],["Tour d'épaules (cm)",'Épaules'],['Tour de poitrine (cm)','Poitrine'],['Biceps (cm)','Biceps'],['Avant-bras (cm)','Avant-bras'],
+  ['Tour de taille (cm)','Taille'],['Tour de nombril (cm)','Nombril'],['Tour de hanches (cm)','Hanches'],['Cuisse (cm)','Cuisse'],['Mollet (cm)','Mollet']];
+const _cm=v=>String(+(+v).toFixed(1)).replace('.',',');
+function _mensJours(){return dailyLogs.filter(l=>l.data&&MENS.some(([k])=>_mesVal({t:'num'},l.data[k])!=null));}
+function _mesVal(m,v){if(v==null||v==='')return null;if(m.t==='texte')return String(v);const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null;}
+function _mesFmt(m,v){if(v==null)return'';if(m.t==='note')return v+'<small>/10</small>';if(m.k==='Pas')return Math.round(v).toLocaleString('fr-FR');return String(+v.toFixed(2)).replace('.',',')+'<small> '+m.u+'</small>';}
+function _mesHisto(m,n){return dailyLogs.filter(l=>l.data&&_mesVal(m,l.data[m.k])!=null).slice(0,n||30).map(l=>({date:l.date,v:_mesVal(m,l.data[m.k])}));}
+function _mesJour(iso){const t=today();if(iso===t)return"Aujourd'hui";const h=new Date(t+'T12:00:00');h.setDate(h.getDate()-1);if(iso===h.toISOString().slice(0,10))return'Hier';return new Date(iso+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});}
+function renderMesures(){
+  const el=document.getElementById('mesContent');if(!el)return;
+  const t=today();
+  el.innerHTML=`<div class="mes-grid">${MESURES.map((m,i)=>{
+    const h=_mesHisto(m,7),auj=h.find(x=>x.date===t),der=h[0];
+    if(m.t==='mens'){const j=_mensJours()[0];const vs=j?MENS.filter(([k])=>_mesVal({t:'num'},j.data[k])!=null):[];
+      return`<button class="mes-tile mes-large" onclick="mesOuvrir(${i})"><div class="mes-hd">${ico(m.ico,18)}<span>${m.l}</span>${j?`<em>${_mesJour(j.date)}</em>`:''}</div>
+      ${vs.length?`<div class="mes-chips">${vs.map(([k,l])=>`<span>${l} <b>${_cm(j.data[k])}</b></span>`).join('')}</div>`:'<span class="mes-add">+ Ajouter mes mensurations</span>'}</button>`;}
+    if(m.t==='texte')return`<button class="mes-tile mes-large" onclick="mesOuvrir(${i})"><div class="mes-hd">${ico(m.ico,18)}<span>${m.l}</span></div>
+      <div class="mes-tx">${auj?_e(auj.v):'<span class="mes-vide">Comment s\'est passée ta journée ?</span>'}</div></button>`;
+    const pts=h.slice().reverse().map(x=>x.v);
+    return`<button class="mes-tile" onclick="mesOuvrir(${i})"><div class="mes-hd">${ico(m.ico,18)}<span>${m.l}</span></div>
+      <div class="mes-v">${auj?_mesFmt(m,auj.v):'<span class="mes-add">+ Ajouter</span>'}</div>
+      <div class="mes-sub">${auj?"Aujourd'hui":der?'Dernière : '+_mesFmt(m,der.v).replace(/<[^>]+>/g,'')+' · '+_mesJour(der.date):'Pas encore de mesure'}</div>
+      <div class="mes-mini">${pts.length>1?renderMiniChart(pts):''}</div></button>`;
+  }).join('')}</div>`;
+  icoHydrate(el);
+}
+let _mes={i:0,date:null,v:null};
+function mesOuvrir(i,date){
+  const m=MESURES[i];_mes={i,date:date||today(),v:null};
+  const d=dailyLogs.find(l=>l.date===_mes.date);
+  if(m.t==='mens')return _mensOuvrir(i,d);
+  const cur=d&&d.data?_mesVal(m,d.data[m.k]):null;_mes.v=cur;
+  let champ='';
+  if(m.t==='num')champ=`<div class="mes-in"><input id="mesIn" class="form-input" inputmode="decimal" autocomplete="off" placeholder="${m.ph||''}" value="${cur!=null?String(cur).replace('.',','):''}"><span>${m.u}</span></div>`;
+  else if(m.t==='note')champ=`<div class="mes-notes">${Array.from({length:10},(_,k)=>`<button class="${cur===k+1?'on':''}" onclick="mesNote(${k+1})">${k+1}</button>`).join('')}</div><div class="mes-leg"><span>${m.bas}</span><span>${m.haut}</span></div>`;
+  else champ=`<textarea id="mesIn" class="form-input" style="min-height:110px" placeholder="Ce qui a marché, ce qui a coincé, comment tu te sens…">${cur!=null?_e(cur):''}</textarea>`;
+  const h=_mesHisto(m,30),pts=h.slice().reverse().map(x=>x.v);
+  openModal(`<div class="bib-fiche fz-sheet"><div class="bib-f-t">${m.l}</div>
+    <div class="mes-date"><input type="date" value="${_mes.date}" max="${today()}" onchange="mesOuvrir(${i},this.value)"><span>${_mesJour(_mes.date)}</span></div>
+    ${champ}
+    <button class="btn-gold" style="width:100%;margin-top:14px" onclick="mesEnregistrer()">Enregistrer</button>
+    ${cur!=null?`<button class="btn-outline" style="width:100%;margin-top:8px" onclick="mesEnregistrer(true)">Effacer cette mesure</button>`:''}
+    ${h.length?`<div class="sv-lab" style="margin-top:20px">Historique</div>${m.t!=='texte'&&pts.length>1?`<div class="mes-graph">${renderMiniChart(pts)}</div>`:''}
+      <div class="mes-hist">${h.slice(0,14).map(x=>`<div onclick="mesOuvrir(${i},'${x.date}')"><span>${_mesJour(x.date)}</span><b>${m.t==='texte'?_e(x.v):_mesFmt(m,x.v)}</b></div>`).join('')}</div>`:''}
+  </div>`);
+  const inp=document.getElementById('mesIn');if(inp&&m.t==='num')setTimeout(()=>inp.focus(),250);
+}
+function _mensOuvrir(i,d){
+  const dd=(d&&d.data)||{},a=MENS.some(([k])=>_mesVal({t:'num'},dd[k])!=null);
+  const prec=_mensJours().find(l=>l.date<_mes.date);   // dernières valeurs avant ce jour, en repère
+  const hist=_mensJours().slice(0,10);
+  openModal(`<div class="bib-fiche fz-sheet"><div class="bib-f-t">Mensurations</div>
+    <div class="mes-date"><input type="date" value="${_mes.date}" max="${today()}" onchange="mesOuvrir(${i},this.value)"><span>${_mesJour(_mes.date)}</span></div>
+    <div class="rp-note" style="margin:0 0 10px">En centimètres. Remplis seulement ce que tu mesures.</div>
+    <div class="mens-grid">${MENS.map(([k,l],n)=>{const v=_mesVal({t:'num'},dd[k]),p=prec?_mesVal({t:'num'},prec.data[k]):null;
+      return`<label><span>${l}</span><input id="mens${n}" class="form-input" inputmode="decimal" autocomplete="off" placeholder="${p!=null?_cm(p):'—'}" value="${v!=null?_cm(v):''}"></label>`;}).join('')}</div>
+    <button class="btn-gold" style="width:100%;margin-top:14px" onclick="mensEnregistrer()">Enregistrer</button>
+    ${a?`<button class="btn-outline" style="width:100%;margin-top:8px" onclick="mensEnregistrer(true)">Effacer les mensurations de ce jour</button>`:''}
+    ${hist.length?`<div class="sv-lab" style="margin-top:20px">Historique</div><div class="mes-hist">${hist.map(l=>`<div onclick="mesOuvrir(${i},'${l.date}')"><span>${_mesJour(l.date)}</span><b>${MENS.filter(([k])=>_mesVal({t:'num'},l.data[k])!=null).map(([k,lb])=>lb+' '+_cm(l.data[k])).join(' · ')}</b></div>`).join('')}</div>`:''}
+  </div>`);
+}
+async function mensEnregistrer(effacer){
+  const patch={};let err=false;
+  if(!effacer)MENS.forEach(([k],n)=>{const raw=(document.getElementById('mens'+n)||{}).value||'';const v=_mesVal({t:'num'},raw.trim());
+    if(raw.trim()===''){patch[k]=null;return;}if(v==null||v<5||v>250){err=true;return;}patch[k]=v;});
+  if(err){toast('Une valeur semble incorrecte (en cm).','error');return;}
+  if(!effacer&&!Object.values(patch).some(v=>v!=null)){toast('Indique au moins une mesure.','error');return;}
+  const {error}=await saveDailyLog(_mes.date,cur=>{const n={...cur};MENS.forEach(([k])=>{if(effacer||patch[k]==null)delete n[k];else n[k]=patch[k];});return n;});
+  if(error){toast('Non enregistré, vérifie ta connexion.','error');return;}
+  await reloadDailyLogs();closeModal();renderMesures();toast(effacer?'Mensurations effacées':'Enregistré');
+}
+function mesNote(n){_mes.v=n;document.querySelectorAll('.mes-notes button').forEach((b,k)=>b.classList.toggle('on',k+1===n));}
+async function mesEnregistrer(effacer){
+  const m=MESURES[_mes.i];let v=null;
+  if(!effacer){
+    if(m.t==='note')v=_mes.v;else{const inp=document.getElementById('mesIn');v=_mesVal(m,inp?inp.value.trim():'');}
+    if(v==null||(m.t==='texte'&&!v.trim())){toast(m.t==='note'?'Choisis une note de 1 à 10.':'Indique une valeur.','error');return;}
+    if(m.t==='num'&&(v<0||(m.k==='Poids'&&(v<25||v>400))||(m.k==='Sommeil (h)'&&v>24)||(m.k==='Pas'&&v>150000))){toast('Cette valeur semble incorrecte.','error');return;}
+  }
+  const {error}=await saveDailyLog(_mes.date,cur=>{const n={...cur};if(effacer)delete n[m.k];else n[m.k]=v;return n;});
+  if(error){toast('Non enregistré, vérifie ta connexion.','error');return;}
+  await reloadDailyLogs();closeModal();renderMesures();toast(effacer?'Mesure effacée':'Enregistré');
+}
 // Thème choisi par le client (mode clair / sombre), gardé sur cet appareil
 function choisirTheme(th){
   th=th==='dark'?'dark':'light';
