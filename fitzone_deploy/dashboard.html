@@ -978,6 +978,7 @@ body:has(#detPage.show) .toast{bottom:54px}
     </div>
     <div class="sb-submenu" id="sub-clients">
       <div class="sb-item sub" onclick="showPage('clients',this)" id="nav-cl">Liste des clients</div>
+      <div class="sb-item sub" onclick="showPage('gratuits',this)" id="nav-gr">Membres gratuits</div>
       <div class="sb-item sub" onclick="showPage('bilans',this)" id="nav-bi">Questionnaires reçus</div>
       <div class="sb-item sub" onclick="showPage('bilans-all',this)" id="nav-bi-all">Bilans hebdo</div>
     </div>
@@ -1457,6 +1458,13 @@ body:has(#detPage.show) .toast{bottom:54px}
   </div>
 
   <!-- PAGE: LEARNING -->
+  <div class="page" id="page-gratuits">
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
+      <input class="fi" id="grRech" placeholder="Rechercher un membre…" oninput="renderGratuits()" style="max-width:280px">
+      <div id="grNb" style="font-size:13px;color:var(--text3)"></div>
+    </div>
+    <div id="grListe"></div>
+  </div>
   <div class="page" id="page-communaute">
     <div id="cmModo"></div>
   </div>
@@ -3845,7 +3853,7 @@ function showPage(name,el){
   navPush({fz:1,p:name});
   document.querySelectorAll('.sb-item').forEach(n=>n.classList.remove('active'));
   if(el)el.classList.add('active');
-  const titles={communaute:'Communauté',overview:'Accueil',messagerie:'Messagerie',clients:'Clients',bilans:'Questionnaires reçus','bilans-all':'Bilans hebdo','nut-plans':'Plans alimentaires','nut-alim':'Aliments','nut-repas':'Repas et recettes','tr-progs':'Programmes','tr-seances':'Séances','tr-exos':'Exercices','tr-muscles':'Schémas musculaires',learning:'Formation',equipe:'Équipe',settings:'Paramètres','q-editor':'Éditeur de questionnaires',contracts:'Contrats',payments:'Paiements',notifications:'Notifications','admin-coaches':'Gestion des coachs','admin-clients':'Clients (tous les coachs)','rec-forms':'Formulaires de recrutement','rec-responses':'Candidatures','reward-requests':'Récompenses',marketing:'Marketing et finances'};
+  const titles={gratuits:'Membres gratuits (FITZONE Light)',communaute:'Communauté',overview:'Accueil',messagerie:'Messagerie',clients:'Clients',bilans:'Questionnaires reçus','bilans-all':'Bilans hebdo','nut-plans':'Plans alimentaires','nut-alim':'Aliments','nut-repas':'Repas et recettes','tr-progs':'Programmes','tr-seances':'Séances','tr-exos':'Exercices','tr-muscles':'Schémas musculaires',learning:'Formation',equipe:'Équipe',settings:'Paramètres','q-editor':'Éditeur de questionnaires',contracts:'Contrats',payments:'Paiements',notifications:'Notifications','admin-coaches':'Gestion des coachs','admin-clients':'Clients (tous les coachs)','rec-forms':'Formulaires de recrutement','rec-responses':'Candidatures','reward-requests':'Récompenses',marketing:'Marketing et finances'};
   document.getElementById('tbTitle').textContent=titles[name]||name;
   document.getElementById('backBtn').style.display='none';
   const nc=`<button class="btn btn-primary" onclick="openNewClientModal()">${ico('plus')}Nouveau client</button>`;
@@ -3853,6 +3861,7 @@ function showPage(name,el){
   document.getElementById('tbActs').innerHTML=actMap[name]||'';
   if(name==='bilans')renderBilans();
   if(name==='communaute')renderModo();
+  if(name==='gratuits')renderGratuits();
   if(name==='nut-plans'){closeProgBuilder();closePlanBuilder();renderPlansListPage();}
   if(name==='tr-progs'){closePlanBuilder();closeProgBuilder();renderProgList();}
   if(name==='tr-seances'){renderSeanceList();}
@@ -3880,6 +3889,55 @@ function goBack(){
   document.getElementById('detPage').classList.remove('show');
   sessionStorage.removeItem('fz_current_client');
   showPage('clients',document.getElementById('nav-cl'));openSub('sub-clients','arr-cl');
+}
+
+/* ===== MEMBRES GRATUITS (offre light) =====
+   À part des clients en coaching (allLight). Liste + fiche de suivi : les mesures notées dans l'onglet
+   « Suivi » de l'app (daily_logs.data, une clé par mesure) et le questionnaire d'accès (profil_light). */
+const GR_MES=[['Poids','Poids',' kg'],['Sommeil (h)','Sommeil',' h'],['Récupération (/10)','Récupération','/10'],['Stress (/10)','Stress','/10'],['Pas','Pas',''],['Motivation (/10)','Motivation','/10']];
+const GR_MENS=[['Tour de cou (cm)','Cou'],["Tour d'épaules (cm)",'Épaules'],['Tour de poitrine (cm)','Poitrine'],['Biceps (cm)','Biceps'],['Avant-bras (cm)','Avant-bras'],['Tour de taille (cm)','Taille'],['Tour de nombril (cm)','Nombril'],['Tour de hanches (cm)','Hanches'],['Cuisse (cm)','Cuisse'],['Mollet (cm)','Mollet']];
+const _grDate=d=>d?new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'—';
+const _grNum=(v,u)=>{const n=parseFloat(String(v).replace(',','.'));if(!isFinite(n))return'—';return (u===''?Math.round(n).toLocaleString('fr-FR'):String(+n.toFixed(2)).replace('.',','))+(u||'');};
+function renderGratuits(){
+  const el=document.getElementById('grListe');if(!el)return;
+  const q=(document.getElementById('grRech')?.value||'').trim().toLowerCase();
+  const l=(allLight||[]).filter(c=>!q||[c.first_name,c.last_name,c.email].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=>String(b.derniere_activite||b.created_at||'').localeCompare(String(a.derniere_activite||a.created_at||'')));
+  document.getElementById('grNb').textContent=(allLight||[]).length+' membre'+((allLight||[]).length>1?'s':'')+' gratuit'+((allLight||[]).length>1?'s':'');
+  if(!l.length){el.innerHTML=`<div class="empty"><div class="ei"><i data-ico=users></i></div><div class="et">${q?'Aucun membre ne correspond':'Aucun membre gratuit pour l\'instant'}</div></div>`;icoHydrate(el);return;}
+  const TD='padding:10px 12px;border-top:1px solid var(--border);font-size:13px';
+  el.innerHTML=`<div class="card" style="padding:0;overflow:hidden"><table style="width:100%;border-collapse:collapse"><thead><tr style="text-align:left;font-size:11.5px;color:var(--text3)"><th style="padding:10px 12px">Membre</th><th style="padding:10px 12px">Inscription</th><th style="padding:10px 12px">Dernière activité</th><th></th></tr></thead><tbody>
+    ${l.map(c=>`<tr style="cursor:pointer" onclick="ficheGratuit('${c.id}')"><td style="${TD}"><b>${esc([c.first_name,c.last_name].filter(Boolean).join(' ')||'—')}</b><div style="font-size:11.5px;color:var(--text3)">${esc(c.email||'')}</div></td><td style="${TD}">${_grDate(c.created_at)}</td><td style="${TD}">${_grDate(c.derniere_activite)}</td><td style="${TD};text-align:right;color:var(--gold);font-weight:700">Voir le suivi</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+async function ficheGratuit(id){
+  const c=(allLight||[]).find(x=>x.id===id);if(!c)return;
+  const nom=esc([c.first_name,c.last_name].filter(Boolean).join(' ')||'Membre');
+  openModal(`<div class="modal" style="max-width:860px" onclick="event.stopPropagation()"><div class="mh"><div class="mt">${nom}</div><button class="mc" onclick="closeModal()"><i data-ico=x></i></button></div><div class="mb" id="grFiche">Chargement…</div></div>`);
+  icoHydrate(document.getElementById('mAdHoc'));
+  const [lg,pl]=await Promise.all([
+    db.from('daily_logs').select('id,date,data').eq('client_id',id).order('date',{ascending:false}).limit(120),
+    db.from('profil_light').select('reponses,kcal_target,protein_g,carb_g,fat_g,sante_signalee,updated_at').eq('client_id',id).maybeSingle()]);
+  const z=document.getElementById('grFiche');if(!z)return;
+  if(lg.error){z.textContent='Suivi non chargé : '+lg.error.message;return;}
+  // une ligne par jour (fusion si plusieurs enregistrements le même jour)
+  const jours={};(lg.data||[]).slice().reverse().forEach(r=>{jours[r.date]=Object.assign(jours[r.date]||{},r.data||{});});
+  const dates=Object.keys(jours).sort().reverse();
+  const der=k=>{for(const d of dates)if(jours[d][k]!=null&&jours[d][k]!=='')return{d,v:jours[d][k]};return null;};
+  const r=(pl.data&&pl.data.reponses)||{};
+  const OBJ={perte:'Perdre du gras',recomp:'Me recomposer',prise:'Prendre du muscle',maintien:'Maintenir'};
+  let h=`<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--text2);margin-bottom:16px">
+    <span>Inscrit le <b>${_grDate(c.created_at)}</b></span><span>Dernière activité <b>${_grDate(c.derniere_activite)}</b></span>
+    ${pl.data?`<span>Objectif <b>${esc(OBJ[r.objectif]||r.objectif||'—')}</b></span><span>Cible <b>${pl.data.kcal_target||'—'} kcal</b> · P ${pl.data.protein_g||'—'} g · G ${pl.data.carb_g||'—'} g · L ${pl.data.fat_g||'—'} g</span>${pl.data.sante_signalee?'<span style="color:var(--red,#dc2626)"><b>Contre-indication signalée</b></span>':''}`:'<span>Questionnaire d\'accès pas encore rempli</span>'}
+  </div>`;
+  h+=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:18px">${GR_MES.map(([k,l,u])=>{const x=der(k);return`<div class="card" style="padding:12px;margin:0"><div style="font-size:11.5px;color:var(--text3);font-weight:700">${l}</div><div style="font-size:20px;font-weight:800;margin-top:4px">${x?_grNum(x.v,u):'—'}</div><div style="font-size:11px;color:var(--text3)">${x?_grDate(x.d):'Jamais noté'}</div></div>`;}).join('')}</div>`;
+  const mensJ=dates.filter(d=>GR_MENS.some(([k])=>jours[d][k]!=null));
+  h+=`<div style="font-weight:800;margin:6px 0 8px">Mensurations</div>`;
+  h+=mensJ.length?`<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12.5px;min-width:100%"><thead><tr style="color:var(--text3);text-align:left"><th style="padding:6px 8px">Date</th>${GR_MENS.map(([,l])=>`<th style="padding:6px 8px">${l}</th>`).join('')}</tr></thead><tbody>${mensJ.slice(0,12).map(d=>`<tr><td style="padding:6px 8px;border-top:1px solid var(--border);white-space:nowrap">${_grDate(d)}</td>${GR_MENS.map(([k])=>`<td style="padding:6px 8px;border-top:1px solid var(--border)">${jours[d][k]!=null?_grNum(jours[d][k],null):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<div style="font-size:13px;color:var(--text3);margin-bottom:8px">Aucune mensuration notée.</div>`;
+  const jt=dates.filter(d=>GR_MES.some(([k])=>jours[d][k]!=null)||jours[d]['Commentaire']);
+  h+=`<div style="font-weight:800;margin:18px 0 8px">Jour par jour</div>`;
+  h+=jt.length?`<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:12.5px;min-width:100%"><thead><tr style="color:var(--text3);text-align:left"><th style="padding:6px 8px">Date</th>${GR_MES.map(([,l])=>`<th style="padding:6px 8px">${l}</th>`).join('')}<th style="padding:6px 8px">Commentaire</th></tr></thead><tbody>${jt.slice(0,60).map(d=>`<tr><td style="padding:6px 8px;border-top:1px solid var(--border);white-space:nowrap">${_grDate(d)}</td>${GR_MES.map(([k,,u])=>`<td style="padding:6px 8px;border-top:1px solid var(--border)">${jours[d][k]!=null&&jours[d][k]!==''?_grNum(jours[d][k],u):'—'}</td>`).join('')}<td style="padding:6px 8px;border-top:1px solid var(--border);min-width:200px">${esc(jours[d]['Commentaire']||'')}</td></tr>`).join('')}</tbody></table></div>`:`<div style="font-size:13px;color:var(--text3)">Aucune mesure notée pour l'instant.</div>`;
+  z.innerHTML=h;
 }
 
 /* ===== CLIENTS SUPABASE ===== */
