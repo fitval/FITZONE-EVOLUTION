@@ -669,6 +669,8 @@ body.wo-wide .pf2-left .pf2-nr .pf2-c { background:rgba(var(--gold-rgb),.06); }
 .push-btn { padding:8px 14px; border-radius:9px; border:none; background:var(--gold); color:#fff; font-size:13px; font-weight:700; font-family:var(--font); cursor:pointer; flex-shrink:0; }
 .push-btn:disabled { opacity:.6; }
 .home-links { display:flex; flex-direction:column; gap:10px; margin:18px 0 8px; }
+.home-cm-hd { margin:28px 0 12px; scroll-margin-top:12px; }
+.home-cm-hd b { font-size:20px; font-weight:800; letter-spacing:-.3px; }
 .home-link { display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:14px 16px; border-radius:var(--r-sm); border:1px solid var(--border); background:var(--white); color:var(--text); font-family:var(--font); cursor:pointer; }
 .home-link:active { transform:scale(.99); }
 .home-link-ico { width:38px; height:38px; border-radius:10px; background:rgba(var(--gold-rgb),.12); color:var(--gold); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
@@ -1603,10 +1605,6 @@ body.lq-on .tab-bar{display:none}
       <div class="home-greet"><div class="home-greet-line1">Bonjour,</div><div class="home-greet-line2" id="homeName"></div></div>
       <div id="homeCards"></div>
     </div>
-    <div id="tabCommu" class="tab-section">
-      <div class="pg-head"><div class="pg-title">Communauté</div><div class="pg-sub">Les séances et les repas des membres FITZONE.</div></div>
-      <div id="commuContent"></div>
-    </div>
     <div id="tabChat" class="tab-section">
       <div class="pg-head"><div class="pg-title" id="chatTitle">Mon coach</div><div class="pg-sub">Une question sur ta séance ou ton alimentation ? C'est ici.</div></div>
       <div id="chatPush"></div>
@@ -1678,9 +1676,6 @@ body.lq-on .tab-bar{display:none}
     </button>
     <button class="tab-btn" onclick="switchTab('Nutri')" id="btnNutri">
       <i data-ico=salad></i><span>Nutrition</span>
-    </button>
-    <button class="tab-btn" onclick="switchTab('Commu')" id="btnCommu">
-      <i data-ico=users></i><span>Communauté</span>
     </button>
     <button class="tab-btn" onclick="switchTab('Chat')" id="btnChat">
       <i data-ico=message-circle></i><span>Mon coach</span><b class="tab-badge" id="tabChatBadge"></b>
@@ -2437,6 +2432,7 @@ function switchTab(name){
   if(name==='Chat'&&!chatAllowed())name='Home';
   if(lightUI()&&(name==='Bilan'||name==='Calendar'||name==='Learn'))name='Home';
   if(name==='Tracker'&&!trackerAllowed())name='Home';
+  if(name==='Commu'){switchTab('Home');setTimeout(()=>{const z=document.getElementById('homeCm');if(z)z.scrollIntoView({behavior:'smooth',block:'start'});},80);return;}
   if(workoutActive&&name!=='Train'){
     if(workoutPaused){workoutActive=false;}                                   // déjà en pause : tout est enregistré
     else if(runningActive){if(!confirm('Quitter la séance ? Tu pourras la reprendre depuis Entraînement.'))return;leaveRunningWorkout(true);}
@@ -2456,7 +2452,6 @@ function switchTab(name){
   else if(name==='Nutri')renderNutriList();
   else if(name==='Bilan')renderBilanList();
   else if(name==='Chat')renderChat();
-  else if(name==='Commu')renderCommu();
   else if(name==='Suivi')renderSuivi();
   else if(name==='Learn')renderLearn();
   else if(name==='Bonus')renderBonus();
@@ -2742,8 +2737,11 @@ function renderHome(){
   if(trackerAllowed())html+=lien("switchTab('Tracker')",'Mes suivis','Habitudes et objectifs du quotidien',ico('grid'));
   html+=lien("switchTab('Bonus')",'Bonus',lightUI()?'Niveau et points':'Niveau, points et récompenses',ico('award'));
   html+=`</div>`;
+  // Fil de la communauté (payants et gratuits) sous l'encart Bonus : plus d'onglet dédié dans le menu.
+  html+=`<div id="homeCm" class="home-cm-hd"><b>Communauté</b></div><div id="commuContent"></div>`;
 
   document.getElementById('homeCards').innerHTML=html;
+  renderCommu();
 }
 
 function getWeightData(){
