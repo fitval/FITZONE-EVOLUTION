@@ -883,3 +883,16 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
   « Programme IA » et « Calendrier » — même DOM sur mobile et sur PC.
 - Le formulaire reste manuel (nom, date, exercices, séries reps/load/RIR) ; pas de
   préremplissage depuis la séance du programme.
+
+### Session 2026-12-11 — Saisie de séance refaite dans la fiche client (dashboard)
+- **Ce qui n'allait pas** : l'ancien modal « Ajouter une séance client » (`addTrainLog`) s'affichait
+  cassé sur mobile (template littéral visible, grille hachée). Il est supprimé.
+- **Nouveau** : `openSeanceSaisie()` → `_ssRender()` / `_ssPickDay()` / `_ssSave()` dans
+  dashboard.html. Écran plein pot (overlay `#ssOverlay`, z-index 4000) : on choisit un jour du
+  programme du client, puis une carte par exercice avec les séries (Reps / Kg / RIR), `+ série`,
+  suppression d'une série, date modifiable, bouton gold « Enregistrer la séance ».
+- Les valeurs sont **pré-remplies depuis le dernier `train_logs` du même nom** (`session_name`)
+  et les consignes du programme (reps/RIR prévus) servent de placeholder.
+- `_ssSave()` insère un `train_logs` type `strength` avec `exercises:[{nom,sets:[{kg,reps,rir,load}]}]`
+  — exactement le format que lit l'app client, donc la séance apparaît dans son historique.
+- Gère les supersets (sous-exercices à plat) ; les 3 boutons d'appel pointent sur `openSeanceSaisie()`.
