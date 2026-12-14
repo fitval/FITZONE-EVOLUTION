@@ -874,3 +874,12 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
   une carte par exercice avec les séries alignées en chiffres tabulaires (kg × reps,
   RIR à droite), note d'exercice et commentaire en bas. Avant c'était un pavé de texte.
 - Testé au navigateur : rendu vérifié sur une séance mock (unilatéral, note, RIR).
+
+### Session 2026-12-11 — Bouton « Saisir une séance » dans la fiche client (dashboard, mobile inclus)
+- Valentin ne trouvait pas où entrer les perfs d'un client depuis la fiche : le formulaire
+  existait (`addTrainLog()`), mais seulement dans la vue « Suivi des performances »
+  (`_trainMain==='perf'`). Un bouton **« Saisir une séance »** (btn-dark) est maintenant
+  dans la ligne d'actions de l'onglet Entraînement de la fiche client, à côté de
+  « Programme IA » et « Calendrier » — même DOM sur mobile et sur PC.
+- Le formulaire reste manuel (nom, date, exercices, séries reps/load/RIR) ; pas de
+  préremplissage depuis la séance du programme.
