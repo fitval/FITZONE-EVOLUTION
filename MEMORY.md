@@ -834,3 +834,16 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - **Menu « ••• » d'un exercice en séance** (`fzAsk({menu:true})`, icônes) — séance libre (`lwExMenu`) : Vidéo et historique (`exoHisto`), Ajouter/Retirer du superset (`lwSuperset`, champ `ss`, minuteur de repos seulement après le dernier exercice du superset, `superset` gardé dans train_logs), Remplacer (`_lwRepl` + écran de choix en mode remplacement → `_remplacer`), Note épinglée (`pinEdit`, `localStorage fz_pins` par exercice), Unité kg/lb (`fz_units` par exercice), Monter/Descendre, Supprimer. Séance du programme (`woExMenu`, bouton `.wo-dots` sur la carte) : mêmes options sauf superset ; Remplacer propose d'abord les alternatives du coach. Unité lb : affichage et saisie convertis (`_uIn`/`_uOut`), **les charges restent stockées en kg** ; la vue Tableau reste en kg.
 - **Séance libre pour les clients payants** : bouton « Créer ma propre séance » sous leurs programmes (`seanceLibrePayant`), avec l'avertissement « suis ton programme… contexte adéquat », puis même moteur que l'offre gratuite (`lwStart`).
 - Récap d'une séance avant de la commencer (`.exo-preview`) : plus d'image ni de nom de muscle.
+
+### Session 2026-12-11 (suite) — Partager une séance : fin de séance et archives
+- **Ce qui manquait** : la story n'était proposée que depuis le bandeau « dernière séance »
+  de l'historique. À la fin d'une séance, `_finalizeWorkout()` renvoyait directement sur
+  l'accueil (`switchTab('Home')`) — aucune option de partage, et les anciennes séances
+  n'étaient pas partageables.
+- **Fin de séance** : `_woShareInvite()` appelée juste après l'enregistrement réussi →
+  fenêtre « Séance enregistrée / Tu veux la partager en story ? » (bouton `openStoryPreview`).
+  Elle n'écrase jamais une fenêtre déjà ouverte et laisse « Plus tard ».
+- **Historique** : un bouton partage (icône `share`) sur chaque carte de séance
+  (`event.stopPropagation()` pour ne pas ouvrir le détail) + un bouton pleine largeur
+  en tête de `openWorkoutDetail`.
+- Vérifié au navigateur : 2 séances → 2 boutons, `onclick` correct sur chaque id.

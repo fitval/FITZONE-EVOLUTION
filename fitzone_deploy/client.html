@@ -5019,6 +5019,23 @@ function _buildStoryCanvas(logId){
   _storyCache[l.id]=cv;
   return cv;
 }
+/* Fin de séance : on propose la story tout de suite (04/12/2026). Avant, la
+   cliente était renvoyée sur l'accueil sans aucune option de partage. */
+function _woShareInvite(){
+  const l=_sessLogs()[0];
+  if(!l)return;
+  setTimeout(()=>{
+    const m=document.getElementById('modal');
+    if(m&&m.classList.contains('show'))return;   // une fenêtre est déjà ouverte : on n'écrase pas
+    openModal(`<div style="text-align:center">
+      <div style="font-size:30px;line-height:1;margin-bottom:10px">🏆</div>
+      <div style="font-size:18px;font-weight:800;margin-bottom:6px">Séance enregistrée</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.5;margin-bottom:18px">Tu veux la partager en story ? Le visuel est déjà prêt.</div>
+      <button type="button" class="btn-gold" style="width:100%;padding:14px;font-size:15px" onclick="openStoryPreview('${l.id}')"><i data-ico=share></i> Partager en story</button>
+      <button type="button" onclick="closeModal()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--text3);font-size:13px;font-weight:700;font-family:var(--font);padding:10px;cursor:pointer">Plus tard</button>
+    </div>`);
+  },500);
+}
 function openStoryPreview(logId){
   const cv=_buildStoryCanvas(logId);
   if(!cv){toast('Aucune séance à partager');return;}
@@ -5083,6 +5100,7 @@ function renderHistorySessions(logs){
         <div style="font-size:12px;color:var(--text3);margin-top:2px">${fmtDate(l.date)}</div>
         <div style="font-size:11px;color:var(--text2);margin-top:4px">${chips.join(' · ')}</div>
       </div>
+      <button type="button" onclick="event.stopPropagation();openStoryPreview('${l.id}')" aria-label="Partager cette séance en story" style="flex-shrink:0;width:36px;height:36px;border-radius:10px;border:1.5px solid var(--gold-border);background:var(--gold-pale);color:var(--gold-deep);display:flex;align-items:center;justify-content:center;cursor:pointer"><i data-ico=share></i></button>
       <div style="color:var(--text3);font-size:18px">›</div>
     </div>`;
   });
@@ -5093,7 +5111,8 @@ function openWorkoutDetail(logId){
   const dateLabel=new Date(l.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   let h=`<div style="padding:20px;max-width:520px;margin:auto">
     <div style="font-size:18px;font-weight:800">${l.session_name||'Séance'}</div>
-    <div style="font-size:12px;color:var(--text3);text-transform:capitalize;margin-bottom:14px">${dateLabel}${l.cycle?' · RPE '+l.cycle:''}</div>`;
+    <div style="font-size:12px;color:var(--text3);text-transform:capitalize;margin-bottom:14px">${dateLabel}${l.cycle?' · RPE '+l.cycle:''}</div>
+    <button type="button" onclick="openStoryPreview('${l.id}')" style="width:100%;margin:0 0 16px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--gold-pale);color:var(--gold-deep);border:1.5px solid var(--gold-border);border-radius:12px;padding:11px;font-size:13px;font-weight:800;font-family:var(--font);cursor:pointer"><i data-ico=share></i> Partager cette séance en story</button>`;
   (l.exercises||[]).forEach(ex=>{
     h+=`<div style="background:var(--bg2);border-radius:12px;padding:12px;margin-bottom:10px">
       <div style="font-size:14px;font-weight:700;margin-bottom:8px">${ex.nom||'Exercice'}${ex.unilateral?' <span style="font-size:10px;color:var(--text3);font-weight:600">(unilatéral)</span>':''}</div>`;
@@ -7368,6 +7387,7 @@ async function _finalizeWorkout(){
     if(videoLost)toast('Séance enregistrée — vidéo non envoyée');
     else if(rpeErr)toast('Séance enregistrée — ton ressenti n\'a pas pu être enregistré');
     else toast('Séance enregistrée !');
+    _woShareInvite();
   }
   switchTab('Home');
 }
