@@ -6876,6 +6876,7 @@ function _renderTrainingContent(el,logs){
     ${progHtml}
     ${perfCard}
     <div style="display:flex;align-items:center;gap:10px;margin:16px 0;flex-wrap:wrap">
+      <button class="btn btn-dark btn-sm" onclick="addTrainLog()"><i data-ico=plus></i>Saisir une séance</button>
       <button class="btn btn-ghost btn-sm" onclick="openGenTrainPlanModal()"><i data-ico=sparkles></i>Programme IA</button>
       <button class="btn btn-ghost btn-sm" onclick="swDet('calendar',_detTabEl('calendar'));renderCalendarTab()"><i data-ico=calendar></i>Calendrier</button>
     </div>
