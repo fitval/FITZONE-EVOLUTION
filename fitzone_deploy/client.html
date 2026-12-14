@@ -802,6 +802,15 @@ body.wo-wide .pf2-left .pf2-nr .pf2-c { background:rgba(var(--gold-rgb),.06); }
 .pf2-nt { width:100%; height:40px; padding:5px 8px; border:1.5px solid var(--border); border-radius:8px; font-size:11.5px; line-height:1.3; font-family:var(--font); background:var(--white); color:var(--text); resize:none; outline:none; }
 .pf2-nt:focus { border-color:var(--gold-border); }
 
+/* ===== MODE COACH (11/12/2026) =====
+   Valentin coache en salle depuis SON compte coach et SON téléphone. Un bandeau
+   discret rappelle chez qui il est et permet de changer d'élève ; le contenu
+   descend d'autant pour ne rien masquer. */
+body.coach-mode .scroll-area { padding-top:calc(var(--safe-t) + 40px); }
+body.coach-mode .tab-bar { bottom:0; }
+#coachBanner { position:fixed;left:0;right:0;top:0;z-index:1200;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:#1a1916;color:#fff;font-size:12.5px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.25); }
+#coachBanner button { background:#e8b84a;color:#1a1916;border:none;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:900;font-family:var(--font);cursor:pointer; }
+
 /* ===== VISUELS EN TABLEAU : PLEIN ÉCRAN =====
    Règle du 24/11/2026 : les tableaux (plan alimentaire en mode Tableau, notes
    d'entraînement) prennent l'écran au lieu de rester dans une colonne. On retire
@@ -2207,6 +2216,10 @@ async function init(){
         _runAutoResumeWorkout();
         return;
       }
+      // Pas de fiche cliente pour ce compte : c'est peut-être un compte COACH —
+      // il ouvre alors l'app d'un de ses élèves (mode coach, 11/12/2026).
+      const{data:coachRow}=await db.from('coaches').select('*').eq('user_id',session.user.id).maybeSingle();
+      if(coachRow){await _startCoachMode(coachRow);return;}
       // La base a répondu, sans erreur, qu'aucune fiche n'est liée à ce compte → sign out et retour au login
       await db.auth.signOut();
     }
@@ -2227,6 +2240,89 @@ async function init(){
   }
 }
 init();
+
+/* ===== MODE COACH (11/12/2026) =====
+   Valentin coache en salle : depuis SON compte coach et SON téléphone il ouvre la
+   fiche d'un élève et retrouve les écrans de l'app client — programme, séance en
+   cours, saisie des perfs, historique — sans jamais utiliser le téléphone de
+   l'élève ni son compte. Tout ce qui est enregistré l'est au nom de l'élève
+   (clientData = sa fiche). Le dernier élève ouvert est retenu dans le navigateur
+   (fz_coach_client), uniquement pour rouvrir au même endroit. */
+let _coachCtx=null;
+
+function _coachBanner(){
+  if(!_coachCtx||!clientData){const b=document.getElementById('coachBanner');if(b)b.remove();return;}
+  let b=document.getElementById('coachBanner');
+  if(!b){
+    b=document.createElement('div');b.id='coachBanner';
+    b.innerHTML='<span id="coachBannerName" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button type="button" onclick="showCoachPicker()">Changer d\'élève</button>';
+    document.body.appendChild(b);
+  }
+  document.body.classList.add('coach-mode');
+  const nom=((clientData.first_name||'')+' '+(clientData.last_name||'')).trim()||'élève';
+  const sn=document.getElementById('coachBannerName');if(sn)sn.textContent='Mode coach — '+nom;
+}
+
+async function _startCoachMode(coach){
+  _coachCtx=coach;
+  document.body.classList.add('coach-mode');
+  let saved=null;try{saved=localStorage.getItem('fz_coach_client');}catch(e){}
+  if(saved){
+    const{data:row}=await db.from('clients').select('*').eq('id',saved).eq('coach_id',coach.id).maybeSingle();
+    if(row){await coachOpenClient(row.id,row);return;}
+  }
+  showCoachPicker();
+}
+
+async function coachOpenClient(id,row){
+  if(!_coachCtx)return;
+  try{
+    if(!row){
+      const{data,error}=await db.from('clients').select('*').eq('id',id).eq('coach_id',_coachCtx.id).maybeSingle();
+      if(error||!data){toast('Élève introuvable');return;}
+      row=data;
+    }
+    clientData=row;
+    try{localStorage.setItem('fz_coach_client',id);}catch(e){}
+    _pickClose();
+    _coachBanner();
+    await loadData();
+    showState('App');
+    switchTab('Home');
+    renderHome();
+    _runAutoResume();
+  }catch(e){console.error('[COACH]',e);toast('Ouverture impossible');}
+}
+
+function _pickClose(){const o=document.getElementById('coachPicker');if(o)o.remove();}
+
+async function showCoachPicker(){
+  const c=_coachCtx;if(!c)return;
+  _pickClose();
+  const ov=document.createElement('div');
+  ov.id='coachPicker';
+  ov.style.cssText='position:fixed;inset:0;z-index:2000;background:#f0ede8;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px 30px';
+  ov.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div style="font-size:20px;font-weight:800">Mode coach</div>
+      <button type="button" onclick="_pickClose()" style="background:none;border:none;color:var(--text3);font-size:13px;font-weight:800;font-family:var(--font);cursor:pointer">Fermer</button>
+    </div>
+    <div id="coachPickList" style="font-size:14px;color:var(--text3)">Chargement…</div>`;
+  document.body.appendChild(ov);
+  const{data:list,error}=await db.from('clients').select('id,first_name,last_name,status').eq('coach_id',c.id).order('first_name',{ascending:true});
+  const el=document.getElementById('coachPickList');
+  if(!el)return;
+  if(error){el.textContent='Élèves illisibles : '+(error.message||'erreur');return;}
+  const rows=(list||[]).filter(x=>x.status!=='archived');
+  if(!rows.length){el.textContent='Aucun élève sur ce compte.';return;}
+  el.innerHTML=rows.map(x=>{
+    const nom=rmEsc(((x.first_name||'')+' '+(x.last_name||'')).trim()||'Élève');
+    const init=rmEsc(((x.first_name||'?')[0]||'?').toUpperCase());
+    return `<button type="button" onclick="coachOpenClient('${x.id}')" style="width:100%;text-align:left;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:8px;font-family:var(--font);cursor:pointer">
+      <span style="width:38px;height:38px;border-radius:11px;background:var(--gold-pale);color:var(--gold-deep);display:flex;align-items:center;justify-content:center;font-weight:900">${init}</span>
+      <span style="flex:1;min-width:0;font-size:15px;font-weight:700;color:var(--text)">${nom}</span>
+    </button>`;
+  }).join('');
+}
 
 /* ===== GARDE-FOU : ancien lien token sans session ===== */
 async function triggerLoginGardeFou(token){

@@ -847,3 +847,19 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
   (`event.stopPropagation()` pour ne pas ouvrir le détail) + un bouton pleine largeur
   en tête de `openWorkoutDetail`.
 - Vérifié au navigateur : 2 séances → 2 boutons, `onclick` correct sur chaque id.
+
+### Session 2026-12-11 (mode coach) — Le coach ouvre un élève depuis SON téléphone
+- **Besoin** : Valentin coache en salle ; depuis son compte coach et son téléphone il doit
+  ouvrir le programme d'un élève et saisir ses perfs, sans jamais prendre le téléphone de
+  l'élève ni se connecter à son compte.
+- **Fait dans `client.html`** : à la connexion, si le compte n'a pas de fiche cliente mais
+  une fiche dans `coaches` (même `user_id`), `_startCoachMode()` s'active. La liste des élèves
+  vient de `clients` filtrée sur `coach_id` (ton `first_name` + `last_name`), et
+  `coachOpenClient()` remplit `clientData` avec la fiche de l'élève : tous les écrans de
+  l'app client s'affichent et tout ce qui est enregistré l'est au nom de l'élève.
+- Le dernier élève ouvert est retenu dans `fz_coach_client` ; un bandeau noir en haut
+  (`#coachBanner`, classe `body.coach-mode` qui pousse le `--safe-t` de 40 px) affiche
+  « Mode coach — Prénom » et un bouton « Changer d'élève ».
+- Les écritures du coach passent par les mêmes requêtes que le dashboard (`coach_id` +
+  `client_id`) : RLS déjà en place. À verifier en reel : lectures `plans_full`, `programs`,
+  `daily_logs` avec une session coach (le dashboard les fait déjà par `client_id`).
