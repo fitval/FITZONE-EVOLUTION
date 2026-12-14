@@ -5205,28 +5205,80 @@ function renderHistorySessions(logs){
 function openWorkoutDetail(logId){
   const l=trainLogs.find(x=>String(x.id)===String(logId));if(!l)return;
   const dateLabel=new Date(l.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  let h=`<div style="padding:20px;max-width:520px;margin:auto">
-    <div style="font-size:18px;font-weight:800">${l.session_name||'Séance'}</div>
-    <div style="font-size:12px;color:var(--text3);text-transform:capitalize;margin-bottom:14px">${dateLabel}${l.cycle?' · RPE '+l.cycle:''}</div>
-    <button type="button" onclick="openStoryPreview('${l.id}')" style="width:100%;margin:0 0 16px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--gold-pale);color:var(--gold-deep);border:1.5px solid var(--gold-border);border-radius:12px;padding:11px;font-size:13px;font-weight:800;font-family:var(--font);cursor:pointer"><i data-ico=share></i> Partager cette séance en story</button>`;
-  (l.exercises||[]).forEach(ex=>{
-    h+=`<div style="background:var(--bg2);border-radius:12px;padding:12px;margin-bottom:10px">
-      <div style="font-size:14px;font-weight:700;margin-bottom:8px">${ex.nom||'Exercice'}${ex.unilateral?' <span style="font-size:10px;color:var(--text3);font-weight:600">(unilatéral)</span>':''}</div>`;
-    (ex.sets||[]).forEach((s,i)=>{
-      let line;
+  const t=_sessTotals(l);
+  const box=(v,lab)=>`<div style="flex:1;background:var(--bg2);border-radius:12px;padding:10px 6px;text-align:center"><div style="font-size:17px;font-weight:800;letter-spacing:-.3px">${v}</div><div style="font-size:9.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--text3);margin-top:2px">${lab}</div></div>`;
+  let h=`<div style="padding:2px 0 14px;max-width:520px;margin:auto">
+  <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:14px">
+    <div style="flex:1;min-width:0">
+      <div style="font-size:21px;font-weight:800;line-height:1.15;letter-spacing:-.3px">${rmEsc(l.session_name||'Séance')}</div>
+      <div style="font-size:12px;color:var(--text3);text-transform:capitalize;margin-top:4px">${dateLabel}${l.cycle?' · RPE '+l.cycle:''}</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:12px">${box(t.vol.toLocaleString('fr-FR'),'kg soulevés')}${box(t.sets,'séries')}${box(t.exos,'exercices')}</div>
+  <div style="display:flex;gap:8px;margin-bottom:16px">
+    <button type="button" onclick="openStoryPreview('${l.id}')" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--gold-pale);color:var(--gold-deep);border:1.5px solid var(--gold-border);border-radius:12px;padding:11px 8px;font-size:12.5px;font-weight:800;font-family:var(--font);cursor:pointer"><i data-ico=share></i> Story</button>
+    <button type="button" onclick="partagerSeanceCommunaute('${l.id}')" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--white);color:var(--text);border:1.5px solid var(--border);border-radius:12px;padding:11px 8px;font-size:12.5px;font-weight:800;font-family:var(--font);cursor:pointer"><i data-ico=users></i> Communauté</button>
+  </div>
+  <div style="font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--text3);margin:0 0 8px">Exercices</div>`;
+  (l.exercises||[]).forEach((ex,i)=>{
+    h+=`<div style="background:var(--bg2);border-radius:14px;padding:12px 14px;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:${(ex.sets&&ex.sets.length)?'8px':'0'}">
+        <span style="width:22px;height:22px;border-radius:7px;background:var(--gold-pale);color:var(--gold-deep);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;flex-shrink:0">${i+1}</span>
+        <span style="font-size:14px;font-weight:800;flex:1;min-width:0">${rmEsc(ex.nom||'Exercice')}${ex.unilateral?' <span style="font-size:10px;color:var(--text3);font-weight:600">· unilatéral</span>':''}</span>
+      </div>`;
+    (ex.sets||[]).forEach((s,si)=>{
+      let col;
       if(ex.unilateral){
         const rG=rirTxt(s.rirL),rD=rirTxt(s.rirR);
-        line=`G ${s.kgL||'—'}kg × ${s.repsL||'—'}${rG!==''?' · RIR '+rG:''} &nbsp;·&nbsp; D ${s.kgR||'—'}kg × ${s.repsR||'—'}${rD!==''?' · RIR '+rD:''}`;
+        col=`<span style="flex:1"><b>G</b> ${s.kgL||'—'} kg × ${s.repsL||'—'}${rG!==''?' · RIR '+rG:''}</span><span style="flex:1"><b>D</b> ${s.kgR||'—'} kg × ${s.repsR||'—'}${rD!==''?' · RIR '+rD:''}</span>`;
+      } else {
+        const r=rirTxt(s.rir);
+        col=`<span style="flex:1"><b>${s.kg||s.load||'—'}</b> kg × <b>${s.reps||'—'}</b> reps</span>${r!==''?'<span style="color:var(--text3);font-size:11.5px">RIR '+r+'</span>':''}`;
       }
-      else{const r=rirTxt(s.rir);line=`${s.kg||s.load||'—'} kg × ${s.reps||'—'} reps${r!==''?' · RIR '+r:''}`;}
-      h+=`<div style="display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-top:${i?'1px solid var(--border)':'none'}"><span style="width:22px;height:22px;border-radius:6px;background:var(--gold-pale);color:var(--gold-deep);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">${i+1}</span><span>${line}</span></div>`;
+      h+=`<div style="display:flex;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums;padding:6px 0;${si?'border-top:1px solid rgba(0,0,0,.06)':''}">
+        <span style="width:20px;color:var(--text3);font-weight:700;font-size:11.5px">${si+1}</span>${col}</div>`;
     });
-    if(ex.note)h+=`<div style="font-size:11px;color:var(--text3);margin-top:6px;font-style:italic">${ex.note}</div>`;
+    if(ex.note)h+=`<div style="font-size:11.5px;color:var(--text3);margin-top:6px;font-style:italic">${rmEsc(ex.note)}</div>`;
     h+=`</div>`;
   });
-  if(l.comment)h+=`<div style="font-size:12px;color:var(--text2);margin-top:6px;padding:10px 12px;background:var(--gold-pale);border-radius:10px">${l.comment}</div>`;
+  if(l.comment)h+=`<div style="font-size:12.5px;color:var(--text2);margin-top:10px;padding:11px 13px;background:var(--gold-pale);border-radius:12px;line-height:1.45">${rmEsc(l.comment)}</div>`;
   h+=`<button class="btn-gold" style="margin-top:16px" onclick="closeModal()">Fermer</button></div>`;
   openModal(h);
+}
+/* Publier une séance déjà enregistrée dans la communauté (11/12/2026) : depuis
+   l'historique, une vieille séance se partage comme celle du jour. Un seul post
+   par séance — on refuse le doublon au lieu d'en créer un second. */
+function _logVersDonnees(l){
+  const exos=[];let vol=0,series=0;
+  (l.exercises||[]).forEach(ex=>{
+    const sets=[];
+    (ex.sets||[]).forEach(s=>{
+      const v=_histSetVals(ex,s);
+      if(!(v.kg>0||v.reps>0))return;
+      series++;vol+=v.kg*v.reps;
+      const o={kg:s.kg||s.kgL||s.load||'',reps:s.reps||s.repsL||''};
+      if(s.kgL&&ex.unilateral){o.kg=s.kgL;o.reps=s.repsL||'';}
+      sets.push(o);
+    });
+    if(sets.length)exos.push({nom:ex.nom||'Exercice',muscle:ex.muscle||'',sets});
+  });
+  return {dur:parseInt(l.duration)||0,vol:Math.round(vol),series,prs:[],muscles:[],exos,offre:clientData.offre||'coaching'};
+}
+async function partagerSeanceCommunaute(logId){
+  const l=trainLogs.find(x=>String(x.id)===String(logId));if(!l)return;
+  try{
+    const{data:deja,error:e1}=await db.from('posts').select('id').eq('client_id',clientData.id).eq('train_log_id',l.id).limit(1);
+    if(e1){toast('Publication impossible');return;}
+    if(deja&&deja.length){toast('Cette séance est déjà dans la communauté');return;}
+    const prof=await monProfilCommu(true);
+    if(!prof){toast('Profil communauté indisponible, réessaie');return;}
+    const donnees=_logVersDonnees(l);
+    const{data:np,error}=await db.from('posts').insert([{client_id:clientData.id,type:'seance',audience:'tous',train_log_id:l.id,titre:l.session_name||'Séance',texte:null,photos:[],donnees}]).select('id').maybeSingle();
+    if(error){console.error('[POST SEANCE]',error);toast('Publication impossible');return;}
+    if(np&&typeof notifCommu==='function')notifCommu('post',np.id);
+    window._commuDirty=true;
+    toast('Séance publiée dans la communauté');
+  }catch(e){console.error('[POST SEANCE]',e);toast('Publication impossible');}
 }
 function renderHistoryExos(logs){
   const map={};

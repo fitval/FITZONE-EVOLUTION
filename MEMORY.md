@@ -863,3 +863,14 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - Les écritures du coach passent par les mêmes requêtes que le dashboard (`coach_id` +
   `client_id`) : RLS déjà en place. À verifier en reel : lectures `plans_full`, `programs`,
   `daily_logs` avec une session coach (le dashboard les fait déjà par `client_id`).
+
+### Session 2026-12-11 (communauté) — Partager une ancienne séance + détail de séance refait
+- **Publier une séance passée dans la communauté** : `partagerSeanceCommunaute(logId)` +
+  `_logVersDonnees(l)` — construit `donnees` (dur, vol, series, prs, muscles, exos, offre)
+  depuis un `train_logs` et insère un `posts` type `seance`, `audience:'tous'`,
+  `train_log_id`. Refuse le doublon (posts déjà lié à ce `train_log_id`).
+- **Détail d'une séance (`openWorkoutDetail`) refait** : en-tête titre + date, trois
+  cartes (kg soulevés / séries / exercices), deux boutons côte à côte (Story, Communauté),
+  une carte par exercice avec les séries alignées en chiffres tabulaires (kg × reps,
+  RIR à droite), note d'exercice et commentaire en bas. Avant c'était un pavé de texte.
+- Testé au navigateur : rendu vérifié sur une séance mock (unilatéral, note, RIR).
