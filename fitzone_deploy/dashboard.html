@@ -6824,7 +6824,7 @@ function _renderTrainingContent(el,logs){
       <div id="perfMatrix"></div>
       <div style="display:flex;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap">
         <button class="btn btn-ghost btn-sm" onclick="window._trainMain='legacy';renderTrainingTab()"><i data-ico=bar-chart-3></i>Anciennes vues (comparaison / détail)</button>
-        <button class="btn btn-dark btn-sm" onclick="addTrainLog()"><i data-ico=plus></i>Ajouter une séance à la main</button>
+        <button class="btn btn-dark btn-sm" onclick="openSeanceSaisie()"><i data-ico=plus></i>Ajouter une séance à la main</button>
       </div>`;
     _renderPerfMatrix(document.getElementById('perfMatrix'),clientProgs,strengthLogs);
     return;
@@ -6848,7 +6848,7 @@ function _renderTrainingContent(el,logs){
           <button class="btn btn-xs ${viewMode==='progression'?'btn-dark':'btn-ghost'}" style="border-radius:0;border:none" onclick="window._trainView='progression';renderTrainingTab()"><i data-ico=bar-chart-3></i>Comparaison</button>
           <button class="btn btn-xs ${viewMode==='cycles'?'btn-dark':'btn-ghost'}" style="border-radius:0;border:none" onclick="window._trainView='cycles';renderTrainingTab()"><i data-ico=calendar></i>Détail séance</button>
         </div>
-        <button class="btn btn-dark btn-sm" onclick="addTrainLog()"><i data-ico=plus></i>Ajouter une séance</button>
+        <button class="btn btn-dark btn-sm" onclick="openSeanceSaisie()"><i data-ico=plus></i>Ajouter une séance</button>
       </div>
       <div id="trainContent"></div>`;
     const contentEl=document.getElementById('trainContent');
@@ -6876,7 +6876,7 @@ function _renderTrainingContent(el,logs){
     ${progHtml}
     ${perfCard}
     <div style="display:flex;align-items:center;gap:10px;margin:16px 0;flex-wrap:wrap">
-      <button class="btn btn-dark btn-sm" onclick="addTrainLog()"><i data-ico=plus></i>Saisir une séance</button>
+      <button class="btn btn-dark btn-sm" onclick="openSeanceSaisie()"><i data-ico=plus></i>Saisir une séance</button>
       <button class="btn btn-ghost btn-sm" onclick="openGenTrainPlanModal()"><i data-ico=sparkles></i>Programme IA</button>
       <button class="btn btn-ghost btn-sm" onclick="swDet('calendar',_detTabEl('calendar'));renderCalendarTab()"><i data-ico=calendar></i>Calendrier</button>
     </div>
@@ -7443,36 +7443,155 @@ function renderCyclesView(el,sorted,colors){
   html+='</div>';
   el.innerHTML=html;
 }
-function addTrainLog(){
-  let m=document.getElementById('mTrainLog');
-  if(!m){m=document.createElement('div');m.className='overlay';m.id='mTrainLog';m.innerHTML=`<div class="modal modal-lg"><div class="mh"><div class="mt">Ajouter une séance client</div><button class="mc" onclick="closeM('mTrainLog')"><i data-ico=x></i></button></div><div class="mb" id="trainLogForm"></div><div class="mf"><button class="btn btn-ghost" onclick="closeM('mTrainLog')">Annuler</button><button class="btn btn-dark" onclick="saveTrainLog()">Enregistrer</button></div></div>`;document.body.appendChild(m);}
-  window._tlExos=[{nom:'',notes:'',sets:[{reps:'',load:'',rir:''}]}];
-  const render=()=>{
-    document.getElementById('trainLogForm').innerHTML=`
-      <div class="fr2"><div class="fg"><label class="fl">Nom de la séance *</label><input class="fi" id="tlSesName" placeholder="Push - Poitrine & Épaules"></div><div class="fg"><label class="fl">Date</label><input class="fi" type="date" id="tlDate" value="${todayStrLocal()}"></div></div>
-      <div class="fg"><label class="fl">Cycle (couleur)</label><select class="fs" id="tlCycle"><option value="1">1 - Violet</option><option value="2">2 - Rouge</option><option value="3">3 - Jaune</option><option value="4">4 - Vert</option></select></div>
-      ${window._tlExos.map((ex,ei)=>`<div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px">
-        <div class="fr2" style="margin-bottom:6px"><div class="fg"><label class="fl">Exercice ${ei+1}</label><input class="fi" value="${ex.nom}" onchange="window._tlExos[${ei}].nom=this.value" placeholder="Nom"></div><div class="fg" style="max-width:80px"><button class="btn-icon sm danger" onclick="window._tlExos.splice(${ei},1);(${render.toString()})()" title="Supprimer"><i data-ico=trash-2></i></button></div></div>
-        <div style="display:grid;grid-template-columns:40px 60px 60px 50px;gap:4px;font-size:10px;font-weight:700;color:var(--text3);margin-bottom:4px"><span>SET</span><span>REPS</span><span>LOAD</span><span>RIR</span></div>
-        ${ex.sets.map((s,si)=>`<div style="display:grid;grid-template-columns:40px 60px 60px 50px 30px;gap:4px;margin-bottom:3px"><span style="font-size:12px;font-weight:700;padding:4px 0">${si+1}</span><input class="fi" style="font-size:11px;padding:4px" value="${s.reps}" onchange="window._tlExos[${ei}].sets[${si}].reps=this.value"><input class="fi" style="font-size:11px;padding:4px" value="${s.load}" onchange="window._tlExos[${ei}].sets[${si}].load=this.value"><input class="fi" style="font-size:11px;padding:4px" value="${s.rir}" onchange="window._tlExos[${ei}].sets[${si}].rir=this.value"><button style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:11px" onclick="window._tlExos[${ei}].sets.splice(${si},1);(${render.toString()})()"><i data-ico=x></i></button></div>`).join('')}
-        <button class="btn btn-ghost btn-xs" onclick="window._tlExos[${ei}].sets.push({reps:'',load:'',rir:''});(${render.toString()})()"><i data-ico=plus></i>Série</button>
-      </div>`).join('')}
-      <button class="btn btn-ghost btn-sm" onclick="window._tlExos.push({nom:'',notes:'',sets:[{reps:'',load:'',rir:''}]});(${render.toString()})()"><i data-ico=plus></i>Exercice</button>`;
-  };
-  render();openM('mTrainLog');
+/* ===== SAISIE D'UNE SÉANCE POUR UN CLIENT (refaite le 11/12/2026) =====
+   L'ancien formulaire « Ajouter une séance client » était illisible sur mobile
+   (grille cassée, textes bruts). On reprend l'écran de séance de l'app client :
+   on choisit un jour du programme, on voit ses exercices et ses séries, on tape
+   reps / charge / RIR (pré-remplis avec la dernière séance du même nom), et
+   l'enregistrement crée un train_logs exactement comme le fait l'app client. */
+let _ss=null;
+function _ssEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function _ssClose(){const o=document.getElementById('ssOverlay');if(o)o.remove();_ss=null;document.body.style.overflow='';}
+function _ssFlat(day){
+  const out=[];
+  ['warmup','workout','cooldown'].forEach(sec=>(day[sec]||[]).forEach(e=>{
+    const grp=e.superset?(e.exercises||[]):[e];
+    grp.forEach(ex=>{
+      const base=ex.setsData&&ex.setsData.length?ex.setsData:Array.from({length:parseInt(ex.sets)||3},()=>({reps:ex.reps||'',rest:ex.rest||'',rir:ex.rir||''}));
+      out.push({sec,nom:ex.nom||'Exercice',unilateral:!!ex.unilateral,plan:base,
+        sets:base.map(x=>({reps:'',kg:'',rir:''}))});
+    });
+  }));
+  return out;
 }
-async function saveTrainLog(){
-  const ses=document.getElementById('tlSesName').value.trim();if(!ses){toast('Nom requis');return;}
+function openSeanceSaisie(){
+  if(!curClient){toast("Ouvre d'abord une fiche client");return;}
+  const progs=clientProgsSorted(curClient.id);
+  const prog=progs[0];
+  if(!prog||!(prog.jours||[]).length){toast('Aucun programme pour ce client');return;}
+  _ss={prog,day:null,dayIdx:null,date:todayStrLocal(),exos:[],nom:''};
+  document.body.style.overflow='hidden';
+  _ssRender();
+}
+function _ssBack(){if(!_ss)return;if(_ss.day){_ss.day=null;_ss.exos=[];_ssRender();}else{_ssClose();}}
+function _ssSet(ei,si,champ,val){if(!_ss||!_ss.exos[ei])return;_ss.exos[ei].sets[si][champ]=val;}
+function _ssAddSet(ei){if(!_ss||!_ss.exos[ei])return;_ss.exos[ei].sets.push({reps:'',kg:'',rir:''});_ssRender();}
+function _ssDelSet(ei,si){if(!_ss||!_ss.exos[ei])return;_ss.exos[ei].sets.splice(si,1);_ssRender();}
+function _ssPickDay(di){
+  const day=_ss.prog.jours[di];if(!day)return;
+  _ss.day=day;_ss.dayIdx=di;
+  _ss.nom=day.nom||(day.jour?'Jour '+di+1:'Séance '+(di+1));
+  _ss.exos=_ssFlat(day);
+  _ssRender();
+  // Pré-remplissage : dernière séance enregistrée sous le même nom (comme l'app client)
+  (async()=>{
+    try{
+      const{data}=await db.from('train_logs').select('exercises').eq('client_id',curClient.id).eq('session_name',_ss.nom).order('date',{ascending:false}).limit(1);
+      const prev=(data&&data[0]&&data[0].exercises)||[];
+      prev.forEach(pe=>{
+        const m=_ss&&_ss.exos&&_ss.exos.find(e=>String(e.nom).toLowerCase()===String(pe.nom||'').toLowerCase());
+        if(!m)return;
+        (pe.sets||[]).forEach((ps,i)=>{if(!m.sets[i])return;
+          if(ps.kg||ps.load)m.sets[i].kg=ps.kg||ps.load||'';
+          if(ps.reps!=null&&ps.reps!=='')m.sets[i].reps=ps.reps;
+          if(ps.rir!=null&&ps.rir!=='')m.sets[i].rir=ps.rir;
+        });
+      });
+      if(_ss)_ssRender();
+    }catch(e){}
+  })();
+}
+function _ssRender(){
+  if(!_ss)return;
+  let ov=document.getElementById('ssOverlay');
+  if(!ov){
+    ov=document.createElement('div');ov.id='ssOverlay';
+    ov.style.cssText='position:fixed;inset:0;z-index:4000;background:var(--bg,#f0ede8);overflow-y:auto;-webkit-overflow-scrolling:touch';
+    document.body.appendChild(ov);
+  }
+  const prenom=((curClient&&(curClient.first_name||curClient.last_name))||'client');
+  const inp=(id,val,ph,type,on)=>`<input class="fi" id="${id}" value="${_ssEsc(val)}" placeholder="${_ssEsc(ph||'')}" inputmode="${type==='num'?'decimal':'numeric'}" oninput="${on}" style="width:100%;min-width:0;box-sizing:border-box;text-align:center;font-variant-numeric:tabular-nums;font-weight:700;padding:10px 4px;font-size:15px;border-radius:10px">`;
+
+  if(!_ss.day){
+    ov.innerHTML=`<div style="max-width:620px;margin:0 auto;padding:16px 16px 40px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
+        <button onclick="_ssClose()" aria-label="Fermer" style="background:var(--white,#fff);border:1px solid var(--border);border-radius:12px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text)">${ico('x',20)}</button>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--text3)">Séance</div>
+          <div style="font-size:18px;font-weight:800;line-height:1.2">${_ssEsc(prenom)}</div>
+        </div>
+      </div>
+      <div style="font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Choisis la séance du programme</div>
+      ${(_ss.prog.jours||[]).map((d,i)=>{
+        const n=_ssFlat(d).length;
+        return `<button onclick="_ssPickDay(${i})" style="width:100%;text-align:left;display:flex;align-items:center;gap:12px;background:var(--white,#fff);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:8px;font-family:var(--font);cursor:pointer">
+          <span style="width:38px;height:38px;border-radius:11px;background:var(--gold-pale);color:var(--gold-deep);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">${i+1}</span>
+          <span style="flex:1;min-width:0">
+            <span style="display:block;font-size:15px;font-weight:700;color:var(--text)">${_ssEsc(d.nom||('Séance '+(i+1)))}</span>
+            <span style="display:block;font-size:12px;color:var(--text3);margin-top:2px">${n} exercice${n>1?'s':''}</span>
+          </span>
+          <span style="color:var(--text3);display:inline-flex">${ico('chevron-right',18)}</span>
+        </button>`;}).join('')}
+    </div>`;
+    return;
+  }
+
+  let h=`<div style="max-width:620px;margin:0 auto;padding:14px 14px 110px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <button onclick="_ssBack()" aria-label="Retour" style="background:var(--white,#fff);border:1px solid var(--border);border-radius:12px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text)">${ico('chevron-left',20)}</button>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:17px;font-weight:800;line-height:1.2">${_ssEsc(_ss.nom)}</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:2px">${_ssEsc(prenom)}</div>
+      </div>
+      <input type="date" value="${_ssEsc(_ss.date)}" onchange="_ss.date=this.value" style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px;font-family:var(--font);background:var(--white,#fff);color:var(--text)">
+    </div>
+    <div style="background:var(--gold-pale);border:1px solid var(--gold-border);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--gold-deep);font-weight:600;margin-bottom:12px">Valeurs pré-remplies avec sa dernière séance du même nom. Tape seulement ce qui change.</div>`;
+
+  _ss.exos.forEach((ex,ei)=>{
+    h+=`<div style="background:var(--white,#fff);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span style="width:22px;height:22px;border-radius:7px;background:var(--gold-pale);color:var(--gold-deep);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">${ei+1}</span>
+        <span style="font-size:14px;font-weight:800;flex:1;min-width:0">${_ssEsc(ex.nom)}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:26px 1fr 1fr 0.8fr 26px;gap:6px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px"><span>#</span><span style="text-align:center">Reps</span><span style="text-align:center">Kg</span><span style="text-align:center">RIR</span><span></span></div>`;
+    ex.sets.forEach((st,si)=>{
+      const plan=ex.plan[si]||{};
+      h+=`<div style="display:grid;grid-template-columns:26px 1fr 1fr 0.8fr 26px;gap:6px;align-items:center;margin-bottom:6px">
+        <span style="font-size:12px;font-weight:800;color:var(--text3)">${si+1}</span>
+        ${inp('ssR'+ei+'_'+si,st.reps,plan.reps||'reps','num',`_ssSet(${ei},${si},'reps',this.value)`)}
+        ${inp('ssK'+ei+'_'+si,st.kg,plan.load||plan.kg||'kg','num',`_ssSet(${ei},${si},'kg',this.value)`)}
+        ${inp('ssI'+ei+'_'+si,st.rir,plan.rir||'—','num',`_ssSet(${ei},${si},'rir',this.value)`)}
+        <button onclick="_ssDelSet(${ei},${si})" aria-label="Retirer la série" style="background:none;border:none;color:var(--text3);cursor:pointer;display:flex;justify-content:center">${ico('x',14)}</button>
+      </div>`;
+    });
+    h+=`<button onclick="_ssAddSet(${ei})" style="background:none;border:1px dashed var(--border);border-radius:9px;padding:7px 10px;font-size:12px;font-weight:700;color:var(--text3);font-family:var(--font);cursor:pointer;margin-top:2px">+ série</button>
+    </div>`;
+  });
+
+  h+=`</div>
+  <div style="position:fixed;left:0;right:0;bottom:0;z-index:4001;background:rgba(240,237,232,.97);backdrop-filter:blur(6px);border-top:1px solid var(--border);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))">
+    <div style="max-width:620px;margin:0 auto;display:flex;gap:8px">
+      <button onclick="_ssBack()" style="background:var(--white,#fff);border:1px solid var(--border);border-radius:12px;padding:14px 16px;font-size:14px;font-weight:800;font-family:var(--font);color:var(--text);cursor:pointer">Retour</button>
+      <button onclick="_ssSave()" style="flex:1;background:linear-gradient(135deg,#e8b84a,#c49a2a);color:#1a1916;border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:900;font-family:var(--font);cursor:pointer">Enregistrer la séance</button>
+    </div>
+  </div>`;
+  ov.innerHTML=h;
+}
+async function _ssSave(){
+  if(!_ss||!_ss.day)return;
+  const exercises=_ss.exos.map(ex=>({nom:ex.nom,sets:ex.sets.filter(st=>String(st.kg||'')!==''||String(st.reps||'')!=='').map(st=>({kg:st.kg,reps:st.reps,rir:st.rir,load:st.kg}))})).filter(e=>e.sets.length);
+  if(!exercises.length){toast('Renseigne au moins une série');return;}
   if(!curClient||!currentCoach){toast('Session expirée — reconnecte-toi');return;}
-  const log={session:ses,date:document.getElementById('tlDate').value,cycle:parseInt(document.getElementById('tlCycle').value)||1,exercises:window._tlExos.filter(e=>e.nom)};
+  const nom=_ss.nom,date=_ss.date||todayStrLocal();
+  const row={coach_id:currentCoach.id,client_id:curClient.id,session_name:nom,date,type:'strength',exercises};
   let err=null;
-  try{
-    const{error}=await db.from('train_logs').insert({coach_id:currentCoach.id,client_id:curClient.id,session_name:log.session,date:log.date,cycle:String(log.cycle||''),exercises:log.exercises||[]});
-    if(error)err=error.message;
-  }catch(e){err=(e&&e.message)||'erreur réseau';}
-  // Échec : la fenêtre reste ouverte avec la saisie
-  if(err){console.warn('trainlog save:',err);toast('Séance non enregistrée : '+err,'err');return;}
-  closeM('mTrainLog');window._trainSes=ses;renderTrainingTab();toast('Séance ajoutée');   // l'onglet relit la base
+  try{const{error}=await db.from('train_logs').insert(row);if(error)err=error.message;}
+  catch(e){err=(e&&e.message)||'erreur réseau';}
+  if(err){console.warn('seance save:',err);toast('Séance non enregistrée : '+err,'err');return;}
+  _ssClose();
+  window._trainMain='home';
+  renderTrainingTab();
+  toast('Séance enregistrée · '+nom);
 }
 
 /* ===== BILAN TAB ===== */
