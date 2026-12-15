@@ -1522,6 +1522,9 @@ body.lq-on .tab-bar{display:none}
 /* Partager mon repas */
 #rpShare{position:fixed;inset:0;z-index:162;background:var(--bg);display:none;flex-direction:column;overflow-y:auto}
 #rpShare .lw-top{padding-top:max(10px,env(safe-area-inset-top))}
+#psShare{position:fixed;inset:0;z-index:170;background:var(--bg);display:none;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+#psShare .lw-top{padding-top:max(10px,env(safe-area-inset-top))}
+.cm-pub{display:flex;gap:8px;margin:0 0 14px}.cm-pub button{flex:1}
 .rp-mac{display:grid;grid-template-columns:repeat(4,1fr);background:var(--white);border:1px solid var(--border);border-radius:16px;padding:12px 4px;text-align:center;margin-top:12px}
 .rp-mac b{display:block;font-size:17px;color:var(--text)}.rp-mac span{font-size:11.5px;color:var(--text3)}
 .rp-mac div:first-child b{color:var(--gold-deep,var(--gold))}
@@ -4034,25 +4037,113 @@ async function lwSaveGo(){
   ['lwScreen','lwMini'].forEach(id=>{const x=document.getElementById(id);if(x)x.remove();});
   const sv=document.getElementById('lwSave');if(sv)sv.style.display='none';_sv=null;
   trainSubTab='list';switchTab('Train');
-  lwEndOpen(Object.assign(d,{photosLocales,publie}));
+  lwEndOpen(Object.assign(d,{photosLocales,publie,logId:tl0?tl0.id:null}));
   if(publie)window._commuDirty=true;
+}
+
+/* ===== Partager une séance déjà enregistrée (historique, dernière séance, fin d'une séance du programme) =====
+   Même écran que la fin d'une séance libre : tous les modèles de story + publication dans la communauté. */
+function _prsDuLog(l){
+  const avant=(trainLogs||[]).filter(x=>x.id!==l.id&&(x.date<l.date||(x.date===l.date&&String(x.created_at||'')<String(l.created_at||''))));
+  const out=[];
+  (l.exercises||[]).forEach(e=>{const c=_nomCle(e.nom),h={kg:0,orm:0,vol:0,reps:0,n:0};
+    avant.forEach(x=>(x.exercises||[]).forEach(f=>{if(_nomCle(f.nom)!==c)return;(f.sets||[]).forEach(st=>{const v=_histSetVals(f,st);if(!(v.reps>=1))return;h.n++;h.kg=Math.max(h.kg,v.kg);h.orm=Math.max(h.orm,_orm(v.kg,v.reps));h.vol=Math.max(h.vol,v.kg*v.reps);if(!v.kg)h.reps=Math.max(h.reps,v.reps);});}));
+    if(!h.n)return;
+    const b=_bestSets((e.sets||[]).map(st=>{const v=_histSetVals(e,st);return{kg:v.kg,reps:v.reps};}));
+    PR_TYPES.forEach(([t,lb,f])=>{if(b[t]>0&&b[t]>h[t]+1e-9)out.push({nom:e.nom,t,l:lb,val:f(b[t]),avant:h[t]?f(h[t]):''});});});
+  return out;
+}
+function _finDepuisLog(l,dur){
+  let vol=0,series=0;
+  const exos=(l.exercises||[]).map(e=>{const ss=(e.sets||[]).map(st=>_histSetVals(e,st)).filter(v=>v.kg>0||v.reps>0);if(!ss.length)return null;
+    let best=null;ss.forEach(v=>{vol+=v.kg*v.reps;series++;const sc=v.kg*Math.max(v.reps,1)||v.reps;if(!best||sc>best.sc)best={kg:v.kg,r:v.reps,sc};});
+    return{nom:e.nom,muscle:_musDe(e),n:ss.length,best:best?(best.kg?_lwFmt(best.kg)+' kg × '+best.r:best.r+' reps'):''};}).filter(Boolean);
+  const mus={};exos.forEach(e=>{const m=e.muscle||'Autre';mus[m]=(mus[m]||0)+e.n;});
+  return{nom:l.session_name||'Séance',date:l.date,dur:dur||0,vol,series,exos,prs:_prsDuLog(l),muscles:Object.entries(mus).sort((a,b)=>b[1]-a[1]),prenom:clientData.first_name||'',logId:l.id};
+}
+async function partagerSeance(logId,dur,fin){
+  const l=(trainLogs||[]).find(x=>String(x.id)===String(logId));if(!l){toast('Séance introuvable');return;}
+  try{await loadBiblio();}catch(e){}
+  const d=_finDepuisLog(l,dur);d.bravo=!!fin;
+  try{const {data}=await db.from('posts').select('id').eq('client_id',clientData.id).eq('train_log_id',l.id).limit(1);d.publie=!!(data&&data.length);}catch(e){}
+  try{closeModal();}catch(e){}
+  lwEndOpen(d);
+}
+// Publication d'une séance enregistrée : titre, commentaire, photos, public
+let _ps=null;
+function publierSeance(){
+  const d=_fin&&_fin.d;if(!d||!d.logId)return;
+  const l=(trainLogs||[]).find(x=>String(x.id)===String(d.logId));if(!l)return;
+  _ps={d,l,photos:[],titre:d.nom,texte:l.comment||'',audience:'tous'};
+  monProfilCommu(false).then(renderPs).catch(()=>{});
+  let el=document.getElementById('psShare');if(!el){el=document.createElement('div');el.id='psShare';document.body.appendChild(el);}
+  el.style.display='flex';renderPs();
+}
+function psFermer(){const el=document.getElementById('psShare');if(el)el.style.display='none';if(_ps)_ps.photos.forEach(p=>URL.revokeObjectURL(p.url));_ps=null;}
+function renderPs(){
+  const el=document.getElementById('psShare');if(!el||!_ps)return;const d=_ps.d;
+  el.innerHTML=`<div class="lw-top"><button class="lw-ib" onclick="psFermer()" aria-label="Fermer">${ico('x',24)}</button><div class="lw-pt">Publier ma séance</div><span style="width:40px"></span></div>
+  <div class="sv-body">
+    <input class="sv-titre" maxlength="60" placeholder="Nom de la séance" value="${_e(_ps.titre)}" oninput="_ps.titre=this.value">
+    <div class="lw-stats sv-st"><div><span>Durée</span><b>${d.dur?_lwDur(d.dur):'—'}</b></div><div><span>Volume</span><b>${_lwFmt(d.vol)} kg</b></div><div><span>Records</span><b class="${d.prs.length?'gold':''}">${d.prs.length}</b></div></div>
+    <div class="sv-lab">Photos <span>${_ps.photos.length}/6</span></div>
+    <div class="sv-ph">${_ps.photos.map((p,i)=>`<div class="sv-th"><img src="${p.url}" alt=""><button onclick="psDelPhoto(${i})" aria-label="Retirer">${ico('x',14)}</button></div>`).join('')}${_ps.photos.length<6?`<label class="sv-add">${ico('camera',24)}<span>Ajouter</span><input type="file" accept="image/*" multiple onchange="psAddPhotos(this)" style="display:none"></label>`:''}</div>
+    <div class="sv-lab">Commentaire</div>
+    <textarea class="sv-txt" maxlength="1000" placeholder="Comment s'est passée ta séance ?" oninput="_ps.texte=this.value">${_e(_ps.texte)}</textarea>
+    ${_audHtml(_ps,'_ps')}
+    <button class="btn-gold" id="psGo" onclick="psPublier()">Publier dans la communauté</button>
+  </div>`;
+  icoHydrate(el);
+}
+async function psAddPhotos(inp){const fs=[...(inp.files||[])].slice(0,6-_ps.photos.length);inp.value='';
+  for(const f of fs){try{const b=await photoReduite(f);_ps.photos.push({blob:b,url:URL.createObjectURL(b)});}catch(e){toast('Une photo n\'a pas pu être lue');}}renderPs();}
+function psDelPhoto(i){const p=_ps.photos.splice(i,1)[0];if(p)URL.revokeObjectURL(p.url);renderPs();}
+async function psPublier(){
+  if(!_ps)return;const b=document.getElementById('psGo');const etat=t=>{if(b){b.disabled=true;b.textContent=t;}};const reset=()=>{if(b){b.disabled=false;b.textContent='Publier dans la communauté';}};
+  const prof=await monProfilCommu(true);if(!prof){reset();toast('Profil communauté indisponible, réessaie');return;}
+  let chemins=[];
+  if(_ps.photos.length){etat('Envoi des photos…');try{chemins=await envoyerPhotos(_ps.photos.map(p=>p.blob),'seances');}catch(e){console.error('[PHOTOS]',e);reset();toast('Photos non envoyées, vérifie ta connexion');return;}}
+  etat('Publication…');
+  const d=_ps.d,l=_ps.l;
+  const donnees={dur:d.dur||0,vol:Math.round(d.vol),series:d.series,offre:clientData.offre||'coaching',prs:d.prs.map(p=>({nom:p.nom,l:p.l,val:p.val})),muscles:d.muscles,
+    exos:(l.exercises||[]).map(e=>({nom:e.nom,muscle:_musDe(e),sets:(e.sets||[]).map(st=>{const v=_histSetVals(e,st);return{kg:v.kg?String(v.kg):'',reps:v.reps?String(v.reps):''};}).filter(x=>x.kg||x.reps)})).filter(e=>e.sets.length)};
+  const nom=((_ps.titre||'').trim()||d.nom).slice(0,80);
+  const {data:np,error}=await db.from('posts').insert([{client_id:clientData.id,type:'seance',audience:_ps.audience==='amis'?'amis':'tous',train_log_id:l.id,titre:nom,texte:(_ps.texte||'').trim()||null,photos:chemins,donnees}]).select('id').maybeSingle();
+  if(error){console.error('[POST SEANCE]',error);reset();toast(/row-level/.test(error.message||'')?'Limite de publications atteinte pour aujourd\'hui':'Publication impossible, réessaie');return;}
+  if(np)notifCommu('post',np.id);
+  window._commuDirty=true;psFermer();
+  if(_fin){_fin.d.publie=true;lwEndOpen(_fin.d);}
+  toast('Séance publiée dans la communauté');
+}
+async function publierSeanceLog(id){await partagerSeance(id);if(_fin&&_fin.d&&_fin.d.publie){toast('Séance déjà publiée dans la communauté');return;}publierSeance();}
+// Depuis la communauté : choisir une séance récente à publier, ou aller partager un repas
+async function cmPublierSeance(){
+  const ls=(trainLogs||[]).filter(l=>(l.exercises||[]).length).slice(0,8);
+  if(!ls.length){toast('Termine d\'abord une séance pour pouvoir la publier');return;}
+  const v=await fzAsk({titre:'Quelle séance publier ?',boutons:ls.map(l=>({l:(l.session_name||'Séance')+' · '+new Date(l.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),v:String(l.id)})).concat([{l:'Annuler',v:null}])});
+  if(v)partagerSeance(v);
+}
+async function cmPublierRepas(){
+  const v=await fzAsk({titre:'Publier un repas',texte:'Ouvre ton suivi Nutrition, puis touche « Partager » sur le repas à publier.',boutons:[{l:'Ouvrir Nutrition',v:1,style:'gold'},{l:'Annuler',v:null}]});
+  if(v)switchTab('Nutri');
 }
 
 /* ===== Écran de fin + stories (format Lyfta) ===== */
 function lwEndOpen(d){
   _fin={d,photo:null,sel:(d.photosLocales&&d.photosLocales.length)?'photo':(d.prs.length?'records':'sticker')};
   if(d.photosLocales&&d.photosLocales[0]){const im=new Image();im.onload=()=>{if(_fin&&!_fin.photo){_fin.photo=im;renderLeTpl();}};im.src=d.photosLocales[0];}
-  d.numero=(trainLogs||[]).length;
+  d.numero=d.bravo===false?0:(trainLogs||[]).length;
   let el=document.getElementById('lwEnd');if(!el){el=document.createElement('div');el.id='lwEnd';document.body.appendChild(el);}
   el.style.display='flex';document.body.classList.add('lw-on');
   const prs=d.prs;
   el.innerHTML=`<div class="le-top"><button class="lw-ib" onclick="lwEndClose()" aria-label="Fermer">${ico('x',24)}</button></div>
   <div class="le-body">
-    <div class="le-k">Séance terminée</div>
-    <div class="le-t">Bravo${d.prenom?' '+_e(d.prenom):''} !</div>
+    <div class="le-k">${d.bravo===false?_e(new Date(d.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})):'Séance terminée'}</div>
+    <div class="le-t">${d.bravo===false?'Partager ma séance':'Bravo'+(d.prenom?' '+_e(d.prenom):'')+' !'}</div>
     <div class="le-s">${_e(d.nom)}${d.numero?` · ta ${d.numero}<sup>${d.numero===1?'re':'e'}</sup> séance`:''}${d.publie?' · publiée dans la communauté':''}</div>
-    <div class="lw-stats le-st"><div><span>Durée</span><b>${_lwDur(d.dur)}</b></div><div><span>Volume</span><b>${_lwFmt(d.vol)} kg</b></div><div><span>Séries</span><b>${d.series}</b></div></div>
+    <div class="lw-stats le-st"><div><span>Durée</span><b>${d.dur?_lwDur(d.dur):'—'}</b></div><div><span>Volume</span><b>${_lwFmt(d.vol)} kg</b></div><div><span>Séries</span><b>${d.series}</b></div></div>
     ${prs.length?`<div class="le-h">${prs.length} record${prs.length>1?'s':''} battu${prs.length>1?'s':''}</div><div class="le-prs">${prs.map(p=>`<div class="le-pr"><div class="le-pr-b">PR</div><div class="le-pr-x"><b>${_e(p.nom)}</b><span>${_e(p.l)} : ${_e(p.val)}${p.avant?` <i>(avant ${_e(p.avant)})</i>`:''}</span></div></div>`).join('')}</div>`:''}
+    ${d.logId&&!d.publie?`<button class="btn-gold" style="margin-top:16px" onclick="publierSeance()">${ico('users',18)} Publier dans la communauté</button>`:''}
     <div class="le-h">Partager en story</div>
     <div class="le-tpl" id="leTpl"></div>
     <div class="le-note" id="leNote"></div><div class="le-acts"><button class="btn-gold" id="leShareBtn" onclick="lwShare()">${ico('share',18)} Partager</button><button class="btn-outline" onclick="lwSaveImg()">Enregistrer l'image</button></div>
@@ -4183,7 +4274,7 @@ function storyCanvas(kind){
   const dateFr=new Date(d.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
   const dateLong=new Date(d.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const zones=_zonesSeance(d);
-  const durTxt=(s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+String(m).padStart(2,'0'):m+' min';})(d.dur);
+  const durTxt=d.dur?(s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+String(m).padStart(2,'0'):m+' min';})(d.dur):'—';
   const volTxt=(Math.round(d.vol)).toLocaleString('fr-FR').replace(/ | /g,' ')+' kg';
   const logo=(cx,y,col,size,al)=>{font('900',size);x.textAlign='left';const a=x.measureText('FITZONE ').width,b=x.measureText('EVOLUTION').width;let X0=al==='left'?cx:cx-(a+b)/2;x.fillStyle=col;x.fillText('FITZONE',X0,y);x.fillStyle=AC;x.fillText('EVOLUTION',X0+a,y);};
   // pile de chiffres centrée (autocollant et photo)
@@ -4248,7 +4339,7 @@ async function renderCommu(recharger){
   if(!window._suivisOk){window._suivisOk=1;try{await chargerSuivis();}catch(e){}}
   const moi=await monProfilCommu(false);if(moi&&_commu.profils)_commu.profils[clientData.id]=moi;
   let h=`<div class="cm-me" onclick="cmProfil()" style="cursor:pointer"><div class="cm-av">${_avatar(moi)}</div><div class="cm-me-x"><b>${_e(moi?moi.pseudo:(clientData.first_name||'Toi'))}</b><span>${moi?(moi.prive?'Profil privé':'Profil public')+(window._nbDem?` · <em class="pf-dem-n">${window._nbDem} demande${window._nbDem>1?'s':''}</em>`:''):'Crée ton profil : pseudo, photo, public ou privé'}</span></div><button class="cm-lnk">${moi?'Mon profil':'Créer'}</button></div>
-  <div class="cm-hint">Publie une séance en la terminant, ou un repas avec le bouton « Partager » de ton suivi Nutrition.</div>`;
+  <div class="cm-pub"><button class="btn-gold" onclick="cmPublierSeance()">${ico('dumbbell',18)} Publier une séance</button><button class="btn-outline" onclick="cmPublierRepas()">${ico('salad',18)} Publier un repas</button></div>`;
   if(!_commu.posts.length)h+=`<div class="empty"><div class="empty-icon">${ico('users',28)}</div><div class="empty-text">Aucune publication pour l'instant. Lance-toi !</div></div>`;
   h+=_commu.posts.map(cmCarte).join('');
   if(!_commu.fin&&_commu.posts.length)h+=`<button class="btn-outline" style="margin:6px 0 20px" onclick="cmPlus()">Voir plus</button>`;
@@ -5037,7 +5128,7 @@ function renderLastSessionRecap(logs){
     <div style="font-size:11.5px;color:rgba(255,255,255,.55);margin-top:2px;text-transform:capitalize">${fmtDate(l.date)}${prev?' · vs '+fmtDate(prev.date):''}</div>
     <div style="display:flex;gap:7px;margin-top:12px">${box(t.vol.toLocaleString('fr-FR'),'kg soulevés')}${box(t.sets,'séries')}${box(t.exos,'exercices')}</div>
     ${lifts.length?`<div style="margin-top:12px">${sub}</div>`:''}
-    <button type="button" onclick="openStoryPreview('${l.id}')" style="width:100%;margin-top:14px;background:linear-gradient(135deg,#e8b84a,#c49a2a);color:#1a1916;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:900;font-family:var(--font);cursor:pointer"><i data-ico=share></i> Partager en story</button>
+    <button type="button" onclick="partagerSeance('${l.id}')" style="width:100%;margin-top:14px;background:linear-gradient(135deg,#e8b84a,#c49a2a);color:#1a1916;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:900;font-family:var(--font);cursor:pointer"><i data-ico=share></i> Partager en story</button>
   </div>`;
 }
 // --- Le visuel de story (canvas 1080×1920) -----------------------------------
@@ -5127,7 +5218,7 @@ function _woShareInvite(){
       <div style="font-size:30px;line-height:1;margin-bottom:10px">🏆</div>
       <div style="font-size:18px;font-weight:800;margin-bottom:6px">Séance enregistrée</div>
       <div style="font-size:13px;color:var(--text2);line-height:1.5;margin-bottom:18px">Tu veux la partager en story ? Le visuel est déjà prêt.</div>
-      <button type="button" class="btn-gold" style="width:100%;padding:14px;font-size:15px" onclick="openStoryPreview('${l.id}')"><i data-ico=share></i> Partager en story</button>
+      <button type="button" class="btn-gold" style="width:100%;padding:14px;font-size:15px" onclick="partagerSeance('${l.id}')"><i data-ico=share></i> Partager en story</button>
       <button type="button" onclick="closeModal()" style="width:100%;margin-top:8px;background:none;border:none;color:var(--text3);font-size:13px;font-weight:700;font-family:var(--font);padding:10px;cursor:pointer">Plus tard</button>
     </div>`);
   },500);
@@ -5196,7 +5287,7 @@ function renderHistorySessions(logs){
         <div style="font-size:12px;color:var(--text3);margin-top:2px">${fmtDate(l.date)}</div>
         <div style="font-size:11px;color:var(--text2);margin-top:4px">${chips.join(' · ')}</div>
       </div>
-      <button type="button" onclick="event.stopPropagation();openStoryPreview('${l.id}')" aria-label="Partager cette séance en story" style="flex-shrink:0;width:36px;height:36px;border-radius:10px;border:1.5px solid var(--gold-border);background:var(--gold-pale);color:var(--gold-deep);display:flex;align-items:center;justify-content:center;cursor:pointer"><i data-ico=share></i></button>
+      <button type="button" onclick="event.stopPropagation();partagerSeance('${l.id}')" aria-label="Partager cette séance en story" style="flex-shrink:0;width:36px;height:36px;border-radius:10px;border:1.5px solid var(--gold-border);background:var(--gold-pale);color:var(--gold-deep);display:flex;align-items:center;justify-content:center;cursor:pointer"><i data-ico=share></i></button>
       <div style="color:var(--text3);font-size:18px">›</div>
     </div>`;
   });
@@ -5216,8 +5307,8 @@ function openWorkoutDetail(logId){
   </div>
   <div style="display:flex;gap:8px;margin-bottom:12px">${box(t.vol.toLocaleString('fr-FR'),'kg soulevés')}${box(t.sets,'séries')}${box(t.exos,'exercices')}</div>
   <div style="display:flex;gap:8px;margin-bottom:16px">
-    <button type="button" onclick="openStoryPreview('${l.id}')" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--gold-pale);color:var(--gold-deep);border:1.5px solid var(--gold-border);border-radius:12px;padding:11px 8px;font-size:12.5px;font-weight:800;font-family:var(--font);cursor:pointer"><i data-ico=share></i> Story</button>
-    <button type="button" onclick="partagerSeanceCommunaute('${l.id}')" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--white);color:var(--text);border:1.5px solid var(--border);border-radius:12px;padding:11px 8px;font-size:12.5px;font-weight:800;font-family:var(--font);cursor:pointer"><i data-ico=users></i> Communauté</button>
+    <button type="button" onclick="partagerSeance('${l.id}')" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--gold-pale);color:var(--gold-deep);border:1.5px solid var(--gold-border);border-radius:12px;padding:11px 8px;font-size:12.5px;font-weight:800;font-family:var(--font);cursor:pointer"><i data-ico=share></i> Story</button>
+    <button type="button" onclick="publierSeanceLog('${l.id}')" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--white);color:var(--text);border:1.5px solid var(--border);border-radius:12px;padding:11px 8px;font-size:12.5px;font-weight:800;font-family:var(--font);cursor:pointer"><i data-ico=users></i> Communauté</button>
   </div>
   <div style="font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--text3);margin:0 0 8px">Exercices</div>`;
   (l.exercises||[]).forEach((ex,i)=>{
@@ -7517,6 +7608,7 @@ async function _finalizeWorkout(){
       renderPausedWorkout();
       return;
     }
+    const _durFin=woElapsedSec();
     clearWorkoutPause();
     workoutPaused=false;workoutElapsed=0;workoutStart=null;_woSessionName='';_woStartDate='';
     let rpeErr=null;
@@ -7535,7 +7627,9 @@ async function _finalizeWorkout(){
     if(videoLost)toast('Séance enregistrée — vidéo non envoyée');
     else if(rpeErr)toast('Séance enregistrée — ton ressenti n\'a pas pu être enregistré');
     else toast('Séance enregistrée !');
-    _woShareInvite();
+    // Écran de fin avec les modèles de story et la publication dans la communauté
+    const nv=(trainLogs||[]).find(x=>x.session_name===sessionName&&x.date===woDate);
+    if(nv){switchTab('Home');partagerSeance(nv.id,_durFin,true);return;}
   }
   switchTab('Home');
 }

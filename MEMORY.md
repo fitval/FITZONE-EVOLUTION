@@ -896,3 +896,9 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - `_ssSave()` insère un `train_logs` type `strength` avec `exercises:[{nom,sets:[{kg,reps,rir,load}]}]`
   — exactement le format que lit l'app client, donc la séance apparaît dans son historique.
 - Gère les supersets (sous-exercices à plat) ; les 3 boutons d'appel pointent sur `openSeanceSaisie()`.
+### 15/12/2026
+- **Partage d'une séance enregistrée** (`client.html`) : `partagerSeance(logId)` ouvre l'écran de fin (`lwEndOpen`) avec les 5 modèles de story, à partir d'un `train_logs` (`_finDepuisLog`, records via `_prsDuLog`, durée « — » quand elle est inconnue). Accès : carte « Dernière séance » (remplace l'ancien `openStoryPreview`), détail d'une séance de l'historique, et automatiquement après l'enregistrement d'une séance du programme.
+- **Publication dans la communauté** d'une séance enregistrée : `publierSeance` / `psPublier` (écran `#psShare` : titre, photos, commentaire, public), insère un post `type:'seance'` avec `train_log_id`. Bouton masqué si la séance est déjà publiée.
+- **Fusion avec les PR #35 et #37** : leurs boutons Story (historique, détail, fin de séance) et Communauté ouvrent désormais `partagerSeance` / `publierSeanceLog` (5 modèles, publication avec photos et public). `openStoryPreview`, `_woShareInvite` et `partagerSeanceCommunaute` ne sont plus appelées.
+- **Fil de la communauté** : boutons « Publier une séance » (choix parmi les 8 dernières) et « Publier un repas » (renvoie vers Nutrition).
+- **Dashboard, courbe de progression** : `_progChartSvg` — axe des dates réel, repères datés, graduations rondes, moyenne sur 7 jours en trait épais dès 10 valeurs sur 14 jours ou plus, min/max, dernière valeur mise en avant, bulle au survol (`showChartTip` prend la bulle du graphique survolé).
