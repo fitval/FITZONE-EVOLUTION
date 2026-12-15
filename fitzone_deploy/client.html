@@ -4001,6 +4001,7 @@ async function _photoAppVersCommu(){
 async function lwSaveGo(){
   if(!_sv||!_lw)return;
   const b=document.getElementById('svGo');const etat=t=>{if(b){b.disabled=true;b.textContent=t;}};
+  if(b&&b.disabled)return;etat('Enregistrement…');
   const d=_sv.d;const nom=(_sv.titre||'').trim()||'Séance libre';d.nom=nom;
   let chemins=[];
   if(_sv.photos.length){
@@ -4100,6 +4101,7 @@ async function psAddPhotos(inp){const fs=[...(inp.files||[])].slice(0,6-_ps.phot
 function psDelPhoto(i){const p=_ps.photos.splice(i,1)[0];if(p)URL.revokeObjectURL(p.url);renderPs();}
 async function psPublier(){
   if(!_ps)return;const b=document.getElementById('psGo');const etat=t=>{if(b){b.disabled=true;b.textContent=t;}};const reset=()=>{if(b){b.disabled=false;b.textContent='Publier dans la communauté';}};
+  if(b&&b.disabled)return;etat('Publication…');
   const prof=await monProfilCommu(true);if(!prof){reset();toast('Profil communauté indisponible, réessaie');return;}
   let chemins=[];
   if(_ps.photos.length){etat('Envoi des photos…');try{chemins=await envoyerPhotos(_ps.photos.map(p=>p.blob),'seances');}catch(e){console.error('[PHOTOS]',e);reset();toast('Photos non envoyées, vérifie ta connexion');return;}}
@@ -4335,7 +4337,10 @@ function _quand(iso){const d=new Date(iso),n=new Date(),diff=(n-d)/1000,h=d.toLo
 function _durCourt(s){s=+s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+String(m).padStart(2,'0'):m+' min';}
 async function renderCommu(recharger){
   const el=document.getElementById('commuContent');if(!el)return;
-  if(recharger||!_commu.charge||window._commuDirty){window._commuDirty=false;_commu={posts:[],profils:{},likes:{},nbCom:{},fin:false,charge:false};el.innerHTML='<div class="empty"><div class="empty-text">Chargement…</div></div>';await chargerPosts();}
+  if(recharger||!_commu.charge||window._commuDirty){
+    // Deux appels rapprochés (retour sur l'accueil) partagent le même chargement : sinon chaque publication apparaît en double
+    if(!window._commuCharg){window._commuDirty=false;_commu={posts:[],profils:{},likes:{},nbCom:{},fin:false,charge:false};el.innerHTML='<div class="empty"><div class="empty-text">Chargement…</div></div>';window._commuCharg=chargerPosts().finally(()=>{window._commuCharg=null;});}
+    await window._commuCharg;}
   if(!window._suivisOk){window._suivisOk=1;try{await chargerSuivis();}catch(e){}}
   const moi=await monProfilCommu(false);if(moi&&_commu.profils)_commu.profils[clientData.id]=moi;
   let h=`<div class="cm-me" onclick="cmProfil()" style="cursor:pointer"><div class="cm-av">${_avatar(moi)}</div><div class="cm-me-x"><b>${_e(moi?moi.pseudo:(clientData.first_name||'Toi'))}</b><span>${moi?(moi.prive?'Profil privé':'Profil public')+(window._nbDem?` · <em class="pf-dem-n">${window._nbDem} demande${window._nbDem>1?'s':''}</em>`:''):'Crée ton profil : pseudo, photo, public ou privé'}</span></div><button class="cm-lnk">${moi?'Mon profil':'Créer'}</button></div>
@@ -4351,7 +4356,8 @@ async function chargerPosts(){
   let q=db.from('posts').select('*').order('created_at',{ascending:false}).limit(15);if(avant)q=q.lt('created_at',avant);
   const {data,error}=await q;
   if(error){const el=document.getElementById('commuContent');if(el)el.innerHTML=_loadFailMsg('La communauté');return;}
-  const ps=data||[];if(ps.length<15)_commu.fin=true;
+  const dejaLa=new Set(_commu.posts.map(p=>p.id));
+  const ps=(data||[]).filter(p=>!dejaLa.has(p.id));if((data||[]).length<15)_commu.fin=true;
   _commu.posts.push(...ps);_commu.charge=true;
   const ids=ps.map(p=>p.id),auteurs=[...new Set(ps.map(p=>p.client_id))].filter(a=>!_commu.profils[a]);
   const [pr,lk,cm]=await Promise.all([
@@ -4365,7 +4371,7 @@ async function chargerPosts(){
   const chemins=[].concat(...ps.map(p=>p.photos||[]),Object.values(_commu.profils).map(p=>p.photo).filter(Boolean));
   if(chemins.length)await urlsPhotos(chemins);
 }
-async function cmPlus(){await chargerPosts();renderCommu();}
+async function cmPlus(){if(window._commuCharg)return;window._commuCharg=chargerPosts().finally(()=>{window._commuCharg=null;});await window._commuCharg;renderCommu();}
 function cmPhotos(){document.querySelectorAll('.cm-car').forEach(c=>{if(c._ok)return;c._ok=1;const n=c.children.length,b=c.parentNode.querySelector('.cm-n');if(!b)return;c.addEventListener('scroll',()=>{b.textContent=(Math.round(c.scrollLeft/c.clientWidth)+1)+'/'+n;},{passive:true});});}
 function cmCarte(p){
   const a=_commu.profils[p.client_id]||{pseudo:'Membre'},d=p.donnees||{},moi=p.client_id===clientData.id;
@@ -4554,6 +4560,7 @@ async function rpAddPhotos(inp){
 function rpDelPhoto(i){const p=_rp.photos.splice(i,1)[0];if(p)URL.revokeObjectURL(p.url);renderShareMeal();}
 async function rpPublier(){
   if(!_rp)return;const b=document.getElementById('rpGo');const etat=t=>{if(b){b.disabled=true;b.textContent=t;}};const reset=()=>{if(b){b.disabled=false;b.textContent='Publier dans la communauté';}};
+  if(b&&b.disabled)return;etat('Publication…');
   const prof=await monProfilCommu(true);if(!prof){reset();toast('Profil communauté indisponible, réessaie');return;}
   let chemins=[];
   if(_rp.photos.length){etat('Envoi des photos…');try{chemins=await envoyerPhotos(_rp.photos.map(p=>p.blob),'repas');}catch(e){console.error('[PHOTOS]',e);reset();toast('Photos non envoyées, vérifie ta connexion');return;}}
