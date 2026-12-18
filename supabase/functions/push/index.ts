@@ -8,6 +8,7 @@ import { envoyerPush } from "../_shared/webpush.ts";
 //   desabonner  { endpoint }       retire cet appareil
 //   tester      {}                 envoie une notification d'essai à ses propres appareils
 //   message     { message_id }     prévient le destinataire d'un message que l'appelant vient d'envoyer
+//   bilan       { bilan_id }       prévient le coach qu'une cliente vient d'envoyer son bilan (le sien, il y a moins de 10 min)
 //   commu       { evt, id }        communauté : like | commentaire | post | abonne | demande | accepte, action faite par l'appelant
 //                                  il y a moins de 10 min ; chaque destinataire selon ses préférences (notif_prefs)
 // La table push_abonnements n'est lisible que par cette fonction (clé secrète).
@@ -152,6 +153,25 @@ Deno.serve(async (req: Request) => {
         return json({ ok: true, envoyes: n });
       }
       return json({ ok: true, envoyes: 0 });
+    }
+
+    if (action === "bilan") {
+      if (!moi.clientId) throw new Refus(403, "Réservé aux clientes");
+      const id = Number(corps.bilan_id);
+      if (!Number.isSafeInteger(id) || id <= 0) return json({ error: "Identifiant invalide" }, 400);
+      const { data: b } = await admin.from("bilans").select("id, client_id, coach_id, titre, created_at").eq("id", id).maybeSingle();
+      if (!b) return json({ error: "Bilan introuvable" }, 404);
+      if (String(b.client_id) !== moi.clientId) throw new Refus(403, "Ce bilan n'est pas le tien");
+      if (!recent(b.created_at)) return json({ ok: true, envoyes: 0 });
+      const { data: cliente } = await admin.from("clients").select("first_name, coach_id").eq("id", b.client_id).maybeSingle();
+      const { data: coach } = await admin.from("coaches").select("user_id").eq("id", b.coach_id ?? cliente?.coach_id).maybeSingle();
+      const n = await notifier(admin, coach?.user_id ? [String(coach.user_id)] : [], {
+        title: "Bilan de " + (cliente?.first_name || "ta cliente"),
+        body: apercu(b.titre) || "Nouveau bilan à lire",
+        url: SITE + "dashboard.html#bilan=" + b.client_id,
+        tag: "fz-bilan-" + b.client_id,
+      });
+      return json({ ok: true, envoyes: n });
     }
 
     if (action === "commu") {

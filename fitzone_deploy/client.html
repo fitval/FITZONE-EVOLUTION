@@ -10488,6 +10488,8 @@ async function submitBilan(){
           }
         })
       })).catch(e=>console.warn('[notify]',e));
+      // Notification sur les appareils du coach (ordinateur, téléphone)
+      if(bilanId&&!VAPID_PUBLIC.startsWith('__'))enTetesFonction().then(h=>fetch(SUPA+'/functions/v1/push',{method:'POST',keepalive:true,headers:h,body:JSON.stringify({action:'bilan',bilan_id:bilanId})})).catch(()=>{});
     }
 
     // 3) Upload des photos AVANT de quitter l'écran. Le bilan (texte) est déjà

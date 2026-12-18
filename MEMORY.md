@@ -903,3 +903,9 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - **Fil de la communauté** : boutons « Publier une séance » (choix parmi les 8 dernières) et « Publier un repas » (renvoie vers Nutrition).
 - **Dashboard, courbe de progression** : `_progChartSvg` — axe des dates réel, repères datés, graduations rondes, moyenne sur 7 jours en trait épais dès 10 valeurs sur 14 jours ou plus, min/max, dernière valeur mise en avant, bulle au survol (`showChartTip` prend la bulle du graphique survolé).
 - **Doublon dans le fil (corrigé)** : deux `renderCommu()` rapprochés (retour sur l'accueil après une publication) lançaient deux `chargerPosts()` qui ajoutaient les mêmes posts ; supprimer l'un retirait « les deux » (même id). Désormais un seul chargement partagé (`window._commuCharg`), `chargerPosts` ignore les id déjà présents, et les boutons Publier (`rpPublier`, `psPublier`, `lwSaveGo`) se bloquent dès le premier appui.
+
+### 18/12/2026 — Notifications coach : bilans
+- Fonction `push` (v10, `--no-verify-jwt`) : nouvelle action `bilan {bilan_id}` — seulement le bilan de l'appelante, créé il y a moins de 10 min ; notifie le compte du coach (`url dashboard.html#bilan=<client_id>`, tag `fz-bilan-<id>`).
+- `client.html` : appel après l'insertion d'un nouveau bilan (pas après une modification), en `keepalive`.
+- `dashboard.html` : `_pushOuvrirDepuisUrl` gère `#bilan=` → `openDet` + onglet Bilans ; bouton « Activer sur cet appareil » (Paramètres) — le dashboard installé sur l'écran d'accueil de l'iPhone (manifest-coach.json) reçoit aussi les notifications.
+- Messages des clientes → coach : déjà en place (action `message`).

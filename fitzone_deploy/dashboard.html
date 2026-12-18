@@ -3630,7 +3630,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
     allerPage(lastPage);
   }
   if(!lastClient)navPush({fz:1,p:sessionStorage.getItem('fz_current_page')||'overview'});
-  if(/#msg=/.test(location.hash)){const h=location.hash;history.replaceState(history.state,'',location.pathname+location.search);setTimeout(()=>_pushOuvrirDepuisUrl(h),150);}
+  if(/#(msg|bilan)=/.test(location.hash)){const h=location.hash;history.replaceState(history.state,'',location.pathname+location.search);setTimeout(()=>_pushOuvrirDepuisUrl(h),150);}
   document.addEventListener('click',e=>{if(!e.target.closest('.ss-wrap'))document.querySelectorAll('.ss-drop').forEach(d=>d.classList.remove('open'));});
 });
 
@@ -18766,14 +18766,17 @@ async function pushCoachRender(){
   let abonne=false;
   if(p==='granted'){try{const reg=await navigator.serviceWorker.getRegistration('sw.js');abonne=!!(reg&&await reg.pushManager.getSubscription());}catch(e){}}
   if(p==='denied')el.innerHTML='<div style="font-size:12.5px;color:#c0362c">Notifications bloquées pour ce site. Autorise-les dans les réglages du navigateur (icône à gauche de l’adresse), puis recharge la page.</div>';
-  else if(p==='granted'&&abonne)el.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:13px;font-weight:600;color:#15803d">Activées sur cet ordinateur</span><button class="btn btn-ghost btn-sm" onclick="pushCoachTester()">Envoyer un essai</button></div>';
-  else el.innerHTML='<button class="btn btn-gold btn-sm" id="pushCoachBtn" onclick="pushCoachActiver()">Activer sur cet ordinateur</button>';
+  else if(p==='granted'&&abonne)el.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:13px;font-weight:600;color:#15803d">Activées sur cet appareil</span><button class="btn btn-ghost btn-sm" onclick="pushCoachTester()">Envoyer un essai</button></div>';
+  else el.innerHTML='<button class="btn btn-gold btn-sm" id="pushCoachBtn" onclick="pushCoachActiver()">Activer sur cet appareil</button>';
 }
 // Clic sur une notification de message : ouvre le fil de la cliente
 function _pushOuvrirDepuisUrl(url){
   const m=String(url||'').match(/#msg=([0-9a-f-]{36})/i);
   if(m&&allClients.some(c=>c.id===m[1]))mxOuvrir(m[1]);
-  return !!m;
+  // Notification de bilan : fiche de la cliente, onglet Bilans
+  const b=String(url||'').match(/#bilan=([0-9a-f-]{36})/i);
+  if(b&&allClients.some(c=>c.id===b[1]))Promise.resolve(openDet(b[1])).then(()=>{const t=[...document.querySelectorAll('#detTabs .tab')].find(x=>/Bilans/.test(x.textContent));if(t){swDet('bilan',t);renderBilanTab();}});
+  return !!(m||b);
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
   const d=e.data||{};
