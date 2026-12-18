@@ -260,7 +260,9 @@ Deno.serve(async (req: Request) => {
     if (secret) {
       const { data: ok } = await admin.rpc("relances_cron_ok", { s: secret });
       if (ok !== true) throw new Refus(401, "Non autorisé");
-      return json(await traiter(admin, corps?.mode === "executer", null));
+      // Envois réels : uniquement des nombres dans la réponse (pg_net la garde quelques heures en base)
+      const { details: _d, ...nombres } = await traiter(admin, corps?.mode === "executer", null);
+      return json(nombres);
     }
     // Coach connecté : aperçu de ses clientes, ou modèles de départ. Jamais d'envoi.
     const moi = await exigerCoach(req, admin);
