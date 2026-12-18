@@ -909,3 +909,13 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - `client.html` : appel après l'insertion d'un nouveau bilan (pas après une modification), en `keepalive`.
 - `dashboard.html` : `_pushOuvrirDepuisUrl` gère `#bilan=` → `openDet` + onglet Bilans ; bouton « Activer sur cet appareil » (Paramètres) — le dashboard installé sur l'écran d'accueil de l'iPhone (manifest-coach.json) reçoit aussi les notifications.
 - Messages des clientes → coach : déjà en place (action `message`).
+
+### 18/12/2026 — Relances automatiques dans le tchat + récap des échanges
+- **Fonction `relances-auto`** (v1, `--no-verify-jwt`) : appelée toutes les heures (minute 7) par pg_cron avec `x-cron-secret` (vérifié par `relances_cron_ok`, secret du coffre `relances_auto_cron`), mode `executer`. Depuis le dashboard (session coach) : `apercu` (rien n'est envoyé) ou `modeles_defaut`. Messages insérés avec `sender:'auto'` (la cliente voit son coach, le dashboard affiche « auto »), `rule_id` `relance_36h` / `rappel_bilan`, + notification push à la cliente (pref `coach`).
+  - Relance : aucune écriture de la cliente depuis 36 h (sinon depuis la création de la fiche) ; une seule par silence ; rien si un message coach/auto a moins de 12 h.
+  - Rappel de bilan : jour `bilan_day` (0 = dimanche), à partir de 12 h, aucun bilan depuis 4 jours ; l'IA (`MODELE_RAPIDE`) lit les messages de la semaine et répond OUI/NON « a-t-elle prévenu » → `bilan_excuse` dans le journal, pas d'envoi. IA indisponible → réessai l'heure suivante.
+  - Envois 9 h – 20 h Paris ; clientes `status='active'`, `offre='coaching'`, avec compte, tchat ouvert.
+- Tables : `relances_reglages` (interrupteurs par cliente, absence = activé ; coach seulement), `relances_journal` (écrit par la fonction, lu par le coach). Modèles : `coach_data` clé `relances_modeles` ({relance:[], bilan:[]}) — jamais dans `settings`, lisible par les clientes. Défauts : `MODELES_DEFAUT` dans la fonction (15 + 15).
+- Migrations : `20261218120000_relances_auto.sql` (tables, secret) ; `20261218121000_relances_auto_planification.sql` (cron, à passer après validation de l'aperçu). Arrêt : `select cron.unschedule('relances-auto');`
+- Dashboard : Paramètres › « Relances automatiques » (`relModeles`, `relApercu`) ; fiche client : interrupteurs `relFlagsHtml` / `relSet` + dernier envoi ; Récap : bloc « Échanges et profil » (`loadRecapEch` / `generateRecapEch`, `weekly-recap` mode `echanges`, cache `ai_recaps.echanges` / `profil`).
+- `_shared/notifs.ts` : `notifierComptes`, `accepteNotif` (envoi push réutilisable par les fonctions planifiées).

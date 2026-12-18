@@ -1548,6 +1548,13 @@ body:has(#detPage.show) .toast{bottom:54px}
         <button class="btn btn-ghost" onclick="purgeInactifs('apercu')">Voir ce qui est concerné</button>
         <button class="btn btn-danger" style="margin-left:6px" onclick="purgeInactifs('executer')">Envoyer les rappels et supprimer</button>
       </div>
+      <div class="card cp" id="setRelances">
+        <div class="cl">Relances automatiques</div>
+        <div style="font-size:12.5px;color:var(--text3);margin:6px 0 12px;line-height:1.55">Messages envoyés dans le tchat en ton nom (marqués « auto » dans tes conversations, la cliente voit un message de toi). <b>Relance</b> : la cliente n’a rien écrit depuis 36 h — une seule fois par silence, jamais si tu lui as écrit dans les 12 dernières heures. <b>Rappel de bilan</b> : le jour du bilan à partir de 12 h, s’il n’est pas arrivé, sauf si elle a prévenu dans ses messages de la semaine (retard, empêchement…). Envois entre 9 h et 20 h, clientes payantes actives. Les interrupteurs sont sur chaque fiche client.</div>
+        <button class="btn btn-ghost" onclick="relModeles()">Modifier les messages</button>
+        <button class="btn btn-ghost" style="margin-left:6px" onclick="relApercu()">Voir ce qui partirait maintenant</button>
+        <div id="relApercuRes" style="font-size:13px;margin-top:10px"></div>
+      </div>
       <div class="card cp">
         <div class="cl">Profil coach</div>
         <div class="fr2"><div class="fg"><label class="fl">Prénom</label><input class="fi" id="sFirst" value="Valentin"></div><div class="fg"><label class="fl">Nom</label><input class="fi" id="sLast" value="Branche"></div></div>
@@ -3095,6 +3102,95 @@ const db=createClient(SUPA,KEY);
 })();
 
 // En-têtes des appels aux fonctions Edge : clé publique + jeton de la session en cours.
+/* ===== Relances automatiques (fonction relances-auto, toutes les heures) ===== */
+let _relRegl={};      // client_id → {relance, rappel_bilan, _dernier}
+function _relBtn(field,label,on){return`<button class="sw${on?' on':''}" role="switch" aria-checked="${on}" title="${on?'Activé — cliquer pour désactiver':'Désactivé — cliquer pour activer'}" onclick="relSet('${field}',${!on})"><span class="sw-track"></span>${label}</button>`;}
+function relFlagsHtml(){
+  const c=curClient;if(!c||c.offre==='light')return'';
+  const r=_relRegl[c.id];if(r===undefined)setTimeout(()=>relFlagsLoad(c.id),0);
+  const v=r||{};
+  return`<span id="relFlags" style="display:contents"><span class="dh-sep"></span><span class="dh-lbl">Relances auto</span>${_relBtn('relance','36 h sans nouvelles',v.relance!==false)}${_relBtn('rappel_bilan','Rappel de bilan',v.rappel_bilan!==false)}${v._dernier?`<span class="dh-lbl" style="font-weight:500;text-transform:none;letter-spacing:0">${esc(v._dernier)}</span>`:''}</span>`;
+}
+async function relFlagsLoad(id){
+  const [a,b]=await Promise.all([
+    db.from('relances_reglages').select('relance,rappel_bilan').eq('client_id',id).maybeSingle(),
+    db.from('relances_journal').select('type,created_at').eq('client_id',id).order('created_at',{ascending:false}).limit(1)]);
+  const j=(b.data||[])[0];
+  const lib={relance:'relance',bilan:'rappel de bilan',bilan_excuse:'rappel de bilan évité (elle a prévenu)'};
+  _relRegl[id]=Object.assign({relance:true,rappel_bilan:true},a.data||{},{_dernier:j?'Dernier envoi : '+lib[j.type]+' le '+new Date(j.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' à '+new Date(j.created_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):''});
+  const el=document.getElementById('relFlags');if(el&&curClient&&curClient.id===id)el.outerHTML=relFlagsHtml();
+}
+async function relSet(field,on){
+  const c=curClient;if(!c)return;const cur=_relRegl[c.id]||{relance:true,rappel_bilan:true};
+  const row={client_id:c.id,coach_id:c.coach_id,relance:cur.relance!==false,rappel_bilan:cur.rappel_bilan!==false,updated_at:new Date().toISOString()};row[field]=on;
+  const{data,error}=await db.from('relances_reglages').upsert(row,{onConflict:'client_id'}).select('client_id');
+  if(error||!data||!data.length){toast('Non enregistré : '+(error?error.message:'modification refusée'),'err');return;}
+  _relRegl[c.id]=Object.assign({},cur,{[field]:on});
+  const el=document.getElementById('relFlags');if(el)el.outerHTML=relFlagsHtml();
+  toast(on?'Activé':'Désactivé');
+}
+// Éditeur des modèles (coach_data, clé relances_modeles — table fermée aux clientes)
+let _relM=null;
+async function relModeles(){
+  openModal(`<div class="modal modal-xl" style="max-width:760px" onclick="event.stopPropagation()"><div class="mh"><div class="mt">Messages de relance</div><button class="mc" onclick="closeModal()"><i data-ico=x></i></button></div><div class="mb" id="relMBody"><div style="padding:20px;color:var(--text3)">Chargement…</div></div></div>`);
+  let d=await coachDataLoad('relances_modeles');
+  if(!d||!(d.relance||[]).length||!(d.bilan||[]).length){
+    try{const r=await fetch(SUPA+'/functions/v1/relances-auto',{method:'POST',headers:await enTetesFonction(),body:JSON.stringify({mode:'modeles_defaut'})});const def=await r.json();if(def.error)throw new Error(def.error);
+      d={relance:(d&&d.relance&&d.relance.length)?d.relance:def.relance,bilan:(d&&d.bilan&&d.bilan.length)?d.bilan:def.bilan};}
+    catch(e){const b=document.getElementById('relMBody');if(b)b.innerHTML=`<div style="padding:20px;color:#c0362c">Modèles indisponibles : ${esc(errFr(e))}</div>`;return;}
+  }
+  _relM={relance:[...d.relance],bilan:[...d.bilan]};relMRender();
+}
+function relMRender(){
+  const b=document.getElementById('relMBody');if(!b||!_relM)return;
+  const bloc=(type,titre,aide)=>`<div style="margin-bottom:18px"><div class="kpi-lbl" style="margin-bottom:4px">${titre} · ${_relM[type].length} message${_relM[type].length>1?'s':''}</div><div style="font-size:12px;color:var(--text3);margin-bottom:8px">${aide}</div>
+    ${_relM[type].map((t,i)=>`<div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:6px"><textarea class="fi" rows="2" style="flex:1;resize:vertical;min-height:52px" oninput="_relM.${type}[${i}]=this.value">${esc(t)}</textarea><button class="btn-icon" title="Retirer ce message" onclick="_relM.${type}.splice(${i},1);relMRender()"><i data-ico=trash-2></i></button></div>`).join('')}
+    <button class="btn btn-ghost btn-sm" onclick="_relM.${type}.push('');relMRender()"><i data-ico=plus></i>Ajouter un message</button></div>`;
+  b.innerHTML=`<div style="font-size:12.5px;color:var(--text3);margin-bottom:14px">Un message est tiré au hasard à chaque envoi (jamais deux fois de suite le même pour une cliente). Écris <b>{prenom}</b> pour insérer son prénom.</div>
+    ${bloc('relance','Relances après 36 h sans nouvelles','Envoyées quand la cliente n’a rien écrit depuis 36 h.')}
+    ${bloc('bilan','Rappels de bilan','Envoyés le jour du bilan à partir de 12 h, si le bilan n’est pas arrivé.')}
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-ghost" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="relMSave()">Enregistrer</button></div>`;
+  if(typeof icoHydrate==='function')icoHydrate(b);
+}
+async function relMSave(){
+  const net=l=>l.map(t=>String(t||'').trim()).filter(Boolean).map(t=>t.slice(0,1000));
+  const d={relance:net(_relM.relance),bilan:net(_relM.bilan)};
+  if(!d.relance.length||!d.bilan.length){toast('Garde au moins un message dans chaque liste','err');return;}
+  if(await coachDataSave('relances_modeles',d)){closeModal();toast('Messages enregistrés');}
+}
+async function relApercu(){
+  const el=document.getElementById('relApercuRes');if(!el)return;el.innerHTML='<span style="color:var(--text3)">Vérification…</span>';
+  try{
+    const r=await fetch(SUPA+'/functions/v1/relances-auto',{method:'POST',headers:await enTetesFonction(),body:JSON.stringify({mode:'apercu'})});const j=await r.json();if(j.error)throw new Error(j.error);
+    const lib={relance:'Relance',bilan:'Rappel de bilan',bilan_excuse:'Rappel de bilan évité : elle a prévenu'};
+    const l=(j.details||[]).map(d=>`<div style="padding:6px 0;border-top:1px solid var(--border)"><b>${esc(d.prenom||'Cliente')}</b> · ${lib[d.type]||d.type}${d.texte?`<div style="color:var(--text2);font-size:12.5px;margin-top:2px">« ${esc(d.texte)} »</div>`:''}</div>`).join('');
+    el.innerHTML=(l||'<div style="color:var(--text3)">Rien ne partirait maintenant.</div>')+(j.dans_les_horaires?'':'<div style="color:var(--text3);font-size:12px;margin-top:6px">Hors horaires d’envoi (9 h – 20 h) : ces messages partiraient au prochain créneau.</div>')+((j.erreurs||[]).length?`<div style="color:#c0362c;font-size:12px;margin-top:6px">${esc(j.erreurs.join(' · '))}</div>`:'')+'<div style="color:var(--text3);font-size:12px;margin-top:6px">Aperçu seulement : rien n’a été envoyé.</div>';
+  }catch(e){el.innerHTML=`<span style="color:#c0362c">${esc(errFr(e))}</span>`;}
+}
+/* Récap : résumé des messages de la semaine + récap du profil (weekly-recap, mode echanges) */
+function _recapEchBox(o){
+  const bloc=(t,x)=>`<div style="flex:1;min-width:260px"><div class="kpi-lbl" style="margin-bottom:6px">${t}</div><div style="font-size:13px;line-height:1.6;white-space:pre-wrap">${esc(x||'—')}</div></div>`;
+  return`<div class="card" style="padding:15px;margin-bottom:12px"><div style="display:flex;align-items:center;margin-bottom:10px"><span class="kpi-lbl" style="color:var(--gold-deep)">${ico('message-circle')}Échanges et profil${o.date?' · généré le '+new Date(o.date).toLocaleDateString('fr-FR'):''}</span><button class="btn btn-ghost btn-xs" style="margin-left:auto" title="Regénérer" onclick="generateRecapEch()"><i data-ico=refresh-cw></i></button></div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap">${bloc('Ce qui s’est dit par message (7 jours)',o.echanges)}${bloc('Récap du profil',o.profil)}</div></div>`;
+}
+async function loadRecapEch(){
+  const box=document.getElementById('recapEch');if(!box||!_recapCache||!curClient)return;
+  const{data}=await db.from('ai_recaps').select('echanges,profil,created_at').eq('client_id',curClient.id).eq('week_start',_recapCache.semaine.debut).maybeSingle();
+  if(data&&data.echanges){box.innerHTML=_recapEchBox({echanges:data.echanges,profil:data.profil,date:data.created_at});icoHydrate&&icoHydrate(box);return;}
+  generateRecapEch();
+}
+async function generateRecapEch(){
+  const box=document.getElementById('recapEch');if(!box||!_recapCache||!curClient)return;
+  const cid=curClient.id,sem=_recapCache.semaine;
+  box.innerHTML=`<div class="card" style="padding:15px;margin-bottom:12px;color:var(--text3);font-size:13px">${ico('loader')} Lecture des messages et du profil…</div>`;
+  try{
+    const r=await fetch(SUPA+'/functions/v1/weekly-recap',{method:'POST',headers:await enTetesFonction(),body:JSON.stringify({mode:'echanges',client_id:cid,debut:sem.debut,fin:sem.fin,stats:_recapCache})});
+    const j=await r.json();if(j.error)throw new Error(j.error);
+    const{error}=await db.from('ai_recaps').upsert({coach_id:currentCoach?.id||null,client_id:cid,week_start:sem.debut,echanges:j.echanges,profil:j.profil},{onConflict:'client_id,week_start'});
+    if(error)console.warn('ai_recaps echanges:',error.message);
+    if(curClient&&curClient.id===cid){const b=document.getElementById('recapEch');if(b){b.innerHTML=_recapEchBox({echanges:j.echanges,profil:j.profil,date:new Date().toISOString()});icoHydrate&&icoHydrate(b);}}
+  }catch(e){const b=document.getElementById('recapEch');if(b)b.innerHTML=`<div class="card" style="padding:15px;margin-bottom:12px;font-size:13px;color:#c0362c">Échanges et profil indisponibles : ${esc(errFr(e))} <button class="btn btn-ghost btn-xs" onclick="generateRecapEch()">Réessayer</button></div>`;}
+}
 async function purgeInactifs(mode){
   if(mode==='executer'){const a=await purgeInactifs('apercu');if(!a)return;
     if(!a.light_a_prevenir&&!a.light_a_supprimer){toast('Rien à faire');return;}
@@ -4160,7 +4256,7 @@ function renderDetHero(){
   <div class="dh-info"><div class="dh-top"><div class="det-nm">${c.first_name||''} ${c.last_name||''}</div>${stBadge(c.status)}</div>
     <div class="dh-sub">${infos}</div>
     <div class="dh-ctrls"><label class="dh-field"><span>Jour de bilan</span><select onchange="setBilanDay(this.value)">${opts}</select></label>${coachSelect}
-      <span class="dh-sep"></span><span class="dh-lbl">Dans l’app</span>${appFlagBtn('show_progress','Progression du parcours',c.show_progress!==false)}${appFlagBtn('show_tracker','Suivis d’habitudes',c.show_tracker===true)}</div></div>
+      <span class="dh-sep"></span><span class="dh-lbl">Dans l’app</span>${appFlagBtn('show_progress','Progression du parcours',c.show_progress!==false)}${appFlagBtn('show_tracker','Suivis d’habitudes',c.show_tracker===true)}${relFlagsHtml()}</div></div>
   <div class="dh-acts">${c.status!=='active'&&c.status!=='paused'?`<button class="btn btn-primary btn-sm" onclick="valCl('${c.id}')">${ico('check')}Valider</button>`:''}
     <button class="btn btn-ghost btn-sm" onclick="(_detTabEl('messages')||{click(){}}).click()">${ico('message-circle')}Message</button>
     ${peutModifier?`<button class="btn btn-ghost btn-sm" onclick="openEditClient()">${ico('pencil')}Modifier</button>`:''}
@@ -14406,8 +14502,8 @@ async function renderRecapTab(){
     ${_recapCard('footprints','Activités libres',s.activites.nb,null,'',s.activites.precedent,'Cardio, marche, sport hors programme')}
     ${_recapCard('droplet','Eau bue',s.eau.litres,null,'L',null,'Total de la semaine')}
   </div>`;
-  el.innerHTML=nav+hero+`<div id="recapAI"></div>`+cards+_recapFrise(s.jours);
-  loadRecapAI();
+  el.innerHTML=nav+hero+`<div id="recapAI"></div><div id="recapEch"></div>`+cards+_recapFrise(s.jours);
+  loadRecapAI();loadRecapEch();
 }
 
 /* --- Résumé rédigé par l'IA (mis en cache une fois par semaine) --- */
