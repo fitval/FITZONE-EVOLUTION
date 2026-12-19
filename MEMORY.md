@@ -919,3 +919,9 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - Migrations : `20261218120000_relances_auto.sql` (tables, secret) ; `20261218121000_relances_auto_planification.sql` (cron, à passer après validation de l'aperçu). Arrêt : `select cron.unschedule('relances-auto');`
 - Dashboard : Paramètres › « Relances automatiques » (`relModeles`, `relApercu`) ; fiche client : interrupteurs `relFlagsHtml` / `relSet` + dernier envoi ; Récap : bloc « Échanges et profil » (`loadRecapEch` / `generateRecapEch`, `weekly-recap` mode `echanges`, cache `ai_recaps.echanges` / `profil`).
 - `_shared/notifs.ts` : `notifierComptes`, `accepteNotif` (envoi push réutilisable par les fonctions planifiées).
+
+### 19/12/2026 — Dossiers de séances et séances enregistrées (gratuit et payant)
+- Les « programmes perso » (table `programmes_perso`, RLS déjà ouverte à toute cliente) s'appellent désormais **dossiers de séances** dans l'app, pour les deux offres. Section « Mes séances » de l'onglet Entraînement (`_mesSeancesHtml`) : bouton « Créer un dossier de séances » (`creerDossier` ; en payant, même avertissement que la séance libre, texte `AVERT_PAYANT`) + liste des dossiers.
+- `sauverSeance(logId)` : enregistre une séance terminée dans un dossier existant ou nouveau (nom demandé, nom de séance rendu unique : « Push 2 »). Boutons « Enregistrer dans mes séances » : écran de fin / partage (`lwEndOpen`, si `d.logId`) et détail d'une séance de l'historique.
+- `fzAsk` accepte `champ:{placeholder,valeur,max}` : le bouton `v:1` renvoie le texte saisi.
+- Avant : une cliente payante pouvait copier une séance de la communauté dans `programmes_perso` sans jamais la voir.
