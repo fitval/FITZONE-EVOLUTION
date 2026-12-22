@@ -925,3 +925,8 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - `sauverSeance(logId)` : enregistre une séance terminée dans un dossier existant ou nouveau (nom demandé, nom de séance rendu unique : « Push 2 »). Boutons « Enregistrer dans mes séances » : écran de fin / partage (`lwEndOpen`, si `d.logId`) et détail d'une séance de l'historique.
 - `fzAsk` accepte `champ:{placeholder,valeur,max}` : le bouton `v:1` renvoie le texte saisi.
 - Avant : une cliente payante pouvait copier une séance de la communauté dans `programmes_perso` sans jamais la voir.
+
+### 22/12/2026 — Équivalences caloriques cohérentes (app cliente, plans alimentaires)
+- 5 familles fermées d'aliments **bruts**, reconnus au nom (`SWAP_MOTS`, `swapFamille`) — le classement `source`/`cat` de la table `aliments` n'est pas fiable (Côte de bœuf en lipides, Butternut en protéines…) : féculents, fruits, protéines (viandes, poissons, œufs, whey, végétal), lipides (huiles, oléagineux et leurs beurres, avocat, olives, graines, beurre, tous les fromages), légumes et crudités.
+- Jamais proposés (`SWAP_EXCLU`) : plats et produits transformés (Subway, pizza, biscuits…), sauces, sucres, laits, charcuteries, fruits secs, laitages protéinés (fromage blanc, skyr, yaourt, cottage), produits scannés, aliments « Ajouté par client · non vérifié ». Garde-fous macros : lipide ≥ 8 g, protéine ≥ 5 g, féculent ≥ 10 g /100 g.
+- La recherche de la fenêtre « Remplacer » reste dans la famille. Quantités arrondies à 5 g. Doublons de noms (« (v2) ») ignorés.

@@ -10087,6 +10087,61 @@ function foodSubCategory(alim){
   return{cat:'',src:'',label:''};
 }
 
+/* Équivalences : 5 familles fermées d'aliments BRUTS, reconnus à leur nom (le classement des fiches n'est pas fiable).
+   Un aliment n'est remplacé que par un aliment de sa famille ; la recherche reste dans la famille.
+   Jamais proposés : plats et produits transformés, sauces, produits scannés, aliments ajoutés par les clients. */
+const SWAP_FAM={feculent:'Féculents',fruit:'Fruits',proteine:'Protéines',lipide:'Lipides',legume:'Légumes et crudités'};
+const SWAP_EXCLU=['subway','mcdonald','burger king','pizza','pinsa','cookie','brownie','gateau','donut','beignet','muffin','pancake','cinnamon','tarte','biscoff','sauce','ketchup','mayo','bearnaise','pesto','houmous','vinaigre','moutarde','kebab','frites','pane','panee','cordon bleu','nugget','tenders','knaki','confiture','miel','caramel','chocolat','cacao','glace','lait','farine blanche','farine de coco','farine d epeautre','maizena','maltodextrine','creatine','en poudre','taboulet','plat','traiteur','sautees','pina colada','monster','bacon','lardon','saucisse','saucisson','chorizo','grison','creme fraiche','cancoillotte','sec','secs','seche','seches','pruneau','datte','dattes','goji','citron','oignon','ail','echalote','cornichon','kimchi','konjac','poele','puree','compote de pomme maison','galette de legumes','poisson pane','son de ble'];
+const SWAP_MOTS={
+  proteine:['poulet','dinde','dindon','boeuf','veau','porc','lapin','agneau','steak','steak hache','viande hachee','rumsteak','bavette','jambon','escalope','cabillaud','colin','saumon','thon','truite','maquereau','sardine','sardines','crevette','crevettes','saint jacques','merlu','lieu','dorade','oeuf','oeufs','blanc d oeuf','whey','isolate','tofu','tempeh','seitan','proteine de pois','calamar'],
+  lipide:['huile','amande','amandes','beurre d amande','beurre de cacahuete','beurre de cacahouete','beurre de cajou','beurre','noix','noisette','noisettes','cajou','pecan','bresil','pistache','pistaches','cacahuete','cacahuetes','cacahouete','avocat','olive','olives','chia','graines de lin','graine de lin','sesame','graine de sesame','graines de courge','fromage','camembert','chevre','feta','gruyere','raclette','emmental','comte','parmesan','mozzarella','mozarella','burrata','ricotta','cheddar','leerdamer','brebis','st moret','saint moret','philadelphia','carre frais','roquefort','reblochon','brie','coco'],
+  fruit:['pomme','poire','banane','orange','clementine','mandarine','pamplemousse','fraise','fraises','framboise','framboises','myrtille','myrtilles','mure','mures','cassis','groseille','cerise','cerises','raisin','raisins','peche','nectarine','abricot','abricots','prune','prunes','mangue','ananas','kiwi','papaye','melon','pasteque','grenade','figue','figues','litchi','fruits rouges','fruit rouge','fruits passion','fruit de la passion','compote'],
+  legume:['legume','legumes','salade','laitue','roquette','epinard','epinards','mache','endive','endives','chou','chou fleur','choux','brocoli','brocolis','courgette','courgettes','aubergine','poivron','poivrons','tomate','tomates','concombre','radis','navet','carotte','carottes','betterave','betteraves','bettrave','bettraves','celeri','haricot vert','haricots verts','haricots plats','asperge','asperges','artichaut','poireau','champignon','champignons','fenouil','blette','cresson','potiron','courge','butternut','citrouille','coeur de palmier','germe de soja','germes de soja','petits pois','petit pois','crudites'],
+  feculent:['riz','riz complet','creme de riz','galette de riz','pates','pate','semoule','quinoa','ble','boulgour','patate douce','patate','pomme de terre','pommes de terre','avoine','flocon d avoine','flocons d avoine','farine d avoine','polenta','sarrasin','sarassin','pain','nouille','nouilles','lentille','lentilles','pois chiche','pois chiches','poids chiches','haricots rouges','haricots blancs','flageolet','flageolets','flaeolets','feves','mais','chataigne','chataignes','epeautre','orge','millet','tapioca','wasa']
+};
+function _swapNorm(t){return' '+String(t||'').toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]+/g,' ').replace(/ v\d+$/,'').trim()+' ';}
+function _swapA(n,mots){return mots.some(m=>n.includes(' '+m+' '));}
+// Famille d'équivalence d'un aliment brut, ou '' s'il n'est pas proposable
+function swapFamille(a){
+  if(!a||_ftIsScan(a)||/non v[ée]rifi/i.test(a.cat||''))return'';
+  const n=_swapNorm(a.nom);
+  if(_swapA(n,SWAP_EXCLU)&&!_swapA(n,['compote','pomme de terre','patate douce','farine d avoine','creme de riz']))return'';
+  if(_swapA(n,['pomme de terre','pommes de terre','patate douce','patate','creme de riz']))return'feculent';
+  if(_swapA(n,['fromage blanc','skyr','yaourt','yaourts','cottage','hipro','petit suisse','petits suisses']))return'';
+  if(_swapA(n,['pates','pate','nouille','nouilles','wasa','galette de riz','pain']))return(+a.carb||0)>=15?'feculent':'';
+  if(_swapA(n,['saint jacques','noix de saint jacques']))return'proteine';
+  if(_swapA(n,['beurre de cacahuete','beurre de cacahouete','beurre d amande','beurre de cajou']))return'lipide';
+  for(const f of['proteine','lipide','fruit','legume','feculent'])if(_swapA(n,SWAP_MOTS[f])){
+    // garde-fous : une « source » doit vraiment en être une (fromage 0 %, purée trop aqueuse…)
+    if(f==='lipide'&&(+a.fat||0)<8)return'';
+    if(f==='proteine'&&(+a.prot||0)<5)return'';
+    if(f==='feculent'&&(+a.carb||0)<10)return'';
+    return f;
+  }
+  return'';
+}
+// Famille de l'aliment à remplacer : par son nom, sinon par le classement d'avant (macro dominante)
+function _swapFamilleOrig(a){
+  const f=swapFamille(Object.assign({},a,{cat:''}));if(f)return f;
+  const s=foodSubCategory(a);return{feculent:'feculent',legume:'legume',fruit:'fruit',proteine:'proteine',lipide:'lipide'}[s.cat]||'';
+}
+function _swapCandidats(alim,q){
+  const fam=_swapFamilleOrig(alim);if(!fam)return{fam:'',liste:[]};
+  const low=_swapNorm(q).trim(),vus=new Set([_swapNorm(alim.nom)]);
+  const liste=coachAlims.filter(a=>{
+    if(!(a.kcal>0)||swapFamille(a)!==fam)return false;
+    const k=_swapNorm(a.nom);if(vus.has(k))return false;vus.add(k);
+    return !low||k.includes(low);
+  }).sort((x,y)=>String(x.nom).localeCompare(String(y.nom),'fr'));
+  return{fam,liste};
+}
+function _swapLigne(a,origKcalTotal,planIdx,dayIdx,ri,ai){
+  const newQte=a.kcal>0?Math.max(5,Math.round(origKcalTotal/a.kcal*100/5)*5):100;
+  return`<div onclick="doFoodSwap(${planIdx},${dayIdx},${ri},${ai},'${String(a.nom).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}',${a.kcal},${a.prot},${a.carb},${a.fat},${fibNum(a.fibres)},'${a.source||''}',${newQte})" style="padding:10px;cursor:pointer;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--border)">
+      <div><div style="font-size:13px;font-weight:600">${_e(a.nom)}</div><div style="font-size:10px;color:var(--text3)">${a.kcal} kcal/100g · P:${a.prot}g G:${a.carb}g L:${a.fat}g</div></div>
+      <div style="text-align:right;flex-shrink:0"><div style="font-size:14px;font-weight:800;color:var(--gold)">${newQte}g</div><div style="font-size:10px;color:var(--text3)">${Math.round(a.kcal*newQte/100)} kcal</div></div>
+    </div>`;
+}
 function showFoodSwap(planIdx,dayIdx,ri,ai){
   if(!_coachAlimsOk){
     toast('Chargement des aliments…');
@@ -10103,19 +10158,8 @@ function showFoodSwap(planIdx,dayIdx,ri,ai){
   const origKcalPer100=alim.kcal||0;
   const origQte=alim.qte||100;
   const origKcalTotal=origKcalPer100*origQte/100;
-  const sub=foodSubCategory(alim);
-  // Find alternatives: same sub-category (cohérent) ; fallback à la même source si vide
-  const srcLabel=sub.label||({proteines:'Protéines',glucides:'Glucides',lipides:'Lipides'}[src])||'Tous';
-  let alternatives=coachAlims.filter(a=>{
-    if(_ftIsScan(a))return false;   // les produits scannés sortent de la base
-    if(a.nom===alim.nom)return false;
-    if(sub.cat){
-      const s=foodSubCategory(a);
-      return s.cat===sub.cat;
-    }
-    return src?(a.source||'')==src:true;
-  });
-  alternatives=alternatives.slice(0,40);
+  const {fam,liste:alternatives}=_swapCandidats(alim,'');
+  const srcLabel=SWAP_FAM[fam]||'';
   // Build popup
   const existing=document.getElementById('foodSwapPopup');
   if(existing)existing.remove();
@@ -10129,18 +10173,12 @@ function showFoodSwap(planIdx,dayIdx,ri,ai){
         <span style="cursor:pointer;font-size:20px" onclick="document.getElementById('foodSwapPopup').remove()">✕</span>
       </div>
       <div style="font-size:11px;color:var(--text3)">Quantité actuelle: ${origQte}g · ${Math.round(origKcalTotal)} kcal</div>
-      ${src?`<div style="display:inline-block;font-size:10px;font-weight:700;background:var(--gold-pale);color:var(--gold);padding:3px 8px;border-radius:12px;margin-top:4px">Source : ${srcLabel}</div>`:''}
-      <input type="text" placeholder="Rechercher un aliment dans toute la base…" oninput="filterFoodSwap(this.value,${planIdx},${dayIdx},${ri},${ai})" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;margin-top:8px;box-sizing:border-box">
+      ${srcLabel?`<div style="display:inline-block;font-size:10px;font-weight:700;background:var(--gold-pale);color:var(--gold);padding:3px 8px;border-radius:12px;margin-top:4px">Équivalences : ${srcLabel}</div>`:''}
+      <input type="text" placeholder="${srcLabel?"Rechercher parmi les "+srcLabel.toLowerCase()+"…":"Rechercher…"}" oninput="filterFoodSwap(this.value,${planIdx},${dayIdx},${ri},${ai})" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;margin-top:8px;box-sizing:border-box">
     </div>
     <div id="foodSwapList" style="overflow-y:auto;flex:1;padding:4px 8px">`;
-  alternatives.forEach(a=>{
-    const newQte=a.kcal>0?Math.round(origKcalTotal/a.kcal*100):100;
-    inner+=`<div onclick="doFoodSwap(${planIdx},${dayIdx},${ri},${ai},'${a.nom.replace(/'/g,"\\'")}',${a.kcal},${a.prot},${a.carb},${a.fat},${fibNum(a.fibres)},'${a.source||''}',${newQte})" style="padding:10px;cursor:pointer;border-radius:8px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bg)" ontouchstart="this.style.background='var(--bg)'" ontouchend="this.style.background=''">
-      <div><div style="font-size:13px;font-weight:600">${a.nom}</div><div style="font-size:10px;color:var(--text3)">${a.kcal} kcal/100g · P:${a.prot}g G:${a.carb}g L:${a.fat}g <span style="color:var(--fib)">Fi:${fibTxt(a.fibres)}${fibNum(a.fibres)!=null?'g':''}</span></div></div>
-      <div style="text-align:right"><div style="font-size:14px;font-weight:800;color:var(--gold)">${newQte}g</div><div style="font-size:10px;color:var(--text3)">${Math.round(a.kcal*newQte/100)} kcal</div></div>
-    </div>`;
-  });
-  if(!alternatives.length)inner+=`<div style="padding:16px;text-align:center;color:var(--text3);font-size:13px">Aucun aliment alternatif disponible</div>`;
+  alternatives.forEach(a=>{inner+=_swapLigne(a,origKcalTotal,planIdx,dayIdx,ri,ai);});
+  if(!alternatives.length)inner+=`<div style="padding:16px;text-align:center;color:var(--text3);font-size:13px">${fam?'Aucun autre aliment de cette famille dans la base':'Pas d\'équivalence proposée pour cet aliment : demande à ton coach'}</div>`;
   inner+=`</div></div>`;
   pop.innerHTML=inner;
   pop.onclick=()=>pop.remove();
@@ -10149,30 +10187,10 @@ function showFoodSwap(planIdx,dayIdx,ri,ai){
 function filterFoodSwap(q,planIdx,dayIdx,ri,ai){
   const list=document.getElementById('foodSwapList');if(!list)return;
   const p=plans[planIdx],day=(p.jours||[])[dayIdx],meal=day.repas[ri],items=mealItems(meal),alim=items[ai];
-  const src=alim.source||'';
-  const sub=foodSubCategory(alim);
   const origKcalTotal=(alim.kcal||0)*(alim.qte||100)/100;
-  const low=q.toLowerCase().trim();
-  // Avec un terme de recherche → on ignore la catégorie (l'utilisateur sait ce qu'il veut)
-  // Sans terme → on filtre strictement par sous-catégorie pour suggérer des équivalences cohérentes
-  let filtered=coachAlims.filter(a=>{
-    if(_ftIsScan(a))return false;   // les produits scannés sortent de la base
-    if(a.nom===alim.nom)return false;
-    if(low)return a.nom.toLowerCase().includes(low);
-    if(sub.cat){
-      const s=foodSubCategory(a);
-      return s.cat===sub.cat;
-    }
-    return !src||(a.source||'')==src;
-  });
-  filtered=filtered.slice(0,40);
-  list.innerHTML=filtered.map(a=>{
-    const newQte=a.kcal>0?Math.round(origKcalTotal/a.kcal*100):100;
-    return`<div onclick="doFoodSwap(${planIdx},${dayIdx},${ri},${ai},'${a.nom.replace(/'/g,"\\'")}',${a.kcal},${a.prot},${a.carb},${a.fat},${fibNum(a.fibres)},'${a.source||''}',${newQte})" style="padding:10px;cursor:pointer;border-radius:8px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bg)" ontouchstart="this.style.background='var(--bg)'" ontouchend="this.style.background=''">
-      <div><div style="font-size:13px;font-weight:600">${a.nom}</div><div style="font-size:10px;color:var(--text3)">${a.kcal} kcal/100g · P:${a.prot}g G:${a.carb}g L:${a.fat}g <span style="color:var(--fib)">Fi:${fibTxt(a.fibres)}${fibNum(a.fibres)!=null?'g':''}</span></div></div>
-      <div style="text-align:right"><div style="font-size:14px;font-weight:800;color:var(--gold)">${newQte}g</div><div style="font-size:10px;color:var(--text3)">${Math.round(a.kcal*newQte/100)} kcal</div></div>
-    </div>`;
-  }).join('')||(q?'<div style="padding:16px;text-align:center;color:var(--text3);font-size:13px">Aucun résultat</div>':'');
+  // La recherche reste dans la famille de l'aliment (équivalences cohérentes)
+  const {liste}=_swapCandidats(alim,q);
+  list.innerHTML=liste.map(a=>_swapLigne(a,origKcalTotal,planIdx,dayIdx,ri,ai)).join('')||'<div style="padding:16px;text-align:center;color:var(--text3);font-size:13px">Aucun résultat dans cette famille</div>';
 }
 function applyPlanSwaps(){
   if(!planSwaps||!planSwaps.length||!plans||!plans.length)return;
