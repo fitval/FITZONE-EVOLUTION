@@ -180,16 +180,32 @@ Deno.serve(async (req: Request) => {
       if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "Identifiant invalide" }, 400);
       const qui = await pseudo(admin, moi.clientId);
       let cibles: string[] = [], cle = "", donnees: Record<string, unknown> = {}, type = "commu";
+      const envoyer = async (qui_: string[], cle_: string, d: Record<string, unknown>) => {
+        const cs = await comptes(admin, await accepte(admin, qui_.filter((c) => c !== moi.clientId), cle_));
+        if (!cs.length) return 0;
+        await admin.from("notifications").insert(cs.map((c) => ({ client_id: c.id, type, title: String(d.title), body: String(d.body ?? "") })));
+        return await notifier(admin, cs.map((c) => c.user_id), { ...d, url: SITE + "client.html#commu" });
+      };
       if (evt === "like" || evt === "commentaire") {
         let postId = id;
         if (evt === "like") {
           const { data: l } = await admin.from("post_likes").select("post_id, created_at").eq("post_id", id).eq("client_id", moi.clientId).maybeSingle();
           if (!l || !recent(l.created_at)) return json({ ok: true, envoyes: 0 });
         } else {
-          const { data: c } = await admin.from("post_commentaires").select("post_id, client_id, texte, created_at").eq("id", id).maybeSingle();
+          const { data: c } = await admin.from("post_commentaires").select("post_id, client_id, texte, created_at, reponse_a").eq("id", id).maybeSingle();
           if (!c || String(c.client_id) !== moi.clientId || !recent(c.created_at)) return json({ ok: true, envoyes: 0 });
           postId = String(c.post_id);
           donnees.body = apercu(c.texte);
+          if (c.reponse_a) {
+            // Réponse : on prévient l'auteur du commentaire d'origine ; l'auteur de la publication reçoit le « a commenté » habituel
+            const { data: o } = await admin.from("post_commentaires").select("client_id, post_id").eq("id", c.reponse_a).maybeSingle();
+            const { data: p0 } = await admin.from("posts").select("client_id").eq("id", postId).maybeSingle();
+            if (!o || String(o.post_id) !== postId) return json({ ok: true, envoyes: 0 });
+            const auteurCom = String(o.client_id), auteurPost = p0 ? String(p0.client_id) : "";
+            let n = await envoyer([auteurCom], "commentaires", { title: qui + " a répondu à ton commentaire", body: donnees.body, tag: "fz-commu-" + postId + "-r" });
+            if (auteurPost && auteurPost !== auteurCom) n += await envoyer([auteurPost], "commentaires", { title: qui + " a commenté", body: donnees.body, tag: "fz-commu-" + postId });
+            return json({ ok: true, envoyes: n });
+          }
         }
         const { data: p } = await admin.from("posts").select("client_id, titre").eq("id", postId).maybeSingle();
         if (!p || String(p.client_id) === moi.clientId) return json({ ok: true, envoyes: 0 });
@@ -225,12 +241,7 @@ Deno.serve(async (req: Request) => {
         cle = "abonnes";
         donnees = { title: qui + " a accepté ta demande", body: "Vous voyez maintenant les publications l'un de l'autre.", tag: "fz-abonne-" + moi.clientId };
       } else return json({ error: "Événement inconnu" }, 400);
-      cibles = await accepte(admin, cibles.filter((c) => c !== moi.clientId), cle);
-      const cs = await comptes(admin, cibles);
-      if (!cs.length) return json({ ok: true, envoyes: 0 });
-      await admin.from("notifications").insert(cs.map((c) => ({ client_id: c.id, type, title: String(donnees.title), body: String(donnees.body ?? "") })));
-      const n = await notifier(admin, cs.map((c) => c.user_id), { ...donnees, url: SITE + "client.html#commu" });
-      return json({ ok: true, envoyes: n });
+      return json({ ok: true, envoyes: await envoyer(cibles, cle, donnees) });
     }
 
     return json({ error: "Action inconnue" }, 400);

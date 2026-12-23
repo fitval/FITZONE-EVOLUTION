@@ -1515,6 +1515,8 @@ body.lq-on .tab-bar{display:none}
 .cm-dx>div{display:flex;gap:12px;font-size:14px;color:var(--text2);padding:3px 0}.cm-dx>div span{width:18px;color:var(--text3);font-weight:700}
 .cm-coms-t{font-size:13px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);margin:22px 0 10px}
 .cm-com{display:flex;gap:10px;margin-bottom:12px;font-size:14px;color:var(--text);line-height:1.4}.cm-com span{display:block;font-size:12px;color:var(--text3);margin-top:2px}.cm-com a{color:#c03030;cursor:pointer}
+.cm-com.rep{margin-left:42px}.cm-com a.cm-rp{color:var(--text3);font-weight:700}
+.cm-rpbar{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:7px 12px;border-radius:12px;background:var(--bg);font-size:12.5px;color:var(--text2)}.cm-rpbar a{color:var(--text3);font-weight:700;cursor:pointer}
 .cm-new{display:flex;gap:8px;margin-top:10px}.cm-new input{flex:1;min-width:0;height:44px;border:1px solid var(--border2);border-radius:22px;padding:0 16px;font-size:16px;font-family:inherit;background:var(--white);color:var(--text)}
 .cm-new button{width:44px;height:44px;border-radius:50%;border:none;background:var(--gold);color:#fff;display:flex;align-items:center;justify-content:center}
 .cm-pf{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 16px}.cm-pf span{font-size:12.5px;color:var(--text3)}
@@ -4414,7 +4416,7 @@ function _exoVignette(e){
   const m=musImage(_musDe(e),x&&x.sec);return m?`<img src="${m}" alt="" style="object-fit:contain">`:ico('dumbbell',24);
 }
 async function cmOuvrir(id,focus){
-  const p=_commu.posts.find(x=>x.id===id);if(!p)return;_cmDetId=id;
+  const p=_commu.posts.find(x=>x.id===id);if(!p)return;_cmDetId=id;_cmRep=null;
   const manque=(_commu.likes[id]||[]).filter(c=>!_commu.profils[c]);
   if(manque.length){const {data}=await db.from('communaute_profils').select('client_id,pseudo,photo,bio,prive').in('client_id',manque);(data||[]).forEach(x=>_commu.profils[x.client_id]=x);const ph=(data||[]).map(x=>x.photo).filter(Boolean);if(ph.length)await urlsPhotos(ph);}
   let el=document.getElementById('cmDet');if(!el){el=document.createElement('div');el.id='cmDet';document.body.appendChild(el);}
@@ -4451,7 +4453,7 @@ function renderCmDet(){
       ${cmPeutCopier(p)?`<button class="btn-outline" style="margin:8px 0 0" onclick="cmCopier('${p.id}')">Copier cette séance dans mes séances</button>`:''}</div>`;
   }
   if(p.type==='repas'&&(d.items||[]).length)h+=`<div class="cd-blk"><div class="cd-h">Aliments</div>${_itemsHtml(d.items)}</div>`;
-  h+=`<div class="cd-blk"><div class="cd-h">Commentaires</div><div id="cmComs"><div class="empty-text" style="font-size:13px">Chargement…</div></div>
+  h+=`<div class="cd-blk"><div class="cd-h">Commentaires</div><div id="cmComs"><div class="empty-text" style="font-size:13px">Chargement…</div></div><div id="cmRpBar"></div>
     <div class="cm-new"><input id="cmComIn" maxlength="500" placeholder="Ajouter un commentaire" onkeydown="if(event.key==='Enter')cmComEnvoyer('${p.id}')"><button onclick="cmComEnvoyer('${p.id}')" aria-label="Envoyer">${ico('send',18)}</button></div></div>`;
   el.innerHTML=h;icoHydrate(el);cmPhotos();
   const cv=document.getElementById('cdBody');
@@ -4459,24 +4461,55 @@ function renderCmDet(){
   if(cv){dessine();if(!_musOk||!_biblio)Promise.all([musPret,loadBiblio()]).then(dessine);}
 }
 function _cdMajSocial(id){if(_cmDetId!==id)return;const p=_commu.posts.find(x=>x.id===id),el=document.getElementById('cmDet');if(!p||!el)return;const s=el.querySelector('.cd-soc'),a=el.querySelector('.cd-ac');if(!s||!a)return;const t=document.createElement('div');t.innerHTML=_cmSocial(p);s.replaceWith(t.children[0]);a.replaceWith(t.children[0]);icoHydrate(el);}
+/* Commentaires sur un seul niveau de réponses : une réponse se rattache toujours au commentaire d'origine */
+let _cmRep=null,_cmComs=[];
+function _cmComHtml(c,pid,estRep){
+  const a=_commu.profils[c.client_id]||{pseudo:'Membre'},moi=c.client_id===clientData.id;
+  return`<div class="cm-com${estRep?' rep':''}"><div class="cm-av ${estRep?'xs':'sm'}" onclick="cmProfil('${c.client_id}')">${_avatar(a)}</div><div><b>${_e(a.pseudo)}</b> ${_e(c.texte)}<span>${_quand(c.created_at)} · <a class="cm-rp" onclick="cmRepondre('${c.id}')">Répondre</a>${moi?` · <a onclick="cmComSuppr('${c.id}','${pid}')">Supprimer</a>`:` · <a class="cm-sig" onclick="cmSignaler('com','${c.id}','${c.client_id}')">Signaler</a>`}</span></div></div>`;
+}
 async function cmComCharger(id){
-  const {data}=await db.from('post_commentaires').select('*').eq('post_id',id).order('created_at',{ascending:true}).limit(200);
+  const {data}=await db.from('post_commentaires').select('*').eq('post_id',id).order('created_at',{ascending:true}).limit(300);
   const cs=data||[],manque=[...new Set(cs.map(c=>c.client_id))].filter(a=>!_commu.profils[a]);
   if(manque.length){const {data:pr}=await db.from('communaute_profils').select('client_id,pseudo,photo,bio,prive').in('client_id',manque);(pr||[]).forEach(p=>_commu.profils[p.client_id]=p);}
   {const ph=cs.map(c=>(_commu.profils[c.client_id]||{}).photo).filter(Boolean);if(ph.length)await urlsPhotos(ph);}
-  _commu.nbCom[id]=cs.length;
+  _commu.nbCom[id]=cs.length;_cmComs=cs;
   const box=document.getElementById('cmComs');if(!box)return;
-  box.innerHTML=cs.length?cs.map(c=>{const a=_commu.profils[c.client_id]||{pseudo:'Membre'};return`<div class="cm-com"><div class="cm-av sm" onclick="cmProfil('${c.client_id}')">${_avatar(a)}</div><div><b>${_e(a.pseudo)}</b> ${_e(c.texte)}<span>${_quand(c.created_at)}${c.client_id===clientData.id?` · <a onclick="cmComSuppr('${c.id}','${id}')">Supprimer</a>`:` · <a class="cm-sig" onclick="cmSignaler('com','${c.id}','${c.client_id}')">Signaler</a>`}</span></div></div>`;}).join(''):'<div class="empty-text" style="font-size:13px">Sois le premier à commenter.</div>';
+  const ids=new Set(cs.map(c=>c.id)),racines=cs.filter(c=>!c.reponse_a||!ids.has(c.reponse_a));
+  box.innerHTML=racines.length?racines.map(r=>_cmComHtml(r,id,false)+cs.filter(c=>c.reponse_a===r.id).map(c=>_cmComHtml(c,id,true)).join('')).join(''):'<div class="empty-text" style="font-size:13px">Sois le premier à commenter.</div>';
+  if(_cmRep&&!ids.has(_cmRep.id))cmRepAnnuler();
+}
+function cmRepondre(cid){
+  const c=_cmComs.find(x=>x.id===cid);if(!c)return;
+  const pseudo=(_commu.profils[c.client_id]||{pseudo:'Membre'}).pseudo;
+  _cmRep={id:c.reponse_a||c.id,pseudo};
+  const bar=document.getElementById('cmRpBar');if(bar)bar.innerHTML=`<div class="cm-rpbar"><span>Réponse à <b>${_e(pseudo)}</b></span><a onclick="cmRepAnnuler()">Annuler</a></div>`;
+  const i=document.getElementById('cmComIn');if(!i)return;
+  i.placeholder='Répondre à '+pseudo;
+  // réponse à une réponse : on mentionne la personne, la réponse reste sous le commentaire d'origine
+  if(c.reponse_a&&c.client_id!==clientData.id&&!i.value.trim())i.value='@'+pseudo+' ';
+  i.focus();
+}
+function cmRepAnnuler(){
+  _cmRep=null;const bar=document.getElementById('cmRpBar');if(bar)bar.innerHTML='';
+  const i=document.getElementById('cmComIn');if(i){i.placeholder='Ajouter un commentaire';if(/^@\S+\s*$/.test(i.value))i.value='';}
 }
 async function cmComEnvoyer(id){
-  const i=document.getElementById('cmComIn');const t=(i&&i.value||'').trim();if(!t)return;
+  const i=document.getElementById('cmComIn');const t=(i&&i.value||'').trim();if(!t||i.dataset.envoi)return;
   if(!(await monProfilCommu(true))){toast('Profil communauté indisponible, réessaie');return;}
-  i.value='';const {data:nc,error}=await db.from('post_commentaires').insert([{post_id:id,client_id:clientData.id,texte:t}]).select('id').maybeSingle();
-  if(error){i.value=t;toast('Commentaire non envoyé');return;}
+  const row={post_id:id,client_id:clientData.id,texte:t};if(_cmRep)row.reponse_a=_cmRep.id;
+  i.dataset.envoi='1';i.value='';
+  const {data:nc,error}=await db.from('post_commentaires').insert([row]).select('id').maybeSingle();
+  delete i.dataset.envoi;
+  if(error){i.value=t;toast(row.reponse_a?'Réponse non envoyée':'Commentaire non envoyé');return;}
   if(nc)notifCommu('commentaire',nc.id);
+  cmRepAnnuler();
   await cmComCharger(id);_cmMaj(id);
 }
-async function cmComSuppr(cid,pid){const {error}=await db.from('post_commentaires').delete().eq('id',cid);if(error){toast('Suppression impossible');return;}await cmComCharger(pid);_cmMaj(pid);}
+async function cmComSuppr(cid,pid){
+  const nRep=_cmComs.filter(c=>c.reponse_a===cid).length;
+  if(nRep){const ok=await fzAsk({titre:'Supprimer ce commentaire ?',texte:'Ses '+nRep+' réponse'+(nRep>1?'s':'')+' seront supprimée'+(nRep>1?'s':'')+' aussi.',boutons:[{l:'Supprimer',v:1,style:'danger'},{l:'Annuler',v:null}]});if(!ok)return;}
+  const {error}=await db.from('post_commentaires').delete().eq('id',cid);if(error){toast('Suppression impossible');return;}await cmComCharger(pid);_cmMaj(pid);
+}
 async function cmCopier(id){
   const p=_commu.posts.find(x=>x.id===id);if(!p||!cmPeutCopier(p))return;const d=p.donnees||{};
   const nom=(p.titre||'Séance').slice(0,70);
