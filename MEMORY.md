@@ -944,3 +944,8 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - 10 questions « de contexte » (`Q_CONTEXTE` : profession, motivations, programmes/régimes passés, habitudes, rapport à la nourriture…) : bloc de texte agrandi + phrase en italique. « Profession & rythme de vie » est devenue un bloc de texte.
 - Page des exclusions : titre « Les aliments que tu ne veux pas manger » + explication (le titre de section était masqué en mode une question par page).
 - Ustensiles : on coche ceux qu'on **a** (Four, Airfryer, Thermomix, Cuiseur vapeur, Blender, Gaufrier, Moule à muffins) → `extra_questions['Ustensiles disponibles']`, plus dans `allergies`. Le générateur de plan du dashboard lit cette liste ; les anciens questionnaires gardent l'ancienne lecture (ustensiles dans `allergies` = non disponibles).
+
+### 26/12/2026 — Messages programmés (dashboard)
+- Bouton horloge dans le fil (fiche → Messages, et Messagerie) : texte + date + heure → table `messages_programmes` (RLS : coach de la cliente ou admin). Bulles en pointillés « Programmés » avec modifier / annuler.
+- Envoi : tâche pg_cron n° 6 `messages-programmes` chaque minute, qui n'appelle `relances-auto` (mode `programmes`, en-tête `x-cron-secret`) que s'il y a un message dû. Réservation `attente → envoi` puis `envoye` ; `local_id` = id programmé (unique par cliente) : jamais deux envois. Fiche non active → `annule`. Notification « Ton coach t'a écrit ».
+- Migrations `20261226140000` et `20261226141000` collées ; `relances-auto` v3.

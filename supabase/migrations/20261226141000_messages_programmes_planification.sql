@@ -1,0 +1,3 @@
+-- Envoi des messages programmés : chaque minute, la fonction n'est appelée que s'il y a un message arrivé à l'heure.
+-- Pour arrêter : select cron.unschedule('messages-programmes');
+select cron.schedule('messages-programmes', '* * * * *', $$ select net.http_post(url := 'https://wsrykmutyhjxdnhnyexl.supabase.co/functions/v1/relances-auto', headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'relances_auto_cron')), body := '{"mode":"programmes"}'::jsonb, timeout_milliseconds := 60000) where exists (select 1 from public.messages_programmes where statut = 'attente' and envoyer_a <= now()) $$);

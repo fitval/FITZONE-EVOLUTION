@@ -16,6 +16,7 @@ import { clientAdmin, exigerCoach, Refus, reponseRefus } from "../_shared/securi
 //
 // Appelants :
 //   - tâche planifiée (pg_cron, toutes les heures) : en-tête x-cron-secret vérifié par relances_cron_ok ; mode « executer »
+//   - tâche planifiée (pg_cron, chaque minute s'il y a lieu) : même en-tête ; mode « programmes » (messages programmés par le coach)
 //   - coach connecté (dashboard) : { mode: "apercu" } (ce qui partirait maintenant pour ses clientes, rien n'est envoyé)
 //     ou { mode: "modeles_defaut" } (les modèles proposés au départ)
 
@@ -250,6 +251,51 @@ async function envoyer(admin: Admin, c: Record<string, unknown>, type: "relance"
   }
 }
 
+// Messages programmés par le coach (table messages_programmes) arrivés à leur heure.
+// Chaque message est d'abord « réservé » (attente → envoi) : deux passages simultanés ne l'envoient jamais deux fois ;
+// local_id = id du message programmé, unique par cliente dans messages (double garde).
+async function envoyerProgrammes(admin: Admin) {
+  const { data: dus, error } = await admin.from("messages_programmes").select("id")
+    .eq("statut", "attente").lte("envoyer_a", new Date().toISOString()).order("envoyer_a").limit(50);
+  if (error) throw new Error("Lecture des messages programmés : " + error.message);
+  let envoyes = 0, annules = 0, erreurs = 0;
+  for (const d of dus ?? []) {
+    const { data: mp } = await admin.from("messages_programmes").update({ statut: "envoi" })
+      .eq("id", d.id).eq("statut", "attente").select("id, coach_id, client_id, body").maybeSingle();
+    if (!mp) continue;   // déjà pris par un autre passage
+    const fin = (statut: string, extra: Record<string, unknown> = {}) =>
+      admin.from("messages_programmes").update({ statut, ...extra }).eq("id", mp.id);
+    try {
+      const { data: c } = await admin.from("clients").select("id, coach_id, user_id, status").eq("id", mp.client_id).maybeSingle();
+      if (!c || c.status !== "active") { await fin("annule", { erreur: "Fiche plus active au moment de l'envoi" }); annules++; continue; }
+      const { data: m, error: e1 } = await admin.from("messages").insert({
+        coach_id: mp.coach_id, client_id: mp.client_id, sender: "coach", body: mp.body, kind: "text",
+        local_id: mp.id, read_by_coach: true, read_by_client: false,
+      }).select("id").single();
+      let messageId = m?.id ?? null;
+      if (e1) {
+        if (e1.code !== "23505") throw new Error(e1.message);
+        const { data: deja } = await admin.from("messages").select("id").eq("client_id", mp.client_id).eq("local_id", mp.id).maybeSingle();
+        messageId = deja?.id ?? null;   // déjà dans le tchat : on ne renvoie pas
+      }
+      await fin("envoye", { message_id: messageId, envoye_at: new Date().toISOString() });
+      envoyes++;
+      if (!e1 && c.user_id && await accepteNotif(admin, String(c.id), "coach")) {
+        const t = String(mp.body);
+        await notifierComptes(admin, [String(c.user_id)], {
+          title: "Ton coach t'a écrit", body: t.length > 120 ? t.slice(0, 117) + "…" : t,
+          url: SITE + "client.html#coach", tag: "fz-msg", badge: true,
+        }).catch((e) => console.warn("[programmes] notification", e instanceof Error ? e.message : e));
+      }
+    } catch (e) {
+      erreurs++;
+      console.error("[programmes]", e instanceof Error ? e.message : e);
+      await fin("erreur", { erreur: "Envoi impossible : " + String(e instanceof Error ? e.message : e).slice(0, 200) });
+    }
+  }
+  return { programmes: (dus ?? []).length, envoyes, annules, erreurs };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
@@ -260,6 +306,7 @@ Deno.serve(async (req: Request) => {
     if (secret) {
       const { data: ok } = await admin.rpc("relances_cron_ok", { s: secret });
       if (ok !== true) throw new Refus(401, "Non autorisé");
+      if (corps?.mode === "programmes") return json(await envoyerProgrammes(admin));
       // Envois réels : uniquement des nombres dans la réponse (pg_net la garde quelques heures en base)
       const { details: _d, ...nombres } = await traiter(admin, corps?.mode === "executer", null);
       return json(nombres);

@@ -2514,6 +2514,12 @@ body:has(#detPage.show) .toast{bottom:54px}
 .msg-composer textarea:focus{border-color:var(--gold)}
 .msg-send{flex:0 0 auto;height:42px;padding:0 18px;border:none;border-radius:11px;background:var(--gold);color:var(--on-gold);font-size:13px;font-weight:800;font-family:var(--font);cursor:pointer}
 .msg-send:disabled{opacity:.4;cursor:not-allowed}
+.msg-prog{flex:0 0 auto;width:42px;height:42px;border:1.5px solid var(--border2);border-radius:11px;background:var(--white);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.msg-prog:hover{border-color:var(--gold);color:var(--gold)}
+.msg-out.prog{background:var(--white);color:var(--text);border:1.5px dashed var(--gold)}
+.msg-out.prog.ko{border-color:#e05252}
+.msg-out.prog .msg-t{opacity:.8;color:var(--text2)}
+.msg-out.prog .msg-t button{background:none;border:none;padding:0;margin-left:8px;font-size:10px;font-weight:800;color:var(--gold);text-decoration:underline;cursor:pointer;font-family:var(--font)}
 .msg-pill{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#e11d48;color:#fff;font-size:10px;font-weight:900;vertical-align:1px}
 .msg-retry{background:none;border:none;padding:0;margin-left:6px;font-size:10px;font-weight:800;color:inherit;text-decoration:underline;cursor:pointer;font-family:var(--font)}
 .ov-msg-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer}
@@ -18486,6 +18492,7 @@ function renderMsgTab(){
       <div class="msg-thread" id="msgThread"><div class="empty" style="margin:auto"><div class="ei"><i data-ico=message-circle></i></div><div class="et">Chargement…</div></div></div>
       <div class="msg-composer">
         <textarea id="msgInput" rows="1" placeholder="Écrire à ${prenom}…  (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)" oninput="msgGrow(this)" onkeydown="msgKey(event)"></textarea>
+        <button class="msg-prog" onclick="msgProgOuvrir()" title="Programmer l'envoi à une date et une heure">${ico('clock',18)}</button>
         <button class="msg-send" id="msgSendBtn" onclick="msgSend()">Envoyer</button>
       </div>
     </div>
@@ -18508,6 +18515,8 @@ async function msgLoad(){
   }
   _msgs=(data||[]).slice().reverse();
   _msgsMore=(data||[]).length>=MSG_PAGE;
+  await msgProgCharger(cid);
+  if(_msgsFor!==cid)return;
   _msgNonLu=null;          // ouvrir le fil = le lire
   msgPaint(true);
   msgSubscribe(cid);
@@ -18516,7 +18525,8 @@ async function msgLoad(){
 
 function msgPaint(scroll){
   const t=document.getElementById('msgThread');if(!t)return;
-  if(!_msgs.length){
+  const prog=_msgProgFor===(_msgCli&&_msgCli.id)?_msgProg:[];
+  if(!_msgs.length&&!prog.length){
     t.innerHTML=`<div class="empty" style="margin:auto"><div class="ei"><i data-ico=message-circle></i></div><div class="et">Aucun message</div><div class="es">Écris le premier message ci-dessous.</div></div>`;
     return;
   }
@@ -18534,6 +18544,15 @@ function msgPaint(scroll){
     else etat=msgTime(m.created_at)+(mine&&m.read_by_client?' · lu':'');
     h+=`<div class="msg-b ${cls}">${tag}${corps}<div class="msg-t">${etat}</div></div>`;
   });
+  if(prog.length){
+    h+=`<div class="msg-day">Programmés</div>`;
+    prog.forEach(m=>{
+      const ko=m.statut==='erreur'||m.statut==='annule';
+      const etat=m.statut==='envoi'?'Envoi en cours…':ko?esc(m.erreur||'Non envoyé')+`<button onclick="msgProgSuppr('${m.id}')">retirer</button>`
+        :`${ico('clock',11)} ${esc(msgProgQuand(m.envoyer_a))}<button onclick="msgProgOuvrir('${m.id}')">modifier</button><button onclick="msgProgSuppr('${m.id}')">annuler</button>`;
+      h+=`<div class="msg-b msg-out prog${ko?' ko':''}">${esc(m.body)}<div class="msg-t">${etat}</div></div>`;
+    });
+  }
   t.innerHTML=h;
   if(scroll!==false)t.scrollTop=t.scrollHeight;
   const ub=document.getElementById('msgUnreadBtn');
@@ -18564,6 +18583,65 @@ function msgGrow(el){el.style.height='auto';el.style.height=Math.min(el.scrollHe
 function msgKey(e){
   if(fzIsMobile())return;   // téléphone : « retour » va à la ligne, on envoie avec le bouton
   if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();msgSend();}
+}
+
+/* ── Messages programmés : envoyés automatiquement à la date et l'heure choisies (relances-auto, chaque minute) ── */
+let _msgProg=[],_msgProgFor=null;
+async function msgProgCharger(cid){
+  const{data,error}=await db.from('messages_programmes').select('id,body,envoyer_a,statut,erreur').eq('client_id',cid).neq('statut','envoye').order('envoyer_a',{ascending:true}).limit(100);
+  if(error){console.warn('[PROG]',error.message);return;}
+  _msgProg=data||[];_msgProgFor=cid;
+}
+function msgProgQuand(ts){
+  const d=new Date(ts);if(isNaN(d))return'';
+  return d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+}
+function _msgProgLocal(d){const p=n=>String(n).padStart(2,'0');return{j:`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,h:`${p(d.getHours())}:${p(d.getMinutes())}`};}
+// id : modifier un message déjà programmé ; sinon le texte en cours d'écriture est repris
+function msgProgOuvrir(id){
+  if(!_msgCli)return;
+  const ex=id?_msgProg.find(m=>m.id===id):null;
+  const inp=document.getElementById('msgInput');
+  const texte=ex?ex.body:(inp?inp.value:'');
+  let d;if(ex)d=new Date(ex.envoyer_a);else{d=new Date();d.setDate(d.getDate()+1);d.setHours(9,0,0,0);}
+  const v=_msgProgLocal(d),min=_msgProgLocal(new Date()).j;
+  openModal(`<div class="modal" style="max-width:480px" onclick="event.stopPropagation()"><div class="mh"><div class="mt">${ex?'Modifier le message programmé':'Programmer un message'}</div><button class="mc" onclick="closeModal()">${ico('x')}</button></div>
+    <div class="mb">
+      <div class="fg"><label class="fl">Message à ${esc(_msgCli.first_name||'ton client')}</label><textarea class="fi" id="mpTexte" rows="5" style="resize:vertical;min-height:110px">${esc(texte)}</textarea></div>
+      <div style="display:flex;gap:10px"><div class="fg" style="flex:1"><label class="fl">Date</label><input class="fi" type="date" id="mpJour" min="${min}" value="${v.j}"></div>
+      <div class="fg" style="flex:1"><label class="fl">Heure</label><input class="fi" type="time" id="mpHeure" value="${v.h}"></div></div>
+      <div style="font-size:12px;color:var(--text3);line-height:1.5">Le message part tout seul à l'heure choisie (heure de ton appareil), comme si tu l'envoyais toi-même, avec la notification sur son téléphone. Tu n'as pas besoin d'être connecté.</div>
+      <div id="mpErr" style="color:#c0362c;font-size:12.5px;margin-top:8px"></div>
+    </div>
+    <div class="mf"><button class="btn btn-ghost" onclick="closeModal()">Annuler</button><button class="btn btn-gold" id="mpOk" onclick="msgProgValider(${ex?`'${ex.id}'`:'null'})">Valider</button></div></div>`);
+  setTimeout(()=>document.getElementById('mpTexte')?.focus(),50);
+}
+async function msgProgValider(id){
+  const err=t=>{const e=document.getElementById('mpErr');if(e)e.textContent=t;};
+  const body=(document.getElementById('mpTexte')?.value||'').trim();
+  const j=document.getElementById('mpJour')?.value,h=document.getElementById('mpHeure')?.value;
+  if(!body)return err('Écris le message.');
+  if(!j||!h)return err('Choisis la date et l\'heure.');
+  const quand=new Date(j+'T'+h);
+  if(isNaN(quand))return err('Date ou heure invalide.');
+  if(quand.getTime()<Date.now()+60000)return err('Choisis une heure dans le futur (au moins dans une minute).');
+  const btn=document.getElementById('mpOk');if(btn){if(btn.disabled)return;btn.disabled=true;}
+  const cli=_msgCli;
+  const row={body,envoyer_a:quand.toISOString()};
+  const r=id?await db.from('messages_programmes').update(row).eq('id',id).eq('statut','attente').select('id').maybeSingle()
+            :await db.from('messages_programmes').insert([{...row,coach_id:currentCoach.id,client_id:cli.id}]).select('id').maybeSingle();
+  if(r.error||!r.data){if(btn)btn.disabled=false;return err(r.error?errFr(r.error):'Ce message est déjà parti ou en cours d\'envoi.');}
+  closeModal();
+  if(!id){const inp=document.getElementById('msgInput');if(inp&&inp.value.trim()===body){inp.value='';msgGrow(inp);}}
+  toast('Message programmé '+msgProgQuand(row.envoyer_a));
+  if(_msgCli&&_msgCli.id===cli.id){await msgProgCharger(cli.id);msgPaint();}
+}
+async function msgProgSuppr(id){
+  const m=_msgProg.find(x=>x.id===id);if(!m)return;
+  if(m.statut==='attente'&&!await fzConfirm('Annuler ce message programmé ?\n\nIl ne sera pas envoyé.',{ok:'Annuler le message',annuler:'Garder'}))return;
+  const{error}=await db.from('messages_programmes').delete().eq('id',id).neq('statut','envoi');
+  if(error){toast('Suppression impossible : '+errFr(error));return;}
+  _msgProg=_msgProg.filter(x=>x.id!==id);msgPaint(false);
 }
 
 async function msgSend(){
@@ -18623,6 +18701,7 @@ function msgSubscribe(cid){
       const i=n.local_id?_msgs.findIndex(m=>m.local_id===n.local_id):-1;
       if(i>=0)_msgs[i]={...n};
       else if(!_msgs.some(m=>m.id===n.id))_msgs.push(n);
+      if(n.local_id)_msgProg=_msgProg.filter(m=>m.id!==n.local_id);   // message programmé : il vient de partir
       _msgs.sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
       msgPaint();
       if(n.sender==='client')msgMarkRead();
@@ -18784,6 +18863,7 @@ function mxPaintConv(c){
       <div class="msg-thread" id="msgThread"><div class="empty" style="margin:auto"><div class="et">Chargement…</div></div></div>
       <div class="msg-composer">
         <textarea id="msgInput" rows="1" placeholder="Écrire à ${prenom}…" oninput="msgGrow(this)" onkeydown="msgKey(event)"></textarea>
+        <button class="msg-prog" onclick="msgProgOuvrir()" title="Programmer l'envoi à une date et une heure">${ico('clock',18)}</button>
         <button class="msg-send" id="msgSendBtn" onclick="msgSend()">Envoyer</button>
       </div>
     </div>`;
