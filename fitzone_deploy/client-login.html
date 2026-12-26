@@ -387,6 +387,13 @@ async function ensureSession() {
     const { data } = await db.auth.setSession({ access_token: at, refresh_token: rt });
     if (data && data.session) return data.session;
   }
+  // Lien d'invitation direct (?th=) : le jeton n'est échangé qu'ici, au moment d'enregistrer le mot de passe
+  const th = new URLSearchParams(window.location.search).get('th');
+  if (th) {
+    const { data, error } = await db.auth.verifyOtp({ token_hash: th, type: 'recovery' });
+    if (data && data.session) return data.session;
+    if (error) console.warn('[verifyOtp]', error.message);
+  }
   const code = new URLSearchParams(window.location.search).get('code');
   if (code) {
     try { const { data } = await db.auth.exchangeCodeForSession(code); if (data && data.session) return data.session; } catch (e) { console.warn('[exchangeCodeForSession]', e); }
@@ -399,7 +406,8 @@ const hashParams = new URLSearchParams(window.location.hash.substring(1));
 const urlParams = new URLSearchParams(window.location.search);
 const hasHashTokens = !!hashParams.get('access_token');
 const hasPkceCode = !!urlParams.get('code');
-const isRecovery = hashParams.get('type') === 'recovery' || urlParams.get('type') === 'recovery' || urlParams.get('mode') === 'reset' || hasHashTokens || hasPkceCode;
+const hasTokenHash = !!urlParams.get('th');
+const isRecovery = hashParams.get('type') === 'recovery' || urlParams.get('type') === 'recovery' || urlParams.get('mode') === 'reset' || hasHashTokens || hasPkceCode || hasTokenHash;
 
 // Supabase fires an auth event when the recovery session is established
 db.auth.onAuthStateChange((event) => {
@@ -411,7 +419,8 @@ db.auth.onAuthStateChange((event) => {
 if (isRecovery) {
   showView('newpw');
   // Tente d'établir la session immédiatement (force la SDK + fallback manuel)
-  setTimeout(async () => {
+  // Avec ?th=, on n'échange rien au chargement : la cliente choisit d'abord son mot de passe
+  if (!hasTokenHash) setTimeout(async () => {
     const s = await ensureSession();
     if (!s) {
       showError('newpw-error', "Lien invalide ou expiré. Demande à ton coach de te renvoyer un lien d'invitation.");
@@ -556,7 +565,7 @@ async function doNewPassword() {
     // Le mdp est probablement déjà set ailleurs (autre onglet, autre tap, etc.) → bascule sur la page login.
     const c = document.getElementById('newpw-error');
     if (c) {
-      c.innerHTML = "Ton lien d'invitation a déjà été utilisé. Si tu as déjà défini ton mot de passe, connecte-toi normalement ci-dessous.<br><button type='button' onclick=\"_goToLoginFromNewpw('"+(emailHint||'').replace(/'/g,"&#39;")+"')\" style=\"margin-top:10px;padding:10px 18px;background:linear-gradient(135deg,#b8882a,#e8b84a);color:#1a1916;font-weight:800;font-size:13px;border:none;border-radius:10px;cursor:pointer\">Se connecter avec mon mot de passe</button>";
+      c.innerHTML = "Ce lien a déjà servi ou a expiré. Si tu as déjà défini ton mot de passe, connecte-toi ci-dessous. Sinon, demande à ton coach de te renvoyer l'invitation.<br><button type='button' onclick=\"_goToLoginFromNewpw('"+(emailHint||'').replace(/'/g,"&#39;")+"')\" style=\"margin-top:10px;padding:10px 18px;background:linear-gradient(135deg,#b8882a,#e8b84a);color:#1a1916;font-weight:800;font-size:13px;border:none;border-radius:10px;cursor:pointer\">Se connecter avec mon mot de passe</button>";
       c.classList.add('show');
     }
   };
