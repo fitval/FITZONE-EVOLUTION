@@ -129,7 +129,9 @@ Deno.serve(async (req: Request) => {
       console.error("inscription-light lien :", errLien?.message);
       return json(REPONSE_OK);
     }
-    const url = `${Deno.env.get("SUPABASE_URL")}/auth/v1/verify?token=${lien.properties.hashed_token}&type=recovery&redirect_to=${encodeURIComponent(CLIENT_LOGIN_BASE + "?mode=reset")}`;
+    // Le lien mène à la page, pas à /auth/v1/verify : les antivirus de messagerie « ouvrent » les liens et consommaient
+    // le jeton (usage unique) avant la cliente. La page ne l'échange qu'à l'enregistrement du mot de passe.
+    const url = `${CLIENT_LOGIN_BASE}?mode=reset&th=${encodeURIComponent(lien.properties.hashed_token)}`;
     const prenomHtml = prenom.replace(/[<>&"']/g, "");
     const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif;max-width:520px;margin:0 auto;padding:32px 20px;background:#f8f7f3">
       <div style="text-align:center;margin-bottom:28px">

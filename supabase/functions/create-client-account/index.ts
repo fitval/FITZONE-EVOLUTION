@@ -104,7 +104,9 @@ Deno.serve(async (req: Request) => {
         { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-    const passwordUrl = `${supabaseUrl}/auth/v1/verify?token=${linkData.properties.hashed_token}&type=recovery&redirect_to=${encodeURIComponent(CLIENT_LOGIN_BASE + '?mode=reset')}`;
+    // Le lien mène à la page, pas à /auth/v1/verify : les antivirus de messagerie « ouvrent » les liens et consommaient
+    // le jeton (usage unique) avant la cliente. La page ne l'échange qu'à l'enregistrement du mot de passe.
+    const passwordUrl = `${CLIENT_LOGIN_BASE}?mode=reset&th=${encodeURIComponent(linkData.properties.hashed_token)}`;
 
     const coachLine = coach_name ? ` par ${coach_name}` : "";
     const subject = has_contract

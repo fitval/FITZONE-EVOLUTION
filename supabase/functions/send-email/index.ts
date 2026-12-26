@@ -108,7 +108,12 @@ Deno.serve(async (req: Request) => {
     const props = data.properties;
     // Add ?mode=reset to redirect_to so the page knows to show reset form
     const redirectWithMode = redirect_to ? (redirect_to + (redirect_to.includes('?') ? '&' : '?') + 'mode=reset') : '';
-    const confirmUrl = `${supabaseUrl}/auth/v1/verify?token=${props.hashed_token}&type=${linkType}&redirect_to=${encodeURIComponent(redirectWithMode)}`;
+    // Espace cliente : lien direct vers la page (jeton échangé seulement à l'enregistrement du mot de passe),
+    // pour que les antivirus de messagerie qui « ouvrent » les liens ne le consomment pas.
+    const versClient = linkType === "recovery" && /\/client-login(\.html)?(\?|$)/.test(String(redirect_to || ""));
+    const confirmUrl = versClient
+      ? `${redirectWithMode}&th=${encodeURIComponent(props.hashed_token)}`
+      : `${supabaseUrl}/auth/v1/verify?token=${props.hashed_token}&type=${linkType}&redirect_to=${encodeURIComponent(redirectWithMode)}`;
 
     // Email templates
     const baseStyle = `

@@ -934,3 +934,8 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 ### 23/12/2026 — Base d'aliments nettoyée + réponses aux commentaires (communauté)
 - Aliments : familles (`source`) corrigées et 5 doublons supprimés (migrations `20261223120000` et `20261223121000`, collées). Restent à corriger les fiches saisies à la portion (Oeuf, Jambon (60g), raclette, Leerdamer, Wasa…).
 - Communauté : `post_commentaires.reponse_a` (un seul niveau, cascade à la suppression), règle d'ajout + `reponse_valide()` (migration `20261223130000`, collée et vérifiée). App : lien « Répondre », réponses en retrait sous l'origine, « @pseudo » pour répondre à une réponse. `push` v11 : « X a répondu à ton commentaire » à l'auteur du commentaire d'origine.
+
+### 26/12/2026 — Liens d'invitation cliente consommés par les antivirus de messagerie
+- Cause : le mail pointait vers `/auth/v1/verify` (jeton à usage unique) ; les antivirus qui « ouvrent » les liens le consommaient avant la cliente (constaté : lien utilisé 8 s après l'envoi).
+- Règle : le mail pointe vers `client-login.html?mode=reset&th=<hashed_token>` ; la page n'appelle `verifyOtp({token_hash,type:'recovery'})` qu'au clic « Définir mon mot de passe ». Anciens liens toujours acceptés.
+- Fonctions redéployées (`--no-verify-jwt`, réglage inchangé) : `create-client-account` v22, `send-email` v18 (seulement si `redirect_to` vise client-login), `inscription-light` v5. Le lien coach (`login.html`) n'a pas changé.
