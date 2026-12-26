@@ -462,7 +462,7 @@ body:has(#detPage.show) .toast{bottom:54px}
 .gs-step em{font-size:10px;font-weight:700;color:var(--text3);font-style:normal;padding:0 7px;border-right:1.5px solid var(--border2);text-transform:uppercase;letter-spacing:.5px}
 /* recherche d'aliment dans une cellule vide */
 .gs-find{position:relative}
-.gs-menu{position:fixed;z-index:9999;background:var(--white);border:1.5px solid var(--gold);border-radius:8px;box-shadow:var(--shadow-md);overflow-y:auto;max-height:260px;font-size:12px;min-width:230px}
+.gs-menu{position:fixed;z-index:9999;background:var(--white);border:1.5px solid var(--gold);border-radius:8px;box-shadow:var(--shadow-md);overflow-y:auto;overscroll-behavior:contain;max-height:260px;font-size:12px;min-width:230px}
 .gs-menu div{padding:6px 10px;cursor:pointer;text-align:left;white-space:nowrap;display:flex;gap:8px;align-items:center}
 .gs-menu div:hover{background:var(--gold-pale)}
 .gs-menu div small{color:var(--text3);margin-left:auto;font-size:10px}
@@ -5688,7 +5688,7 @@ function roadNutOpen(inp){
   m.style.top=(r.bottom+m.offsetHeight>window.innerHeight-8?r.top-m.offsetHeight-2:r.bottom+2)+'px';
   _roadNutMenu=m;
 }
-document.addEventListener('scroll',roadNutClose,true);
+document.addEventListener('scroll',e=>{if(_roadNutMenu&&_roadNutMenu.contains(e.target))return;roadNutClose();},true);
 window.addEventListener('resize',roadNutClose);
 // Copy-paste state
 let roadCopy=null; // {row, field, value}
@@ -8579,7 +8579,8 @@ function pfSheetQte(ri,ai,v){
 // Menu de recherche d'aliment ouvert depuis une cellule ALIMENTS
 let _pfMenu=null;
 function pfMenuClose(){if(_pfMenu){_pfMenu.remove();_pfMenu=null;}}
-document.addEventListener('scroll',pfMenuClose,true);
+// Faire défiler la liste elle-même ne la ferme pas (seulement un défilement de la page)
+document.addEventListener('scroll',e=>{if(_pfMenu&&_pfMenu.contains(e.target))return;pfMenuClose();},true);
 window.addEventListener('resize',pfMenuClose);
 function pfSheetFind(inp,ri,ai){
   pfMenuClose();
@@ -8587,6 +8588,7 @@ function pfSheetFind(inp,ri,ai){
   if(pfAlimScope()!=='base'&&pfNeedScan(()=>pfSheetFind(inp,ri,ai)))return;
   const pool=pfAlimPool(q);
   const m=document.createElement('div');m.className='gs-menu';
+  m.addEventListener('mousedown',ev=>ev.preventDefault());   // barre de défilement : le champ garde le focus, la liste reste ouverte
   if(!pool.length&&!q){
     const d=document.createElement('div');d.innerHTML='<span>Aucun aliment</span>';m.appendChild(d);
   }
