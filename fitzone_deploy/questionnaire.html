@@ -205,7 +205,7 @@ body {
 
 .form-textarea {
   resize: vertical;
-  min-height: 96px;
+  min-height: 120px;
   line-height: 1.6;
 }
 
@@ -324,6 +324,11 @@ body {
 
 /* ===== EXCLUSIONS ===== */
 .excl-section { margin-bottom: 20px; }
+.excl-intro { margin-bottom: 16px; }
+.excl-intro b { display: block; font-size: 17px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+.excl-intro span { display: block; font-size: 13.5px; color: var(--text2); line-height: 1.5; }
+.form-textarea.ctx { min-height: 170px; }
+.form-ctx { font-size: 13px; font-style: italic; color: var(--text2); line-height: 1.5; margin: -2px 0 10px; }
 
 .excl-section-header {
   font-size: 11px;
@@ -365,6 +370,7 @@ body {
 }
 
 .excl-chip[data-auto="true"] { opacity: 0.7; }
+.excl-chip[data-ust].selected { background: #fbf5e6; border-color: #c49a2a; color: #8a6a1a; font-weight: 700; }
 
 /* ===== SECTION DIVIDER ===== */
 .section-divider {
@@ -663,7 +669,7 @@ body.pg-mode .form-input, body.pg-mode .form-select, body.pg-mode .form-textarea
       <div class="form-group">
         <label class="form-label">Profession & rythme de vie</label>
         <div class="form-hint">Sédentaire, actif, travail de nuit, horaires variables…</div>
-        <input type="text" class="form-input" id="profession" placeholder="Ex : Infirmière en 3×8, bureau sédentaire…">
+        <textarea class="form-textarea" id="profession" placeholder="Ex : Infirmière en 3×8, je marche beaucoup au travail, je rentre tard 2 soirs par semaine, 2 enfants à gérer le matin…"></textarea>
       </div>
 
       <div class="form-group">
@@ -917,6 +923,7 @@ body.pg-mode .form-input, body.pg-mode .form-select, body.pg-mode .form-textarea
       <div class="section-heading">Exclusions alimentaires</div>
 
       <div class="excl-section" data-fid="exclSection_viandes">
+        <div class="excl-intro"><b>Les aliments que tu ne veux pas manger</b><span>Touche les aliments que tu ne manges pas : allergie, intolérance, ou simplement parce que tu n'aimes pas. Ils ne seront pas dans ton plan alimentaire. Si tu manges de tout, ne touche rien et passe à la suite.</span></div>
         <div class="excl-section-header">🥩 Viandes & Volailles</div>
         <div class="excl-grid">
           <div class="excl-chip" data-excl="Bœuf" onclick="toggleExcl(this)">🐄 Bœuf</div>
@@ -981,13 +988,15 @@ body.pg-mode .form-input, body.pg-mode .form-select, body.pg-mode .form-textarea
       </div>
 
       <div class="excl-section" data-fid="exclSection_ustensiles">
-        <div class="excl-section-header">🍳 Ustensiles</div>
+        <div class="excl-intro"><b>Les ustensiles que tu as</b><span>Touche ceux que tu as dans ta cuisine : les recettes de ton plan seront adaptées à ton équipement.</span></div>
         <div class="excl-grid">
-          <div class="excl-chip" data-excl="Four" onclick="toggleExcl(this)">🔥 Four</div>
-          <div class="excl-chip" data-excl="Vapeur" onclick="toggleExcl(this)">♨️ Vapeur</div>
-          <div class="excl-chip" data-excl="Mixeur/blender" onclick="toggleExcl(this)">🫙 Mixeur</div>
-          <div class="excl-chip" data-excl="Gaufrier" onclick="toggleExcl(this)">🧇 Gaufrier</div>
-          <div class="excl-chip" data-excl="Moule à muffins" onclick="toggleExcl(this)">🧁 Moule muffins</div>
+          <div class="excl-chip" data-ust="Four" onclick="toggleUst(this)">🔥 Four</div>
+          <div class="excl-chip" data-ust="Airfryer" onclick="toggleUst(this)">🍟 Airfryer</div>
+          <div class="excl-chip" data-ust="Thermomix" onclick="toggleUst(this)">🥘 Thermomix</div>
+          <div class="excl-chip" data-ust="Cuiseur vapeur" onclick="toggleUst(this)">♨️ Cuiseur vapeur</div>
+          <div class="excl-chip" data-ust="Blender" onclick="toggleUst(this)">🫙 Mixeur / blender</div>
+          <div class="excl-chip" data-ust="Moule à gaufre" onclick="toggleUst(this)">🧇 Gaufrier</div>
+          <div class="excl-chip" data-ust="Moule à muffin" onclick="toggleUst(this)">🧁 Moule à muffins</div>
         </div>
       </div>
     </div>
@@ -1114,6 +1123,28 @@ let clientData = null;
 let selectedValues = {};
 let selectedDays = [];
 let selectedExclusions = [];
+// Ustensiles que la personne A (avant le 26/12/2026 : rangés à tort dans les exclusions)
+let selectedUstensiles = [];
+const UST_ANCIENS = ['Four', 'Vapeur', 'Mixeur/blender', 'Gaufrier', 'Moule à muffins'];
+function toggleUst(el) {
+  el.classList.toggle('selected');
+  const v = el.dataset.ust;
+  selectedUstensiles = el.classList.contains('selected') ? [...new Set([...selectedUstensiles, v])] : selectedUstensiles.filter(x => x !== v);
+  sauverBrouillon();
+}
+// Questions où le contexte compte : bloc plus grand + phrase d'encouragement
+const Q_CONTEXTE = ['profession', 'motivationDetail', 'whyFitzone', 'previousProgram', 'previousDiet', 'mealHabits', 'favoriteFoods', 'foodRelationship', 'dietVariations', 'extraInfo'];
+function blocsContexte() {
+  Q_CONTEXTE.forEach(id => {
+    const t = document.getElementById(id);
+    if (!t || t.classList.contains('ctx')) return;
+    t.classList.add('ctx');
+    const d = document.createElement('div'); d.className = 'form-ctx';
+    d.textContent = "Plus tu donnes de contexte, plus on pourra être précis dès le départ sur ce qu'on mettra en place pour ton objectif.";
+    t.before(d);
+  });
+}
+document.addEventListener('DOMContentLoaded', blocsContexte);
 // qid -> [{base64, name, mime}] avant upload, puis URLs après submit
 window._qPhotos = {};
 
@@ -1185,7 +1216,7 @@ function sauverBrouillon() {
         champs[el.id] = (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value;
       });
       localStorage.setItem(BROUILLON_CLE, JSON.stringify({
-        t: Date.now(), step: currentStep, page: pageIdx, champs, selectedValues, selectedDays, selectedExclusions
+        t: Date.now(), step: currentStep, page: pageIdx, champs, selectedValues, selectedDays, selectedExclusions, selectedUstensiles
       }));
     } catch (e) { /* stockage plein ou indisponible : pas de brouillon */ }
   }, 400);
@@ -1211,8 +1242,12 @@ function restaurerBrouillon() {
     const el = document.querySelector(`[onclick="toggleDay(this,'${d}')"]`);
     if (el && !el.classList.contains('selected')) el.click();
   });
+  if (Array.isArray(b.selectedUstensiles)) {
+    selectedUstensiles = b.selectedUstensiles.slice();
+    document.querySelectorAll('[data-ust]').forEach(el => el.classList.toggle('selected', selectedUstensiles.includes(el.dataset.ust)));
+  }
   if (Array.isArray(b.selectedExclusions)) {
-    selectedExclusions = b.selectedExclusions.slice();
+    selectedExclusions = b.selectedExclusions.filter(e => !UST_ANCIENS.includes(e));
     document.querySelectorAll('[data-excl]').forEach(el => el.classList.toggle('selected', selectedExclusions.includes(el.dataset.excl)));
   }
   const step = Math.min(Math.max(parseInt(b.step) || 1, 1), TOTAL_STEPS);
@@ -1768,7 +1803,7 @@ async function submitForm() {
     sleep_quality: selectedValues['sleepQuality'] === 'yes',
     allergies: selectedExclusions,
     extra_info: document.getElementById('extraInfo').value || null,
-    extra_questions: Object.assign({}, collectExtraAnswers(), collectCustomAnswers()),
+    extra_questions: Object.assign({}, collectExtraAnswers(), collectCustomAnswers(), selectedUstensiles.length ? { 'Ustensiles disponibles': selectedUstensiles.slice() } : {}),
     submitted_at: new Date().toISOString(),
   };
   // Validation required extras + custom questions (incluant questions photo : au moins 1 photo si required)
@@ -2013,7 +2048,8 @@ function buildRecap() {
   document.getElementById('recapNutrition').innerHTML =
     ri('Régime', dietMap[selectedValues['dietType']]) +
     ri('Repas/jour', selectedValues['mealsPerDay']) +
-    riFull('Exclusions (' + selectedExclusions.length + ')', selectedExclusions.join(', ') || 'Aucune');
+    riFull('Exclusions (' + selectedExclusions.length + ')', selectedExclusions.join(', ') || 'Aucune') +
+    riFull('Ustensiles', selectedUstensiles.join(', ') || 'Aucun');
 }
 </script>
 </body>

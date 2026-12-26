@@ -939,3 +939,8 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - Cause : le mail pointait vers `/auth/v1/verify` (jeton à usage unique) ; les antivirus qui « ouvrent » les liens le consommaient avant la cliente (constaté : lien utilisé 8 s après l'envoi).
 - Règle : le mail pointe vers `client-login.html?mode=reset&th=<hashed_token>` ; la page n'appelle `verifyOtp({token_hash,type:'recovery'})` qu'au clic « Définir mon mot de passe ». Anciens liens toujours acceptés.
 - Fonctions redéployées (`--no-verify-jwt`, réglage inchangé) : `create-client-account` v22, `send-email` v18 (seulement si `redirect_to` vise client-login), `inscription-light` v5. Le lien coach (`login.html`) n'a pas changé.
+
+### 26/12/2026 — Questionnaire d'intégration : blocs de contexte, exclusions et ustensiles
+- 10 questions « de contexte » (`Q_CONTEXTE` : profession, motivations, programmes/régimes passés, habitudes, rapport à la nourriture…) : bloc de texte agrandi + phrase en italique. « Profession & rythme de vie » est devenue un bloc de texte.
+- Page des exclusions : titre « Les aliments que tu ne veux pas manger » + explication (le titre de section était masqué en mode une question par page).
+- Ustensiles : on coche ceux qu'on **a** (Four, Airfryer, Thermomix, Cuiseur vapeur, Blender, Gaufrier, Moule à muffins) → `extra_questions['Ustensiles disponibles']`, plus dans `allergies`. Le générateur de plan du dashboard lit cette liste ; les anciens questionnaires gardent l'ancienne lecture (ustensiles dans `allergies` = non disponibles).

@@ -12712,7 +12712,9 @@ function openGenPlanModal(){
   document.getElementById('gpPrefs').value=[gq.favorite_foods||'',gq.meal_habits||''].filter(Boolean).join('\n');
   // Equipment: invert (items NOT excluded = available)
   const allEquip=['Four','Cuiseur vapeur','Blender','Poêle','Casserole'];
-  const available=allEquip.filter(e=>!equipFromQ.includes(e));
+  // Depuis le 26/12/2026 le questionnaire demande les ustensiles que la cliente A (extra_questions)
+  const ustQ=(gq.extra_questions||{})['Ustensiles disponibles'];
+  const available=Array.isArray(ustQ)?[...ustQ,'Poêle','Casserole']:allEquip.filter(e=>!equipFromQ.includes(e));
   document.getElementById('gpEquip').value=available.join(', ');
   // Day count + names (reset to 7 jours par défaut)
   document.getElementById('gpDaysCount').value='7';
