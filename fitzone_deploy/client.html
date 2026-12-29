@@ -5649,6 +5649,15 @@ const RM_PHASE_STRONG={
   'Health-Focus':'rgba(34,197,94,.36)','Diet Break':'rgba(30,58,138,.38)','Priming':'rgba(204,153,66,.45)',
   'Reverse Diet':'rgba(31,41,55,.36)','Peak Week':'rgba(168,60,255,.40)'
 };
+// Liens cliquables dans un texte DÉJÀ échappé (les guillemets le sont : rien ne peut sortir de l'attribut href)
+function liensClic(h){
+  return String(h).replace(/\b((?:https?:\/\/|www\.)[^\s<"']+)/gi,u=>{
+    const fin=(u.match(/(?:[.,;:!?)\]]|&quot;|&#39;)+$/)||[''])[0],url=u.slice(0,u.length-fin.length);
+    if(!url)return u;
+    const href=/^www\./i.test(url)?'https://'+url:url;
+    return`<a href="${href}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="color:inherit;text-decoration:underline;word-break:break-all">${url}</a>${fin}`;
+  });
+}
 function rmEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 // Semaine N à partir du lundi de la semaine contenant start_date (identique au coach)
 function rmWeekRange(startDate,idx){
@@ -12381,7 +12390,7 @@ function chatPaint(scroll){
     const mine=m.sender==='client';
     // 'auto' = règle automatique : le client le voit comme un message du coach (voulu)
     const cls=mine?('chat-out'+(m._pending?' pending':'')+(m._failed?' failed':'')):'chat-in';
-    const corps=m.kind==='text'?rmEsc(m.body||''):`<span style="display:inline-flex;align-items:center;gap:6px">${ico('paperclip',15)}${rmEsc((m.attachment_meta&&m.attachment_meta.name)||'Pièce jointe')}</span>`;
+    const corps=m.kind==='text'?liensClic(rmEsc(m.body||'')):`<span style="display:inline-flex;align-items:center;gap:6px">${ico('paperclip',15)}${rmEsc((m.attachment_meta&&m.attachment_meta.name)||'Pièce jointe')}</span>`;
     let etat;
     if(m._failed)etat=`Non envoyé<button class="chat-retry" onclick="chatRetry('${m.local_id}')">réessayer</button>`;
     else if(m._pending)etat='Envoi…';

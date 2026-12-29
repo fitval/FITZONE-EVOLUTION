@@ -13608,6 +13608,15 @@ async function mdComs(id,btn){
 }
 /*/MODO*/
 
+// Liens cliquables dans un texte DÉJÀ échappé (les guillemets le sont : rien ne peut sortir de l'attribut href)
+function liensClic(h){
+  return String(h).replace(/\b((?:https?:\/\/|www\.)[^\s<"']+)/gi,u=>{
+    const fin=(u.match(/(?:[.,;:!?)\]]|&quot;|&#39;)+$/)||[''])[0],url=u.slice(0,u.length-fin.length);
+    if(!url)return u;
+    const href=/^www\./i.test(url)?'https://'+url:url;
+    return`<a href="${href}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="color:inherit;text-decoration:underline;word-break:break-all">${url}</a>${fin}`;
+  });
+}
 function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
 /* Fibres : null / vide = inconnu. fibN → nombre (0 si inconnu, pour les sommes),
    fibQ → fibres pour la quantité (null si inconnu), fibTxt → « — », « 2,5 » ou « 12 ». */
@@ -18539,7 +18548,7 @@ function msgPaint(scroll){
     const mine=m.sender!=='client';
     const cls=mine?('msg-out'+(m._pending?' pending':'')+(m._failed?' failed':'')):'msg-in';
     const tag=m.sender==='auto'?`<span class="msg-tag" title="Envoyé par une règle automatique — le client le voit comme un message de ta part">auto</span>`:'';
-    let corps=m.kind==='text'?esc(m.body||''):`${ico('file-text',13)} ${esc((m.attachment_meta&&m.attachment_meta.name)||'Pièce jointe')}`;
+    let corps=m.kind==='text'?liensClic(esc(m.body||'')):`${ico('file-text',13)} ${esc((m.attachment_meta&&m.attachment_meta.name)||'Pièce jointe')}`;
     let etat;
     if(m._failed)etat=`Non envoyé<button class="msg-retry" onclick="msgRetry('${m.local_id}')">réessayer</button>`;
     else if(m._pending)etat='Envoi…';
@@ -18552,7 +18561,7 @@ function msgPaint(scroll){
       const ko=m.statut==='erreur'||m.statut==='annule';
       const etat=m.statut==='envoi'?'Envoi en cours…':ko?esc(m.erreur||'Non envoyé')+`<button onclick="msgProgSuppr('${m.id}')">retirer</button>`
         :`${ico('clock',11)} ${esc(msgProgQuand(m.envoyer_a))}<button onclick="msgProgOuvrir('${m.id}')">modifier</button><button onclick="msgProgSuppr('${m.id}')">annuler</button>`;
-      h+=`<div class="msg-b msg-out prog${ko?' ko':''}">${esc(m.body)}<div class="msg-t">${etat}</div></div>`;
+      h+=`<div class="msg-b msg-out prog${ko?' ko':''}">${liensClic(esc(m.body))}<div class="msg-t">${etat}</div></div>`;
     });
   }
   t.innerHTML=h;
