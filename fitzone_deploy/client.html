@@ -4803,7 +4803,7 @@ async function notifPref(k,v){
 /* ===== APPLE SANTÉ (raccourci iPhone) =====
    L'app web n'a pas accès à Apple Santé : un raccourci iPhone lit pas / poids / sommeil et les envoie chaque soir
    à la fonction sante-import avec une clé propre à la cliente (affichée une seule fois, seule son empreinte est gardée). */
-const RACCOURCI_SANTE='';   // lien iCloud du raccourci « FITZONE Santé » (à renseigner quand le coach l'a partagé)
+const RACCOURCI_SANTE='https://www.icloud.com/shortcuts/b689ecb56bb146129a0bad6d67dea6f2';   // lien iCloud du raccourci « FITZONE Santé » (à renseigner quand le coach l'a partagé)
 const _estIphone=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const RACCOURCI_NOM='FITZONE Santé';   // nom exact du raccourci : l'app le lance avec la clé en entrée
 let _santeCle=null;   // clé tout juste créée, gardée en mémoire le temps de la connexion (jamais stockée)
