@@ -36,12 +36,26 @@ function nouvelleCle(): { cle: string; prefix: string } {
   return { cle: `fzs_${prefix}_${secret}`, prefix };
 }
 
-// Nombre envoyé par Raccourcis : « 8 432 », « 72,4 », 72.4 → nombre, ou null si absent / hors bornes
+// Nombre envoyé par Raccourcis : 72.4, « 8 432 », « 72,4 kg », [8432], {"value": 8432}… → nombre, ou null si absent / hors bornes
 function nombre(v: unknown, min: number, max: number): number | null {
+  if (Array.isArray(v)) v = v.length ? v[0] : null;
+  if (v && typeof v === "object") { const o = v as Record<string, unknown>; v = o.value ?? o.valeur ?? o.quantity ?? null; }
   if (v === null || v === undefined || v === "") return null;
-  const n = typeof v === "number" ? v : parseFloat(String(v).replace(/[\s  ]/g, "").replace(",", "."));
+  const m = typeof v === "number" ? null : /-?\d+(?:[.,]\d+)?/.exec(String(v).replace(/[\s\u00a0\u202f](?=\d{3}\b)/g, ""));
+  const n = typeof v === "number" ? v : m ? parseFloat(m[0].replace(",", ".")) : NaN;
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 }
+// Corps JSON ou formulaire, noms de champs sans tenir compte des majuscules ni des accents
+async function lireCorps(req: Request): Promise<Record<string, unknown>> {
+  const brut = await req.text().catch(() => "");
+  let o: Record<string, unknown> = {};
+  try { const j = JSON.parse(brut); if (j && typeof j === "object" && !Array.isArray(j)) o = j; }
+  catch { new URLSearchParams(brut).forEach((v, k) => { o[k] = v; }); }
+  const norm: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(o)) norm[k.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()] = v;
+  return norm;
+}
+const typeDe = (v: unknown) => Array.isArray(v) ? "liste" : v === null ? "vide" : typeof v === "number" ? "nombre" : typeof v === "string" ? (v.trim() ? "texte" : "vide") : typeof v;
 function jourParis(d = new Date()): string {
   return new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
@@ -57,11 +71,15 @@ async function importer(admin: any, req: Request, cleLue: string, prefix: string
   const { data: c } = await admin.from("clients").select("id, coach_id, status").eq("id", ligne.client_id).maybeSingle();
   if (!c || c.status !== "active") return json({ error: "Compte non actif" }, 403);
 
-  const corps = await req.json().catch(() => ({}));
+  const corps = await lireCorps(req);
   const aujourdhui = jourParis(), hier = jourParis(new Date(Date.now() - 864e5));
   const date = typeof corps?.date === "string" && [aujourdhui, hier].includes(corps.date.trim()) ? corps.date.trim() : aujourdhui;
   const pas = nombre(corps?.pas, 0, 150000), poids = nombre(corps?.poids, 25, 350), sommeil = nombre(corps?.sommeil, 0, 16);
-  if (pas === null && poids === null && sommeil === null) return json({ error: "Aucune donnée reçue (pas, poids ou sommeil)" }, 400);
+  if (pas === null && poids === null && sommeil === null) {
+    // Aide au réglage du raccourci : seulement les NOMS des champs reçus et leur forme, jamais leurs valeurs
+    const recus = Object.entries(corps).map(([k, v]) => `${k} (${typeDe(v)})`).join(", ") || "aucun";
+    return json({ error: "Aucune donnée exploitable (pas ou poids). Champs reçus : " + recus }, 400);
+  }
 
   // Même règle que l'app : plusieurs lignes possibles pour un jour → on fusionne et on écrit dans la plus récente
   const { data: lignes, error: e1 } = await admin.from("daily_logs").select("id, data").eq("client_id", c.id).eq("date", date).order("id", { ascending: false });
