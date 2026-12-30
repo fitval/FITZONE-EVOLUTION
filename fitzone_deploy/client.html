@@ -4824,12 +4824,14 @@ async function openSante(cleNeuve){
       <button class="btn-gold" style="width:100%" onclick="santeLancer()">Connecter « ${RACCOURCI_NOM} »</button>
       <div class="rp-note" style="margin:8px 0 0">L'app Raccourcis s'ouvre : autorise l'accès à Santé (pas, poids). C'est tout, ta clé est transmise toute seule.</div>
       <div class="sv-lab">Lance-le automatiquement chaque soir</div>
-      <div class="rp-note" style="margin:0">App Raccourcis › Automatisation › <b>+</b> › Heure de la journée › 21:00, Quotidien › <b>Exécuter immédiatement</b> › choisis « ${RACCOURCI_NOM} ».</div>
+      <div class="rp-note" style="margin:0 0 8px">Une seule fois : une automatisation envoie tes données tous les soirs, sans rien faire.</div>
+      <button class="btn-outline" style="width:100%" onclick="santeTuto(0)">Voir le tuto en images (1 min)</button>
       <button class="btn-outline" style="width:100%;margin-top:16px" onclick="_santeCle=null;openSante()">C'est fait</button>`;
   }else if(k){
     h=`<div class="np-etat ok">${ico('check',18)} Connecté depuis le ${new Date(k.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</div>
       <div class="rp-note" style="margin:8px 0 14px">${k.last_used_at?'Dernier envoi : '+_quand(k.last_used_at):'Aucun envoi reçu pour l\'instant : touche « Reconnecter » pour relancer la connexion.'}</div>
-      <button class="btn-outline" style="width:100%" onclick="santeCreer(true)">Reconnecter le raccourci</button>
+      <button class="btn-outline" style="width:100%" onclick="santeTuto(0)">Envoi automatique chaque soir (tuto)</button>
+      <button class="btn-outline" style="width:100%;margin-top:10px" onclick="santeCreer(true)">Reconnecter le raccourci</button>
       <button class="btn-outline" style="width:100%;margin-top:10px;color:#c03030;border-color:#c03030" onclick="santeCouper()">Déconnecter Apple Santé</button>`;
   }else{
     const ok=_estIphone();
@@ -4841,6 +4843,27 @@ async function openSante(cleNeuve){
   }
   openModal(`<div class="bib-fiche fz-sheet"><div class="bib-f-t">Apple Santé</div>${intro}${h}</div>`);
   icoHydrate(document.getElementById('modalContent'));
+}
+// Tuto en images : créer l'automatisation quotidienne dans l'app Raccourcis (captures dans img/sante/)
+const SANTE_TUTO=[
+  'Ouvre l\'app <b>Raccourcis</b>, va dans <b>Automatisation</b> et touche <b>+</b>.',
+  'Ferme la fenêtre « Que voulez-vous que votre raccourci fasse ? » avec la <b>croix</b>.',
+  'Dans la liste des actions, touche <b>Automatisation</b>.',
+  'Choisis <b>Heure de la journée</b>.',
+  'Touche l\'heure et règle <b>21:00</b>. Vérifie : Répéter <b>Tous les jours</b>, Activé <b>oui</b>, Notifier <b>non</b>.',
+  'Touche la barre de recherche en bas, tape <b>Exécuter</b> et choisis <b>Exécuter le raccourci</b>.',
+  'Touche « Raccourci » et choisis <b>'+RACCOURCI_NOM+'</b>. Reviens en arrière avec <b>‹</b> en haut à gauche : c\'est enregistré.'
+];
+function santeTuto(i){
+  i=Math.max(0,Math.min(SANTE_TUTO.length-1,i));
+  const n=SANTE_TUTO.length,fin=i===n-1;
+  openModal(`<div class="bib-fiche fz-sheet"><div class="bib-f-t">Envoi automatique · ${i+1}/${n}</div>
+    <img src="img/sante/auto-${i+1}.jpg" alt="Étape ${i+1}" style="width:100%;border-radius:14px;border:1px solid var(--border);display:block;margin-bottom:12px">
+    <div style="font-size:14.5px;line-height:1.45;color:var(--text);min-height:3em">${SANTE_TUTO[i]}</div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn-outline" style="flex:1" onclick="${i?`santeTuto(${i-1})`:'openSante(_santeCle)'}">${i?'Précédent':'Retour'}</button>
+      <button class="btn-gold" style="flex:1" onclick="${fin?'openSante(_santeCle)':`santeTuto(${i+1})`}">${fin?'Terminé':'Suivant'}</button>
+    </div></div>`);
 }
 async function _santeAppel(action){
   const r=await fetch(SUPA+'/functions/v1/sante-import',{method:'POST',headers:await enTetesFonction(),body:JSON.stringify({action})});
