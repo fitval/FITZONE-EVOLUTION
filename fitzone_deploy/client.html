@@ -4805,31 +4805,39 @@ async function notifPref(k,v){
    à la fonction sante-import avec une clé propre à la cliente (affichée une seule fois, seule son empreinte est gardée). */
 const RACCOURCI_SANTE='';   // lien iCloud du raccourci « FITZONE Santé » (à renseigner quand le coach l'a partagé)
 const _estIphone=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const RACCOURCI_NOM='FITZONE Santé';   // nom exact du raccourci : l'app le lance avec la clé en entrée
+let _santeCle=null;   // clé tout juste créée, gardée en mémoire le temps de la connexion (jamais stockée)
+function santeLancer(){
+  if(!_santeCle)return;
+  location.href='shortcuts://run-shortcut?name='+encodeURIComponent(RACCOURCI_NOM)+'&input=text&text='+encodeURIComponent(_santeCle);
+}
 async function openSante(cleNeuve){
+  if(cleNeuve)_santeCle=cleNeuve;
   const {data:k}=await db.from('sante_cles').select('created_at,last_used_at').eq('client_id',clientData.id).maybeSingle();
-  const intro=`<div class="rp-note" style="margin:0 0 12px">Chaque soir, un raccourci de ton iPhone envoie tes <b>pas</b>, ton <b>poids</b> et ton <b>sommeil</b> depuis Apple Santé vers ton suivi. Ce que tu as noté toi-même n'est jamais remplacé.</div>`;
+  const intro=`<div class="rp-note" style="margin:0 0 12px">Chaque soir, un raccourci de ton iPhone envoie tes <b>pas</b> et ton <b>poids</b> depuis Apple Santé vers ton suivi. Ce que tu as noté toi-même n'est jamais remplacé.</div>`;
+  const installer=RACCOURCI_SANTE?`<a class="btn-outline" style="display:block;text-align:center;text-decoration:none" href="${RACCOURCI_SANTE}" target="_blank" rel="noopener">Installer « ${RACCOURCI_NOM} »</a>
+      <div class="rp-note" style="margin:8px 0 0">Touche « Ajouter le raccourci », puis reviens ici.</div>`
+    :`<div class="rp-note" style="margin:0">Le lien du raccourci arrive bientôt : ton coach te le donnera.</div>`;
   let h;
   if(cleNeuve){
-    h=`<div class="sv-lab">1. Copie ta clé</div>
-      <div class="rp-note" style="margin:0 0 8px">Elle n'est affichée qu'une fois. Garde-la pour toi.</div>
-      <div style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;word-break:break-all;padding:10px 12px;border-radius:12px;background:var(--bg);margin-bottom:8px" id="santeCle">${_e(cleNeuve)}</div>
-      <button class="btn-outline" style="width:100%" onclick="santeCopier()">${ico('copy',16)} Copier ma clé</button>
-      <div class="sv-lab">2. Installe le raccourci</div>
-      ${RACCOURCI_SANTE?`<a class="btn-gold" style="display:block;text-align:center;text-decoration:none" href="${RACCOURCI_SANTE}" target="_blank" rel="noopener">Installer « FITZONE Santé »</a>
-      <div class="rp-note" style="margin:8px 0 0">Quand l'iPhone te demande ta clé, colle-la. Autorise ensuite l'accès à Santé (pas, poids, sommeil).</div>`
-      :`<div class="rp-note" style="margin:0">Le lien du raccourci arrive bientôt : ton coach te le donnera.</div>`}
-      <div class="sv-lab">3. Lance-le automatiquement chaque soir</div>
-      <div class="rp-note" style="margin:0">App Raccourcis › Automatisation › <b>+</b> › Heure de la journée › 21:00, Quotidien › <b>Exécuter immédiatement</b> › choisis « FITZONE Santé ».</div>
-      <button class="btn-gold" style="width:100%;margin-top:16px" onclick="closeModal()">C'est fait</button>`;
+    h=`<div class="sv-lab">Connecte le raccourci</div>
+      <button class="btn-gold" style="width:100%" onclick="santeLancer()">Connecter « ${RACCOURCI_NOM} »</button>
+      <div class="rp-note" style="margin:8px 0 0">L'app Raccourcis s'ouvre : autorise l'accès à Santé (pas, poids). C'est tout, ta clé est transmise toute seule.</div>
+      <div class="sv-lab">Lance-le automatiquement chaque soir</div>
+      <div class="rp-note" style="margin:0">App Raccourcis › Automatisation › <b>+</b> › Heure de la journée › 21:00, Quotidien › <b>Exécuter immédiatement</b> › choisis « ${RACCOURCI_NOM} ».</div>
+      <button class="btn-outline" style="width:100%;margin-top:16px" onclick="_santeCle=null;openSante()">C'est fait</button>`;
   }else if(k){
     h=`<div class="np-etat ok">${ico('check',18)} Connecté depuis le ${new Date(k.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</div>
-      <div class="rp-note" style="margin:8px 0 14px">${k.last_used_at?'Dernier envoi : '+_quand(k.last_used_at):'Aucun envoi reçu pour l\'instant : lance le raccourci une fois pour vérifier.'}</div>
-      <button class="btn-outline" style="width:100%" onclick="santeCreer(true)">Réinstaller (nouvelle clé)</button>
+      <div class="rp-note" style="margin:8px 0 14px">${k.last_used_at?'Dernier envoi : '+_quand(k.last_used_at):'Aucun envoi reçu pour l\'instant : touche « Reconnecter » pour relancer la connexion.'}</div>
+      <button class="btn-outline" style="width:100%" onclick="santeCreer(true)">Reconnecter le raccourci</button>
       <button class="btn-outline" style="width:100%;margin-top:10px;color:#c03030;border-color:#c03030" onclick="santeCouper()">Déconnecter Apple Santé</button>`;
   }else{
-    h=(_estIphone()?'':`<div class="np-etat">Disponible uniquement sur iPhone.</div>`)+
-      `<div class="rp-note" style="margin:0 0 14px">En activant, tu acceptes que ces données de santé (pas, poids, sommeil) soient envoyées à ton suivi, visible par ton coach. Tu peux couper à tout moment ici.</div>
-      <button class="btn-gold" style="width:100%" ${_estIphone()?'':'disabled'} onclick="santeCreer(false)">Activer Apple Santé</button>`;
+    const ok=_estIphone();
+    h=(ok?'':`<div class="np-etat">Disponible uniquement sur iPhone.</div>`)+
+      `<div class="sv-lab">1. Installe le raccourci</div>${installer}
+      <div class="sv-lab">2. Active</div>
+      <div class="rp-note" style="margin:0 0 10px">En activant, tu acceptes que ces données de santé (pas, poids) soient envoyées à ton suivi, visible par ton coach. Tu peux couper à tout moment ici.</div>
+      <button class="btn-gold" style="width:100%" ${ok?'':'disabled'} onclick="santeCreer(false)">Activer Apple Santé</button>`;
   }
   openModal(`<div class="bib-fiche fz-sheet"><div class="bib-f-t">Apple Santé</div>${intro}${h}</div>`);
   icoHydrate(document.getElementById('modalContent'));
@@ -4839,12 +4847,8 @@ async function _santeAppel(action){
   const d=await r.json().catch(()=>({}));if(!r.ok||d.error)throw new Error(d.error||'Erreur '+r.status);return d;
 }
 async function santeCreer(remplacer){
-  if(remplacer&&!await fzAsk({titre:'Créer une nouvelle clé ?',texte:'L\'ancienne clé ne marchera plus : il faudra coller la nouvelle dans le raccourci.',boutons:[{l:'Nouvelle clé',v:1},{l:'Annuler',v:null}]}))return;
+  if(remplacer&&!await fzAsk({titre:'Reconnecter le raccourci ?',texte:'Une nouvelle clé remplace l\'ancienne : touche ensuite « Connecter » pour la transmettre au raccourci.',boutons:[{l:'Reconnecter',v:1},{l:'Annuler',v:null}]}))return;
   try{const d=await _santeAppel('creer');openSante(d.cle);}catch(e){toast('Impossible : '+e.message);}
-}
-function santeCopier(){
-  const t=document.getElementById('santeCle')?.textContent||'';
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Clé copiée')).catch(()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('santeCle'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Sélectionnée : copie-la');});
 }
 async function santeCouper(){
   if(!await fzAsk({titre:'Déconnecter Apple Santé ?',texte:'Le raccourci n\'enverra plus rien. Ce qui est déjà dans ton suivi reste.',boutons:[{l:'Déconnecter',v:1,style:'danger'},{l:'Annuler',v:null}]}))return;

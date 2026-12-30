@@ -955,4 +955,5 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - Clé créée depuis l'app (Profil → Apple Santé, consentement affiché), montrée une fois ; table `sante_cles` = empreinte SHA-256 seulement, une clé par cliente (migration `20261230120000`, collée).
 - Écriture dans `daily_logs` (même fusion que l'app) : `Pas` = la plus grande valeur du jour, `Poids` et `Sommeil (h)` seulement si vides. Date = aujourd'hui (Paris) ou hier ; fiche `active` uniquement.
 - `RACCOURCI_SANTE` (client.html) : lien iCloud du raccourci, vide tant que le coach ne l'a pas partagé.
+- Sans copier-coller : le bouton « Connecter » lance `shortcuts://run-shortcut?name=FITZONE Santé&input=text&text=<clé>` ; le raccourci enregistre la clé dans `Raccourcis/fitzone-cle.txt` quand l'entrée commence par `fzs_`, puis la relit à chaque lancement. Le nom du raccourci (`RACCOURCI_NOM`) doit rester exactement « FITZONE Santé ».
 - Effet de bord connu : un jour rempli par le raccourci compte comme un jour de suivi dans « À relancer » (dashboard).
