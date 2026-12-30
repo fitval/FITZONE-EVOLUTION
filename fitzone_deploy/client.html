@@ -1782,6 +1782,7 @@ body.lq-on .tab-bar{display:none}
     <button class="btn-gold" onclick="saveProfile()" style="width:100%;margin-top:12px" id="profSaveBtn">Enregistrer</button>
     <button class="btn-outline" id="btnTheme" onclick="basculerTheme()" style="width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px"><i data-ico=moon data-s=18></i> Mode clair / sombre</button>
     <button class="btn-outline" onclick="closeProfileModal();openNotifPrefs()" style="width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px"><i data-ico=bell data-s=18></i> Notifications</button>
+    <button class="btn-outline" onclick="closeProfileModal();openSante()" style="width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px"><i data-ico=heart data-s=18></i> Apple Santé</button>
     <button id="lqRedoBtn" class="btn-outline" onclick="closeProfileModal();lqOpen(true)" style="display:none;width:100%;margin-top:12px">Refaire mon questionnaire</button>
     <div style="display:flex;justify-content:center;gap:14px;margin-top:14px;font-size:12.5px"><a href="conditions.html" target="_blank" rel="noopener" style="color:var(--text3)">Conditions d'utilisation</a><a href="confidentialite.html" target="_blank" rel="noopener" style="color:var(--text3)">Confidentialité</a></div>
     <button id="logoutBtn" onclick="clientLogout()" style="width:100%;margin-top:12px;padding:12px;border:1.5px solid #c03030;border-radius:var(--r-sm);background:none;color:color-mix(in srgb,#c03030 var(--ink,100%),var(--text));font-weight:700;font-size:14px;cursor:pointer;display:none">Se déconnecter</button>
@@ -4799,6 +4800,56 @@ async function notifPref(k,v){
   if(error){toast('Réglage non enregistré');_notifPrefs[k]=!v;openNotifPrefs();}
 }
 /*/MODO*/
+/* ===== APPLE SANTÉ (raccourci iPhone) =====
+   L'app web n'a pas accès à Apple Santé : un raccourci iPhone lit pas / poids / sommeil et les envoie chaque soir
+   à la fonction sante-import avec une clé propre à la cliente (affichée une seule fois, seule son empreinte est gardée). */
+const RACCOURCI_SANTE='';   // lien iCloud du raccourci « FITZONE Santé » (à renseigner quand le coach l'a partagé)
+const _estIphone=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+async function openSante(cleNeuve){
+  const {data:k}=await db.from('sante_cles').select('created_at,last_used_at').eq('client_id',clientData.id).maybeSingle();
+  const intro=`<div class="rp-note" style="margin:0 0 12px">Chaque soir, un raccourci de ton iPhone envoie tes <b>pas</b>, ton <b>poids</b> et ton <b>sommeil</b> depuis Apple Santé vers ton suivi. Ce que tu as noté toi-même n'est jamais remplacé.</div>`;
+  let h;
+  if(cleNeuve){
+    h=`<div class="sv-lab">1. Copie ta clé</div>
+      <div class="rp-note" style="margin:0 0 8px">Elle n'est affichée qu'une fois. Garde-la pour toi.</div>
+      <div style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;word-break:break-all;padding:10px 12px;border-radius:12px;background:var(--bg);margin-bottom:8px" id="santeCle">${_e(cleNeuve)}</div>
+      <button class="btn-outline" style="width:100%" onclick="santeCopier()">${ico('copy',16)} Copier ma clé</button>
+      <div class="sv-lab">2. Installe le raccourci</div>
+      ${RACCOURCI_SANTE?`<a class="btn-gold" style="display:block;text-align:center;text-decoration:none" href="${RACCOURCI_SANTE}" target="_blank" rel="noopener">Installer « FITZONE Santé »</a>
+      <div class="rp-note" style="margin:8px 0 0">Quand l'iPhone te demande ta clé, colle-la. Autorise ensuite l'accès à Santé (pas, poids, sommeil).</div>`
+      :`<div class="rp-note" style="margin:0">Le lien du raccourci arrive bientôt : ton coach te le donnera.</div>`}
+      <div class="sv-lab">3. Lance-le automatiquement chaque soir</div>
+      <div class="rp-note" style="margin:0">App Raccourcis › Automatisation › <b>+</b> › Heure de la journée › 21:00, Quotidien › <b>Exécuter immédiatement</b> › choisis « FITZONE Santé ».</div>
+      <button class="btn-gold" style="width:100%;margin-top:16px" onclick="closeModal()">C'est fait</button>`;
+  }else if(k){
+    h=`<div class="np-etat ok">${ico('check',18)} Connecté depuis le ${new Date(k.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</div>
+      <div class="rp-note" style="margin:8px 0 14px">${k.last_used_at?'Dernier envoi : '+_quand(k.last_used_at):'Aucun envoi reçu pour l\'instant : lance le raccourci une fois pour vérifier.'}</div>
+      <button class="btn-outline" style="width:100%" onclick="santeCreer(true)">Réinstaller (nouvelle clé)</button>
+      <button class="btn-outline" style="width:100%;margin-top:10px;color:#c03030;border-color:#c03030" onclick="santeCouper()">Déconnecter Apple Santé</button>`;
+  }else{
+    h=(_estIphone()?'':`<div class="np-etat">Disponible uniquement sur iPhone.</div>`)+
+      `<div class="rp-note" style="margin:0 0 14px">En activant, tu acceptes que ces données de santé (pas, poids, sommeil) soient envoyées à ton suivi, visible par ton coach. Tu peux couper à tout moment ici.</div>
+      <button class="btn-gold" style="width:100%" ${_estIphone()?'':'disabled'} onclick="santeCreer(false)">Activer Apple Santé</button>`;
+  }
+  openModal(`<div class="bib-fiche fz-sheet"><div class="bib-f-t">Apple Santé</div>${intro}${h}</div>`);
+  icoHydrate(document.getElementById('modalContent'));
+}
+async function _santeAppel(action){
+  const r=await fetch(SUPA+'/functions/v1/sante-import',{method:'POST',headers:await enTetesFonction(),body:JSON.stringify({action})});
+  const d=await r.json().catch(()=>({}));if(!r.ok||d.error)throw new Error(d.error||'Erreur '+r.status);return d;
+}
+async function santeCreer(remplacer){
+  if(remplacer&&!await fzAsk({titre:'Créer une nouvelle clé ?',texte:'L\'ancienne clé ne marchera plus : il faudra coller la nouvelle dans le raccourci.',boutons:[{l:'Nouvelle clé',v:1},{l:'Annuler',v:null}]}))return;
+  try{const d=await _santeAppel('creer');openSante(d.cle);}catch(e){toast('Impossible : '+e.message);}
+}
+function santeCopier(){
+  const t=document.getElementById('santeCle')?.textContent||'';
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Clé copiée')).catch(()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('santeCle'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Sélectionnée : copie-la');});
+}
+async function santeCouper(){
+  if(!await fzAsk({titre:'Déconnecter Apple Santé ?',texte:'Le raccourci n\'enverra plus rien. Ce qui est déjà dans ton suivi reste.',boutons:[{l:'Déconnecter',v:1,style:'danger'},{l:'Annuler',v:null}]}))return;
+  try{await _santeAppel('supprimer');toast('Apple Santé déconnecté');openSante();}catch(e){toast('Impossible : '+e.message);}
+}
 
 function _quitEdit(){
   if(_ed&&_ed.dirty&&!confirm('Quitter sans enregistrer tes modifications ?'))return false;

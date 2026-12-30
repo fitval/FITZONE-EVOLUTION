@@ -949,3 +949,10 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - Bouton horloge dans le fil (fiche → Messages, et Messagerie) : texte + date + heure → table `messages_programmes` (RLS : coach de la cliente ou admin). Bulles en pointillés « Programmés » avec modifier / annuler.
 - Envoi : tâche pg_cron n° 6 `messages-programmes` chaque minute, qui n'appelle `relances-auto` (mode `programmes`, en-tête `x-cron-secret`) que s'il y a un message dû. Réservation `attente → envoi` puis `envoye` ; `local_id` = id programmé (unique par cliente) : jamais deux envois. Fiche non active → `annule`. Notification « Ton coach t'a écrit ».
 - Migrations `20261226140000` et `20261226141000` collées ; `relances-auto` v3.
+
+### 30/12/2026 — Apple Santé par raccourci iPhone
+- L'app web n'a pas accès à HealthKit : un raccourci iPhone « FITZONE Santé » envoie pas / poids / sommeil à la fonction `sante-import` (v1, `--no-verify-jwt`, en-tête `Authorization: Bearer fzs_<12 hex>_<43 b64url>`, 20 envois/min).
+- Clé créée depuis l'app (Profil → Apple Santé, consentement affiché), montrée une fois ; table `sante_cles` = empreinte SHA-256 seulement, une clé par cliente (migration `20261230120000`, collée).
+- Écriture dans `daily_logs` (même fusion que l'app) : `Pas` = la plus grande valeur du jour, `Poids` et `Sommeil (h)` seulement si vides. Date = aujourd'hui (Paris) ou hier ; fiche `active` uniquement.
+- `RACCOURCI_SANTE` (client.html) : lien iCloud du raccourci, vide tant que le coach ne l'a pas partagé.
+- Effet de bord connu : un jour rempli par le raccourci compte comme un jour de suivi dans « À relancer » (dashboard).
