@@ -41,7 +41,7 @@
       s.setProperty('--gold-tint',theme==='dark'?hex(mix(rgb,B,.76)):hex(mix(rgb,W,.80)));
       s.setProperty('--on-gold',lum>.55?'#1a1916':'#ffffff');
       var m=document.querySelector('meta[name=theme-color]');
-      if(m)m.setAttribute('content',theme==='dark'?'#131211':'#f0ede8');
+      if(m)m.setAttribute('content',theme==='dark'?'#252422':'#f0ede8');
     },
     cache:function(theme,color){try{localStorage.setItem('fz_appearance',JSON.stringify({theme:theme,color:color}));}catch(e){}}
   };
@@ -77,12 +77,12 @@ if(window.matchMedia('(max-width:820px)').matches)document.documentElement.class
 /* ===== THÈME SOMBRE (dashboard coach uniquement) ===== */
 html[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#131211;--bg2:#211f1c;--white:#1c1a18;--dark:#0d0c0b;--dark2:#191816;
+  --bg:#252422;--bg2:#32302d;--white:#2d2b28;--dark:#1e1d1b;--dark2:#2a2826;
   --gold-deep:var(--gold-light);--gold-deeper:var(--gold-dk);--gold-tint:#3a2f16;
   --gold-pale:rgba(var(--gold-rgb),.14);--gold-border:rgba(var(--gold-rgb),.34);
   --text:#efece6;--text2:#a9a190;--text3:#7e776a;
   --border:rgba(255,255,255,.09);--border2:rgba(255,255,255,.17);
-  --topbar-bg:rgba(19,18,17,.94);--hover:rgba(255,255,255,.035);
+  --topbar-bg:rgba(37,36,34,.94);--hover:rgba(255,255,255,.035);
   --tint:16%;--ink:54%;
   --shadow-sm:0 1px 4px rgba(0,0,0,.4);
   --shadow-md:0 4px 16px rgba(0,0,0,.45);
@@ -91,7 +91,7 @@ html[data-theme="dark"]{
 html[data-theme="dark"] .card-dark,html[data-theme="dark"] .det-hero{background:var(--dark2);border:1.5px solid var(--border)}
 /* boutons & états actifs : lisibles sur fond sombre */
 html[data-theme="dark"] .btn-dark{background:var(--bg2);color:var(--text);border:1.5px solid var(--border2);box-shadow:none}
-html[data-theme="dark"] .btn-dark:hover{background:#33302a;box-shadow:var(--shadow-md)}
+html[data-theme="dark"] .btn-dark:hover{background:#3d3a35;box-shadow:var(--shadow-md)}
 html[data-theme="dark"] .chip.active,html[data-theme="dark"] .ttog.on,html[data-theme="dark"] .tab.active,
 html[data-theme="dark"] .day-tab.active,html[data-theme="dark"] .prog-day-tab.active,html[data-theme="dark"] .mk-tab.active,
 html[data-theme="dark"] .nf-dur-btn.active,html[data-theme="dark"] .nf-plan-btn.active{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
@@ -2510,6 +2510,10 @@ body:has(#detPage.show) .toast{bottom:54px}
 .msg-t{font-size:10px;font-weight:700;opacity:.55;margin-top:4px;text-align:right}
 .msg-tag{display:inline-block;font-size:9px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;opacity:.7;margin-right:5px;vertical-align:1px}
 .msg-composer{display:flex;gap:8px;align-items:flex-end;padding:10px;border-top:1px solid var(--border);background:var(--white)}
+.mx-row.p1{background:color-mix(in srgb,#e5484d 14%,var(--white));box-shadow:inset 4px 0 #e5484d}
+.mx-row.p2{background:color-mix(in srgb,#f0932b 14%,var(--white));box-shadow:inset 4px 0 #f0932b}
+.mx-row.p3{background:color-mix(in srgb,#8a8578 9%,var(--white));box-shadow:inset 4px 0 #b3ad9f}
+.mx-row.p1.on,.mx-row.p2.on,.mx-row.p3.on{filter:brightness(.97)}
 .mx-prio{flex:none;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap}
 .mx-prio.p1{background:#fde4e1;color:#b3261e}.mx-prio.p2{background:#fdebd3;color:#a3590b}.mx-prio.p3{background:var(--bg);color:var(--text3)}
 .msg-sugg{padding:8px 10px 0;border-top:1px solid var(--border);background:var(--white)}
@@ -11831,7 +11835,7 @@ function applyClientTheme(theme){
 function renderClientBrandPreview(){
   const el=document.getElementById('cbrandPreview');if(!el)return;
   const c=_clientBrand,dark=_clientTheme==='dark';
-  const bg=dark?'#0f0e0d':'#f0ede8',card=dark?'#1a1815':'#ffffff',t1=dark?'#efece6':'#1a1916',t2=dark?'#a9a190':'#6b6456',bd=dark?'rgba(255,255,255,.09)':'rgba(0,0,0,.06)';
+  const bg=dark?'#242321':'#f0ede8',card=dark?'#2d2b28':'#ffffff',t1=dark?'#efece6':'#1a1916',t2=dark?'#a9a190':'#6b6456',bd=dark?'rgba(255,255,255,.09)':'rgba(0,0,0,.06)';
   el.innerHTML=`<div style="background:${bg};padding:16px 18px">
     <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;color:${t2};margin-bottom:10px">Aperçu de l’app client · ${dark?'sombre':'clair'}</div>
     <div style="background:${card};border:1px solid ${bd};border-radius:14px;padding:14px">
@@ -18841,7 +18845,8 @@ function mxPaintList(){
     const m=der(c.id),n=(_msgUnread||{})[c.id]||0,sid=esc(String(c.id));
     let pv='Aucun message';
     if(m){const t=m.kind==='text'?(m.body||''):'Pièce jointe';pv=(m.sender==='client'?'':m.sender==='auto'?'Auto : ':'Toi : ')+t.replace(/\s+/g,' ');}
-    return `<div class="mx-row${n?' unread':''}${c.id===_mxOpen?' on':''}" onclick="mxOuvrir('${sid}')">
+    const t=_mxTri[c.id],pr=m&&m.sender==='client'&&t&&MX_PRIO[t.priorite]?' p'+t.priorite:'';
+    return `<div class="mx-row${n?' unread':''}${c.id===_mxOpen?' on':''}${pr}" onclick="mxOuvrir('${sid}')">
       <div class="c-av" style="background:${esc(c.avatar_color||'#c49a2a')}">${esc(_mxIni(c))}</div>
       <div class="mx-mid">
         <div class="mx-top"><span class="mx-nm">${esc(_mxNom(c))}</span>${mxPrioPastille(c.id,m)}${m?`<span class="mx-tm">${mxQuand(m.created_at)}</span>`:''}</div>

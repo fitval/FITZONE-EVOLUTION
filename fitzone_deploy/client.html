@@ -35,7 +35,7 @@
     setTheme:function(theme){
       document.documentElement.setAttribute('data-theme',theme==='dark'?'dark':'light');
       var m=document.querySelector('meta[name=theme-color]');
-      if(m)m.setAttribute('content',theme==='dark'?'#0f0e0d':'#1a1916');
+      if(m)m.setAttribute('content',theme==='dark'?'#242321':'#1a1916');
     },
     cache:function(color,theme){try{
       if(color!=null)localStorage.setItem('fz_client_brand',color);
@@ -84,8 +84,8 @@ html, body { overflow-x:hidden; overscroll-behavior-x:none; touch-action:pan-y; 
 /* ===== THÈME SOMBRE APP CLIENT (piloté par le coach) ===== */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0f0e0d; --bg2: #1c1a18; --white: #1a1815;
-  --dark: #26241f; --dark2: #302d27; --dark3: #3a3832;
+  --bg: #242321; --bg2: #302e2b; --white: #2d2b28;
+  --dark: #393632; --dark2: #42403b; --dark3: #4c4944;
   --gold-deep: var(--gold-light); --gold-deeper: var(--gold-dk);
   --gold-pale: rgba(var(--gold-rgb),0.16); --gold-border: rgba(var(--gold-rgb),0.34);
   --text: #efece6; --text2: #a9a190; --text3: #7e776a;
@@ -1067,7 +1067,7 @@ body { font-size:15px; }
 .hero-t { font-size:20px; font-weight:700; letter-spacing:-.01em; color:#fff; }
 .hero-s { font-size:13px; color:rgba(255,255,255,.6); margin-top:3px; }
 .hero .btn-gold { width:auto; min-height:42px; padding:10px 18px; font-size:14px; }
-html[data-theme="dark"] .hero { background:#24211c; border:1px solid var(--border); }
+html[data-theme="dark"] .hero { background:#34312c; border:1px solid var(--border); }
 /* Pastilles de statut (même code que le dashboard) */
 .pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px 3px 9px; border-radius:999px; font-size:12px; font-weight:600; line-height:18px; background:var(--bg2); color:var(--text2); white-space:nowrap; }
 .pill::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; flex-shrink:0; }
