@@ -4820,12 +4820,14 @@ async function openSante(cleNeuve){
     :`<div class="rp-note" style="margin:0">Le lien du raccourci arrive bientôt : ton coach te le donnera.</div>`;
   let h;
   if(cleNeuve){
-    h=`<div class="sv-lab">Connecte le raccourci</div>
+    h=`<div class="sv-lab">1. Autorise l'accès à Santé</div>
+      <div class="rp-note" style="margin:0">iOS ne le demande pas toujours tout seul. Dans l'app <b>Raccourcis</b> : appui long sur <b>${RACCOURCI_NOM}</b> › <b>Modifier</b> › bouton <b>ⓘ</b> en bas › <b>Confidentialité</b> › active l'accès à <b>Santé</b> (pas et poids). Reviens ensuite ici.</div>
+      <div class="sv-lab">2. Connecte le raccourci</div>
       <button class="btn-gold" style="width:100%" onclick="santeLancer()">Connecter « ${RACCOURCI_NOM} »</button>
-      <div class="rp-note" style="margin:8px 0 0">L'app Raccourcis s'ouvre : autorise l'accès à Santé (pas, poids). C'est tout, ta clé est transmise toute seule.</div>
+      <div class="rp-note" style="margin:8px 0 0">L'app Raccourcis s'ouvre et ta clé est transmise toute seule.</div>
       <div class="rp-note" style="margin:10px 0 8px">Message « Impossible de trouver le raccourci » ? Il n'est pas encore installé sur ce téléphone : installe-le, touche « Ajouter le raccourci », puis reviens toucher « Connecter ».</div>
       ${RACCOURCI_SANTE?`<a class="btn-outline" style="display:block;text-align:center;text-decoration:none" href="${RACCOURCI_SANTE}" target="_blank" rel="noopener">Installer « ${RACCOURCI_NOM} »</a>`:''}
-      <div class="sv-lab">Lance-le automatiquement chaque soir</div>
+      <div class="sv-lab">3. Lance-le automatiquement chaque soir</div>
       <div class="rp-note" style="margin:0 0 8px">Une seule fois : une automatisation envoie tes données tous les soirs, sans rien faire.</div>
       <button class="btn-outline" style="width:100%" onclick="santeTuto(0)">Voir le tuto en images (1 min)</button>
       <button class="btn-outline" style="width:100%;margin-top:16px" onclick="_santeCle=null;openSante()">C'est fait</button>`;
