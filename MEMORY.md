@@ -957,3 +957,8 @@ ressortent ; cochée, les produits scannés apparaissent, avec une pastille « s
 - `RACCOURCI_SANTE` (client.html) : lien iCloud du raccourci, vide tant que le coach ne l'a pas partagé.
 - Sans copier-coller : le bouton « Connecter » lance `shortcuts://run-shortcut?name=FITZONE Santé&input=text&text=<clé>` ; le raccourci enregistre la clé dans `Raccourcis/fitzone-cle.txt` quand l'entrée commence par `fzs_`, puis la relit à chaque lancement. Le nom du raccourci (`RACCOURCI_NOM`) doit rester exactement « FITZONE Santé ».
 - Effet de bord connu : un jour rempli par le raccourci compte comme un jour de suivi dans « À relancer » (dashboard).
+
+### 30/12/2026 — Tri des messages par l'IA (Messagerie du dashboard)
+- Fonction `tri-messages` (v1, `--no-verify-jwt`, `exigerCoach`, clientes du coach seulement, admin : toutes) : pour chaque fil dont le dernier message vient de la cliente et n'est pas encore classé, Haiku lit les 16 derniers messages → priorité 1 urgent / 2 à traiter / 3 pas pressé, raison courte, 1 à 2 réponses proposées.
+- Table `messages_triage` (une ligne par cliente, `message_id` = dernier message classé ; écrite par la fonction, lue/supprimée par le coach de la cliente ou un admin ; migration `20261230140000`, collée).
+- Dashboard : `mxTriCharger`, `mxTriLancer` (paquets de 8, relancé 5 s après un message client en temps réel), `mxPrioPastille`, tri de `mxPaintList` (fils en attente d'abord, par priorité) ; `msgSuggPaint` (zone `#msgSugg` au-dessus de la saisie, 1re proposition pré-écrite une seule fois et jamais par-dessus une saisie), `msgSuggChoisir`, `msgSuggMasquer`. Rien n'est envoyé sans clic du coach.

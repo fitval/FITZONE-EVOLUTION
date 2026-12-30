@@ -2510,6 +2510,17 @@ body:has(#detPage.show) .toast{bottom:54px}
 .msg-t{font-size:10px;font-weight:700;opacity:.55;margin-top:4px;text-align:right}
 .msg-tag{display:inline-block;font-size:9px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;opacity:.7;margin-right:5px;vertical-align:1px}
 .msg-composer{display:flex;gap:8px;align-items:flex-end;padding:10px;border-top:1px solid var(--border);background:var(--white)}
+.mx-prio{flex:none;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;white-space:nowrap}
+.mx-prio.p1{background:#fde4e1;color:#b3261e}.mx-prio.p2{background:#fdebd3;color:#a3590b}.mx-prio.p3{background:var(--bg);color:var(--text3)}
+.msg-sugg{padding:8px 10px 0;border-top:1px solid var(--border);background:var(--white)}
+.msg-sugg:empty{display:none}
+.msg-sugg-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--text3);margin-bottom:6px}
+.msg-sugg-h .mx-prio{text-transform:none;letter-spacing:0}
+.msg-sugg-h button{margin-left:auto;background:none;border:0;color:var(--text3);cursor:pointer;font-size:12px;text-transform:none;letter-spacing:0}
+.msg-sugg-c{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;padding:8px 10px;border:1px solid var(--border);border-radius:12px;font-size:13px;line-height:1.4;cursor:pointer;background:var(--bg)}
+.msg-sugg-c:hover,.msg-sugg-c.on{border-color:#c49a2a}
+.msg-sugg-c span{flex:1;min-width:0}
+.msg-sugg-c button{flex:none;border:0;border-radius:8px;background:#c49a2a;color:#fff;font-size:11.5px;font-weight:700;padding:5px 9px;cursor:pointer}
 .msg-composer textarea{flex:1;min-height:42px;max-height:130px;resize:none;padding:11px 13px;border:1.5px solid var(--border2);border-radius:11px;font-size:13.5px;font-family:var(--font);background:var(--white);color:var(--text);outline:none}
 .msg-composer textarea:focus{border-color:var(--gold)}
 .msg-send{flex:0 0 auto;height:42px;padding:0 18px;border:none;border-radius:11px;background:var(--gold);color:var(--on-gold);font-size:13px;font-weight:800;font-family:var(--font);cursor:pointer}
@@ -18501,6 +18512,7 @@ function renderMsgTab(){
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/><circle cx="19" cy="5" r="3" fill="currentColor" stroke="none"/></svg>Marquer comme non lu</button></div>
     <div class="msg-wrap">
       <div class="msg-thread" id="msgThread"><div class="empty" style="margin:auto"><div class="ei"><i data-ico=message-circle></i></div><div class="et">Chargement…</div></div></div>
+      <div class="msg-sugg" id="msgSugg"></div>
       <div class="msg-composer">
         <textarea id="msgInput" rows="1" placeholder="Écrire à ${prenom}…  (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)" oninput="msgGrow(this)" onkeydown="msgKey(event)"></textarea>
         <button class="msg-prog" onclick="msgProgOuvrir()" title="Programmer l'envoi à une date et une heure">${ico('clock',18)}</button>
@@ -18527,6 +18539,7 @@ async function msgLoad(){
   _msgs=(data||[]).slice().reverse();
   _msgsMore=(data||[]).length>=MSG_PAGE;
   await msgProgCharger(cid);
+  if(!_mxTriCharge)await mxTriCharger();   // fiche client ouverte sans passer par la messagerie
   if(_msgsFor!==cid)return;
   _msgNonLu=null;          // ouvrir le fil = le lire
   msgPaint(true);
@@ -18570,6 +18583,7 @@ function msgPaint(scroll){
   if(ub){const nl=_msgNonLu===(_msgCli&&_msgCli.id);ub.style.display=_msgs.some(m=>m.sender==='client'&&m.id)&&!nl?'':'none';}
   const bi=document.getElementById('msgBarInfo');
   if(bi)bi.textContent=_msgNonLu===(_msgCli&&_msgCli.id)?'Marquée comme non lue':'';
+  msgSuggPaint();
 }
 
 // Charge la page de messages précédente (plus anciens que le premier affiché)
@@ -18804,20 +18818,23 @@ async function mxRender(){
   await mxLoadLast();
 }
 async function mxLoadLast(){
-  const{data,error}=await db.from('messages').select('client_id,sender,body,kind,created_at')
+  const{data,error}=await db.from('messages').select('id,client_id,sender,body,kind,created_at')
     .order('created_at',{ascending:false}).limit(2000);
   if(error){console.warn('[MX] liste:',error.message);return;}
   const last={};(data||[]).forEach(m=>{if(!last[m.client_id])last[m.client_id]=m;});
   _mxLast=last;
   mxPaintList();
+  await mxTriCharger();
 }
 function mxPaintList(){
   const el=document.getElementById('mxConvs');if(!el)return;
   const q=_mxSansAccent(document.getElementById('mxQ')?.value.trim());
   const der=id=>_mxLast[id]||(window._msgLast||{})[id]||null;
   const ok=c=>!q||_mxSansAccent(_mxNom(c)).includes(q);
+  // Fils qui attendent une réponse d'abord, du plus urgent au moins urgent (tri IA), puis les autres par date
+  const rang=c=>{const m=der(c.id);if(!m||m.sender!=='client')return 9;const t=_mxTri[c.id];return t?t.priorite:2.5;};
   const fils=allClients.filter(c=>der(c.id)&&ok(c))
-    .sort((a,b)=>String(der(b.id).created_at).localeCompare(String(der(a.id).created_at)));
+    .sort((a,b)=>(rang(a)-rang(b))||String(der(b.id).created_at).localeCompare(String(der(a.id).created_at)));
   const autres=allClients.filter(c=>!der(c.id)&&ok(c)&&(q||c.status==='active'))
     .sort((a,b)=>_mxNom(a).localeCompare(_mxNom(b),'fr'));
   const ligne=c=>{
@@ -18827,7 +18844,7 @@ function mxPaintList(){
     return `<div class="mx-row${n?' unread':''}${c.id===_mxOpen?' on':''}" onclick="mxOuvrir('${sid}')">
       <div class="c-av" style="background:${esc(c.avatar_color||'#c49a2a')}">${esc(_mxIni(c))}</div>
       <div class="mx-mid">
-        <div class="mx-top"><span class="mx-nm">${esc(_mxNom(c))}</span>${m?`<span class="mx-tm">${mxQuand(m.created_at)}</span>`:''}</div>
+        <div class="mx-top"><span class="mx-nm">${esc(_mxNom(c))}</span>${mxPrioPastille(c.id,m)}${m?`<span class="mx-tm">${mxQuand(m.created_at)}</span>`:''}</div>
         <div class="mx-bot"><span class="mx-pv">${esc(pv.slice(0,140))}</span>${n?`<span class="msg-pill" style="margin:0">${n}</span>`:''}</div>
       </div>
     </div>`;
@@ -18872,6 +18889,7 @@ function mxPaintConv(c){
     </div>
     <div class="msg-wrap">
       <div class="msg-thread" id="msgThread"><div class="empty" style="margin:auto"><div class="et">Chargement…</div></div></div>
+      <div class="msg-sugg" id="msgSugg"></div>
       <div class="msg-composer">
         <textarea id="msgInput" rows="1" placeholder="Écrire à ${prenom}…" oninput="msgGrow(this)" onkeydown="msgKey(event)"></textarea>
         <button class="msg-prog" onclick="msgProgOuvrir()" title="Programmer l'envoi à une date et une heure">${ico('clock',18)}</button>
@@ -18879,6 +18897,70 @@ function mxPaintConv(c){
       </div>
     </div>`;
   msgLoad();
+}
+/* ===== TRI DES MESSAGES (IA) =====
+   Chaque fil dont le dernier message vient de la cliente est classé par la fonction tri-messages :
+   1 urgent · 2 à traiter · 3 pas pressé, avec une ou deux réponses proposées (table messages_triage).
+   La liste met ces fils en tête ; à l'ouverture, la 1re proposition est pré-écrite (rien ne part sans le coach). */
+let _mxTriCharge=false,_mxTri={},_mxTriEnCours=new Set(),_mxTriMinuteur=null,_msgSuggFaite={},_msgSuggMasque={};
+const MX_PRIO={1:['Urgent','p1'],2:['À traiter','p2'],3:['Pas pressé','p3']};
+function mxPrioPastille(cid,m){
+  const t=_mxTri[cid];if(!m||m.sender!=='client'||!t||!MX_PRIO[t.priorite])return '';
+  const[l,k]=MX_PRIO[t.priorite];
+  return `<span class="mx-prio ${k}" title="${esc(t.raison||'')}">${l}</span>`;
+}
+async function mxTriCharger(){
+  const{data,error}=await db.from('messages_triage').select('client_id,message_id,priorite,raison,suggestions');
+  if(error){console.warn('[TRI]',error.message);return;}
+  _mxTriCharge=true;
+  _mxTri={};(data||[]).forEach(t=>_mxTri[t.client_id]=t);
+  mxPaintList();msgSuggPaint();
+  mxTriLancer();
+}
+// Classe les fils en attente dont le dernier message n'a pas encore été analysé (par paquets de 8)
+async function mxTriLancer(){
+  const der=id=>_mxLast[id];
+  const ids=allClients.map(c=>c.id).filter(id=>{const m=der(id);return m&&m.sender==='client'&&m.id&&(!_mxTri[id]||_mxTri[id].message_id!==m.id)&&!_mxTriEnCours.has(id);});
+  for(let i=0;i<ids.length;i+=8){
+    const lot=ids.slice(i,i+8);lot.forEach(id=>_mxTriEnCours.add(id));
+    try{
+      const r=await fetch(SUPA+'/functions/v1/tri-messages',{method:'POST',headers:await enTetesFonction(),body:JSON.stringify({clients:lot})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(j.error||('Erreur '+r.status));
+      (j.resultats||[]).forEach(t=>{if(t.statut==='ok')_mxTri[t.client_id]=t;});
+      mxPaintList();msgSuggPaint();
+    }catch(e){console.warn('[TRI]',e.message);break;}
+    finally{lot.forEach(id=>_mxTriEnCours.delete(id));}
+  }
+}
+// Propositions au-dessus de la saisie, tant que le dernier message du fil vient de la cliente
+function msgSuggPaint(){
+  const box=document.getElementById('msgSugg');if(!box)return;
+  const c=_msgCli,t=c&&_mxTri[c.id],der=_msgs[_msgs.length-1];
+  const sugg=t&&Array.isArray(t.suggestions)?t.suggestions:[];
+  if(!der||der.sender!=='client'||!der.id||!sugg.length||_msgSuggMasque[c.id]===der.id){box.innerHTML='';return;}
+  const inp=document.getElementById('msgInput');
+  // Pré-écrit une seule fois par message, et jamais par-dessus ce que le coach a commencé à taper
+  if(inp&&!inp.value.trim()&&_msgSuggFaite[c.id]!==der.id){inp.value=sugg[0];msgGrow(inp);}
+  _msgSuggFaite[c.id]=der.id;
+  const val=inp?inp.value.trim():'';
+  const[l,k]=MX_PRIO[t.priorite]||['',''];
+  box.innerHTML=`<div class="msg-sugg-h">${l?`<span class="mx-prio ${k}">${l}</span>`:''}${esc(t.raison||'Réponses proposées')}<button onclick="msgSuggMasquer()" title="Masquer les propositions">Masquer</button></div>`+
+    sugg.map((x,i)=>`<div class="msg-sugg-c${x===val?' on':''}" onclick="msgSuggChoisir(${i})"><span>${esc(x)}</span><button onclick="event.stopPropagation();msgSuggChoisir(${i},true)">Envoyer</button></div>`).join('');
+}
+function msgSuggChoisir(i,envoyer){
+  const t=_msgCli&&_mxTri[_msgCli.id],x=t&&t.suggestions&&t.suggestions[i];if(!x)return;
+  const inp=document.getElementById('msgInput');if(!inp)return;
+  inp.value=x;msgGrow(inp);
+  if(envoyer){msgSend();return;}
+  inp.focus();msgSuggPaint();
+}
+function msgSuggMasquer(){
+  const der=_msgs[_msgs.length-1];if(!_msgCli||!der)return;
+  _msgSuggMasque[_msgCli.id]=der.id;
+  const inp=document.getElementById('msgInput'),t=_mxTri[_msgCli.id];
+  if(inp&&t&&(t.suggestions||[]).includes(inp.value.trim())){inp.value='';msgGrow(inp);}
+  msgSuggPaint();
 }
 // Retour à la liste (téléphone)
 function mxFermer(){
@@ -18898,6 +18980,7 @@ function mxSubscribe(){
       _mxLast[n.client_id]=n;
       const ouvert=_msgChan&&_msgChanFor===n.client_id;
       if(n.sender==='client'&&!n.read_by_coach&&!ouvert)_msgUnread[n.client_id]=(_msgUnread[n.client_id]||0)+1;
+      if(n.sender==='client'){clearTimeout(_mxTriMinuteur);_mxTriMinuteur=setTimeout(mxTriLancer,5000);}   // laisse finir une rafale de messages
       renderOvMsgs();
     })
     .subscribe();
