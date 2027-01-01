@@ -4,7 +4,7 @@
    CO_API_PROD vide = menu masqué en ligne. */
 const CO_API_PROD='https://fitzone-evolution.cloud';
 const CO_API=['localhost','127.0.0.1'].includes(location.hostname)?'http://localhost:3100':CO_API_PROD;
-const CO_PAGES={'co-appels':'Appels','co-pipeline':'Pipeline','co-agenda':'Agenda','co-chiffres':'Chiffres','co-tunnels':'Site et tunnels','co-reglages':'Réglages commerciaux','co-lead':'Fiche lead'};
+const CO_PAGES={'co-appels':'Appels','co-pipeline':'Pipeline','co-agenda':'Agenda','co-chiffres':'Chiffres','co-tunnels':'Tunnels','co-reglages':'Réglages commerciaux','co-lead':'Fiche lead'};
 const CO_ETAPES=[['nouveau','Nouveau'],['a_rappeler','À rappeler'],['joint','Joint'],['booke','Booké'],['show','Show'],['no_show','No-show'],['close','Closé'],['perdu','Perdu']];
 const CO_RES=[['joint','Joint'],['pas_de_reponse','Pas de réponse'],['messagerie','Messagerie'],['rappel','Rappel demandé'],['mauvais_numero','Mauvais numéro']];
 const coS={page:'',vueAg:'cal',ag:null,lead:null,pour:null,semaine:'',jours:30,tunnel:'',q:'',d:null,seq:0,convertir:null};
@@ -125,7 +125,7 @@ const CO_VUES={
   <section class="card co-bloc"><h2>De la visite à la vente</h2>${e.map(([n,v],i)=>`<div class="co-bar"><span>${n}</span><i style="width:${v/m*100}%"></i><span><b>${v}</b>${i===1&&s.visiteurs>=s.formulaires&&s.visiteurs?' · '+pc(s.formulaires,s.visiteurs):i>1?' · '+pc(v,s.leads):''}</span></div>`).join('')}<p class="co-doux">Pour les leads : part des visiteurs qui ont rempli un formulaire. Ensuite : part des leads qui ont atteint l’étape.</p></section>`;
 },
 'co-tunnels'(d){
-  return d.tunnels.map(t=>`<section class="card co-bloc"><div class="co-haut"><h2>${coE(t.name)}${t.archived?' (archivé)':''}</h2><button class="btn btn-ghost btn-sm" onclick="coRenommer('majTunnel','${t.id}')">Renommer</button><span class="co-doux">${t.visites} visiteurs, ${t.leads} leads, ${coEuros(t.ca)}</span><button class="btn btn-ghost btn-sm" onclick="coNouvellePage('${t.id}')">${ico('plus')}Page</button>${t.kind==='funnel'?`<button class="btn btn-ghost btn-sm" onclick="coFaire('archiverTunnel',{id:'${t.id}'},this)">${t.archived?'Réactiver':'Archiver'}</button>`:''}</div>${t.pages.map((p,i)=>`<div class="co-page"><div><b>${coE(p.title)}</b><br><a href="${coE(p.url)}" target="_blank" rel="noopener">${coE(p.url.replace(/^https?:\/\//,''))}</a></div><span class="co-doux">${!p.published_at?'Brouillon':p.modif?'En ligne, modifications non publiées':'En ligne'}<br>${p.visites} visiteurs</span><div class="co-act"><button class="btn btn-primary btn-sm" onclick="coOuvrir('/admin/editeur/${p.id}')">Modifier</button>${i?`<button class="btn btn-ghost btn-sm" onclick="coPage('${p.id}','haut')">Monter</button>`:''}<button class="btn btn-ghost btn-sm" onclick="coRenommer('majPage','${p.id}')">Renommer</button><button class="btn btn-ghost btn-sm" onclick="coPage('${p.id}','dupliquer')">Dupliquer</button>${p.published_at?`<button class="btn btn-ghost btn-sm" onclick="coPage('${p.id}','depublier')">Retirer</button>`:''}<button class="btn btn-danger btn-sm" onclick="coPage('${p.id}','supprimer')">Supprimer</button></div></div>`).join('')}</section>`).join('');
+  return `<div class="co-tun-haut"><p class="co-doux" id="coTunN" role="status"></p><select class="fs" aria-label="Statut" onchange="coS.tunStatut=this.value;coTunListe()">${[['','Tous les statuts'],['ligne','En ligne'],['brouillon','Brouillons'],['archive','Archivés']].map(([k,t])=>`<option value="${k}"${(coS.tunStatut||'')===k?' selected':''}>${t}</option>`).join('')}</select><select class="fs" aria-label="Tri" onchange="coS.tunTri=this.value;coTunListe()">${[['','Modifiés récemment'],['nom','Par nom'],['leads','Plus de leads']].map(([k,t])=>`<option value="${k}"${(coS.tunTri||'')===k?' selected':''}>${t}</option>`).join('')}</select><input class="fi" type="search" aria-label="Rechercher un tunnel" placeholder="Rechercher" value="${coE(coS.tunQ||'')}" oninput="coS.tunQ=this.value;coTunListe()"></div><div class="card co-tuns" id="coTuns">${coTunLignes(d)}</div>`;
 },
 'co-reglages'(r){
   const d=r.dispo,et=(n,ok,b)=>`<div class="co-page"><b>${n}</b><span class="co-doux">${ok?'Connecté':'À configurer'}</span><div class="co-act">${b||''}</div></div>`,J=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],n='type="number" required';
@@ -158,22 +158,51 @@ function coVoirRdv(id){
 }
 async function coAnnuler(id){if(await fzConfirm('Annuler ce rendez-vous ? Le lead recevra un email.',{ok:'Annuler le RDV',annuler:'Garder',danger:true}))coFaire('majRdv',{id,statut:'annule'});}
 async function coSupprimer(){if(!await fzConfirm('Supprimer définitivement ce lead et tout son historique ?',{ok:'Supprimer',danger:true}))return;try{await coApi('supprimerLead',{id:coS.lead});coS.lead=null;sessionStorage.removeItem('co_lead');toast('Lead supprimé');coAller('co-pipeline');}catch(e){toast(e.message,'err');}}
+/* ---------- Liste des tunnels ---------- */
+const coSvg=d=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const CO_ICO={tunnel:coSvg('M4 5h16l-6 7.500V19l-4-2v-4.500z'),site:coSvg('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18')};
+function coTunInfos(t){
+  const l=t.pages,ligne=l.some(p=>p.published_at),change=t.kind==='funnel'?ligne&&l.some(p=>p.modif||!p.published_at):l.some(p=>p.modif);
+  const maj=Math.max(new Date(t.created_at||0),...l.map(p=>+new Date(p.updated_at||0)));
+  return{ligne,change,maj,jours:Math.floor((Date.now()-maj)/864e5)};
+}
+function coTunLignes(d){
+  const q=(coS.tunQ||'').trim().toLowerCase(),st=coS.tunStatut||'',l=d.tunnels.map(t=>({...t,i:coTunInfos(t)})).filter(t=>(st==='archive')===!!t.archived&&(!q||t.name.toLowerCase().includes(q))&&(st!=='ligne'||t.i.ligne)&&(st!=='brouillon'||!t.i.ligne));
+  l.sort(coS.tunTri==='nom'?(a,b)=>a.name.localeCompare(b.name,'fr'):coS.tunTri==='leads'?(a,b)=>b.leads-a.leads:(a,b)=>b.i.maj-a.i.maj);
+  setTimeout(()=>{const n=document.getElementById('coTunN');if(n)n.textContent=`${l.length} tunnel${l.length>1?'s':''}`;});
+  if(!l.length)return'<div class="co-vide">Aucun tunnel ne correspond.</div>';
+  return l.map(t=>{
+    const p0=t.pages[0],n=t.pages.length,f=t.kind==='funnel',e=t.i;
+    const sous=e.change?`<span class="co-rouge">Modifications non publiées${e.jours>0?` depuis ${e.jours} jour${e.jours>1?'s':''}`:''}</span>`:`<span class="co-doux">${t.visites} visiteur${t.visites>1?'s':''}, ${t.leads} lead${t.leads>1?'s':''}${t.ca?', '+coEuros(t.ca):''}</span>`;
+    const b=(txt,js,c='')=>`<button type="button" class="${c}" onclick="this.closest('details').open=false;${js}">${txt}</button>`;
+    return `<div class="co-tun"><button type="button" class="co-tun-o" ${p0?`onclick="coEditer('${p0.id}')"`:`onclick="coNouvellePage('${t.id}')"`}><span class="co-tun-i">${CO_ICO[f?'tunnel':'site']}</span><span class="co-tun-n"><b>${coE(t.name)}</b>${sous}</span></button><span class="co-doux co-tun-p">${n} page${n>1?'s':''}</span><span class="co-tun-s${e.ligne?' on':''}">${e.ligne?'En ligne':'Brouillon'}</span><div class="co-act">${f&&t.pages.some(p=>p.modif)?`<button class="btn btn-ghost btn-sm" onclick="coTunnel('${t.id}','abandonner')">Abandonner</button>`:''}${f&&!t.archived&&n&&(e.change||!e.ligne)?`<button class="btn btn-primary btn-sm" onclick="coTunnel('${t.id}','publier')">Publier</button>`:''}</div>
+    <details class="co-menu"><summary aria-label="Plus d’actions pour ${coE(t.name)}">•••</summary><div>${p0?b('Modifier',`coEditer('${p0.id}')`):''}${b('Ajouter une page',`coNouvellePage('${t.id}')`)}${p0?b('Copier le lien',`coCopier('${coE((t.pages.find(p=>p.published_at)||p0).url)}')`):''}${e.ligne?`<a href="${coE(t.pages.find(p=>p.published_at).url)}" target="_blank" rel="noopener">Voir en ligne</a>`:''}${b('Renommer',`coRenommer('majTunnel','${t.id}')`)}${f&&e.ligne?b('Mettre hors ligne',`coTunnel('${t.id}','retirer')`):''}${f?b(t.archived?'Réactiver':'Archiver',`coFaire('archiverTunnel',{id:'${t.id}'})`):''}</div></details></div>`;
+  }).join('');
+}
+function coTunListe(){const e=document.getElementById('coTuns');if(e&&coS.d?.tunnels)e.innerHTML=coTunLignes(coS.d);}
+document.addEventListener('click',e=>document.querySelectorAll('.co-menu[open]').forEach(m=>{if(!m.contains(e.target))m.open=false;}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.co-menu[open]').forEach(m=>{m.open=false;});});
+const coTunTextes={publier:['Mettre en ligne toutes les pages de ce tunnel ?','Publier'],retirer:['Mettre ce tunnel hors ligne ? Ses liens ne marcheront plus. Les brouillons sont gardés.','Mettre hors ligne'],abandonner:['Abandonner les modifications et revenir aux pages en ligne ? C’est définitif.','Abandonner']};
+async function coTunnel(id,quoi){const[t,ok]=coTunTextes[quoi];if(await fzConfirm(t,{ok,danger:quoi!=='publier'}))coFaire('actionTunnel',{id,quoi});}
+/** L'éditeur s'ouvre à la place du dashboard ; « Tunnels » y ramène ici. */
+async function coEditer(id){
+  try{const{url}=await coApi('ouvrir',{vers:`/admin/editeur/${id}?t=${document.documentElement.dataset.theme==='dark'?'nuit':'clair'}`});location.href=url;}catch(e){toast(e.message,'err');}
+}
 function coNouveauTunnel(){coModal('Créer un tunnel',`<form onsubmit="coEnvoi(event,'creerTunnel')">${coChamp('Nom','name="nom" required')}<label class="fg"><span class="fl">Type</span><select class="fs" name="type"><option value="vide">Je pars de zéro, avec une page libre</option><option value="rdv">Vidéo puis réservation d’appel</option><option value="vente">Page de vente puis paiement</option></select></label>${coOk('Créer')}</form>`);}
 function coNouvellePage(id){coModal('Ajouter une page',`<form onsubmit="coCreerPage(event)"><input type="hidden" name="id" value="${coE(id)}">${coChamp('Titre','name="titre" required')}<label class="fg"><span class="fl">Modèle</span><select class="fs" name="modele">${coS.d.modeles.map(([k,n])=>`<option value="${coE(k)}"${k==='libre'?' selected':''}>${coE(n)}</option>`).join('')}</select></label>${coOk('Créer et modifier')}</form>`);}
-async function coPage(id,quoi){if(quoi==='supprimer'&&!await fzConfirm('Supprimer cette page et ses statistiques ?',{ok:'Supprimer',danger:true}))return;coFaire('actionPage',{id,quoi});}
 /** L'onglet s'ouvre tout de suite (sinon le navigateur le bloque), puis reçoit son lien à usage unique. */
 async function coOuvrir(vers){const w=window.open('','_blank');try{const{url}=await coApi('ouvrir',{vers});if(w){w.opener=null;w.location=url;}else location.href=url;}catch(e){w?.close();toast(e.message,'err');}}
 async function coImporter(b){const f=document.getElementById('coCsv').files[0];if(!f){toast('Choisis un fichier CSV','info');return;}if(f.size>3e6){toast('Fichier trop lourd (3 Mo maximum)','err');return;}coFaire('importer',{texte:await f.text()},b);}
 
-/** Crée la page puis ouvre l'éditeur dans un onglet (ouvert dès le clic, sinon le navigateur le bloque). */
+/** Crée la page puis ouvre l'éditeur. */
 async function coCreerPage(ev){
-  ev.preventDefault();const p=Object.fromEntries(new FormData(ev.target)),w=window.open('','_blank');
-  try{const r=await coApi('creerPage',p);closeModal();coRecharger();const{url}=await coApi('ouvrir',{vers:'/admin/editeur/'+r.id});if(w){w.opener=null;w.location=url;}else location.href=url;}
-  catch(e){w?.close();toast(e.message,'err');}
+  ev.preventDefault();const b=ev.submitter;if(b)b.disabled=true;
+  try{const r=await coApi('creerPage',Object.fromEntries(new FormData(ev.target)));closeModal();await coEditer(r.id);}
+  catch(e){if(b)b.disabled=false;toast(e.message,'err');}
 }
 function coRenommer(action,id){
-  const page=action==='majPage',x=page?coS.d.tunnels.flatMap(t=>t.pages).find(p=>p.id===id):coS.d.tunnels.find(t=>t.id===id);if(!x)return;
-  coModal(page?'Renommer la page':'Renommer le tunnel',`<form onsubmit="coEnvoi(event,'${action}')"><input type="hidden" name="id" value="${coE(id)}">${coChamp('Nom',`name="${page?'titre':'nom'}" required`,page?x.title:x.name)}${coChamp('Fin de l’adresse web','name="slug" required',x.slug)}<p class="co-doux" style="margin-bottom:12px">Si tu changes l’adresse, les liens déjà partagés ne marcheront plus.</p>${coOk('Enregistrer')}</form>`);
+  const x=coS.d.tunnels.find(t=>t.id===id);if(!x)return;
+  coModal('Renommer le tunnel',`<form onsubmit="coEnvoi(event,'${action}')"><input type="hidden" name="id" value="${coE(id)}">${coChamp('Nom','name="nom" required',x.name)}${x.kind==='funnel'?coChamp('Fin de l’adresse web','name="slug" required',x.slug)+'<p class="co-doux" style="margin-bottom:12px">Si tu changes l’adresse, les liens déjà partagés ne marcheront plus.</p>':''}${coOk('Enregistrer')}</form>`);
 }
 
 /* ---------- Types d'appel : pages de réservation publiques et privées ---------- */
