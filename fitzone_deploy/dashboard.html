@@ -950,6 +950,8 @@ body:has(#detPage.show) .toast{bottom:54px}
 .md-badge{display:inline-block;min-width:20px;padding:1px 7px;border-radius:10px;background:#c03030;color:#fff;font-size:12px;text-align:center;vertical-align:2px}
 .md-coms{margin:0 0 10px 60px;padding:8px 12px;background:var(--bg);border-radius:10px;font-size:13px}.md-coms>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0}
 </style>
+<link rel="stylesheet" href="commercial.css?v=2">
+<script src="commercial.js?v=2"></script>
 </head>
 <body>
 <button class="sb-toggle shifted" onclick="toggleSidebar()" title="Masquer / afficher le menu"><i data-ico="panel-left"></i></button>
@@ -971,6 +973,19 @@ body:has(#detPage.show) .toast{bottom:54px}
     <div class="sb-sec">Accueil</div>
     <div class="sb-item active" onclick="showPage('overview',this)" id="nav-ov"><span class="sb-ico"><i data-ico="home"></i></span>Accueil</div>
     <div class="sb-item" onclick="showPage('messagerie',this)" id="nav-mx"><span class="sb-ico"><i data-ico="message-circle"></i></span>Messagerie<span class="sb-badge red" id="mxNavBadge" style="display:none">0</span></div>
+
+    <div class="sb-sec" id="nav-co-sec" style="display:none">Commercial</div>
+    <div class="sb-item" onclick="toggleSub('sub-co',this,'arr-co')" id="nav-co-p" style="display:none">
+      <span class="sb-ico"><i data-ico="trending-up"></i></span>Commercial<span class="sb-badge" id="coBadge" style="display:none">0</span><span class="sb-arrow" id="arr-co"><i data-ico="chevron-right"></i></span>
+    </div>
+    <div class="sb-submenu" id="sub-co">
+      <div class="sb-item sub" onclick="showPage('co-appels',this)" id="nav-co-appels">Appels</div>
+      <div class="sb-item sub" onclick="showPage('co-pipeline',this)" id="nav-co-pipeline">Pipeline</div>
+      <div class="sb-item sub" onclick="showPage('co-agenda',this)" id="nav-co-agenda">Agenda</div>
+      <div class="sb-item sub" onclick="showPage('co-chiffres',this)" id="nav-co-chiffres">Chiffres</div>
+      <div class="sb-item sub" onclick="showPage('co-tunnels',this)" id="nav-co-tunnels">Site et tunnels</div>
+      <div class="sb-item sub" onclick="showPage('co-reglages',this)" id="nav-co-reglages">Réglages</div>
+    </div>
 
     <div class="sb-sec">Clients</div>
     <div class="sb-item" onclick="toggleSub('sub-clients',this,'arr-cl')" id="nav-cl-p">
@@ -1875,6 +1890,14 @@ body:has(#detPage.show) .toast{bottom:54px}
       <div class="mx-conv" id="mxConv"></div>
     </div>
   </div>
+
+  <div class="page" id="page-co-appels"></div>
+  <div class="page" id="page-co-pipeline"></div>
+  <div class="page" id="page-co-agenda"></div>
+  <div class="page" id="page-co-chiffres"></div>
+  <div class="page" id="page-co-tunnels"></div>
+  <div class="page" id="page-co-reglages"></div>
+  <div class="page" id="page-co-lead"></div>
 
   <div class="page" id="page-notifications">
     <div id="notificationsContent"></div>
@@ -3711,6 +3734,7 @@ async function checkAuth(){
   const ini=((currentCoach?.first_name||'?')[0]+(currentCoach?.last_name||'?')[0]).toUpperCase();
   const sbNm=document.getElementById('sbNm');if(sbNm)sbNm.textContent=nm.trim()||'Coach';
   const sbAv=document.getElementById('sbAv');if(sbAv)sbAv.textContent=ini;
+  coInstaller();
   return true;
 }
 
@@ -3873,7 +3897,7 @@ function openSub(subId,arrId){
 
 /* ===== PAGES ===== */
 // Ouvre une page par son nom, avec son entrée de menu (et le sous-menu parent)
-const NAV_IDS={overview:'ov',clients:'cl',bilans:'bi','bilans-all':'bi-all','nut-plans':'nut-plans','nut-alim':'nut-alim','nut-repas':'nut-repas','tr-progs':'tr-progs','tr-seances':'tr-seances','tr-exos':'tr-exos','tr-muscles':'tr-muscles',learning:'lr',equipe:'eq',settings:'st','reward-requests':'rr','admin-coaches':'ac','admin-clients':'acl'};
+const NAV_IDS={overview:'ov',clients:'cl',bilans:'bi','bilans-all':'bi-all','nut-plans':'nut-plans','nut-alim':'nut-alim','nut-repas':'nut-repas','tr-progs':'tr-progs','tr-seances':'tr-seances','tr-exos':'tr-exos','tr-muscles':'tr-muscles',learning:'lr',equipe:'eq',settings:'st','reward-requests':'rr','admin-coaches':'ac','admin-clients':'acl','co-appels':'co-appels','co-pipeline':'co-pipeline','co-agenda':'co-agenda','co-chiffres':'co-chiffres','co-tunnels':'co-tunnels','co-reglages':'co-reglages','co-lead':'co-pipeline'};
 const NAV_SUBS={'clients':'sub-clients,arr-cl','bilans':'sub-clients,arr-cl','bilans-all':'sub-clients,arr-cl','nut-plans':'sub-nut,arr-nut','nut-alim':'sub-nut,arr-nut','nut-repas':'sub-nut,arr-nut','tr-progs':'sub-train,arr-tr','tr-seances':'sub-train,arr-tr','tr-exos':'sub-train,arr-tr','tr-muscles':'sub-train,arr-tr'};
 function allerPage(name){
   if(NAV_SUBS[name]){const[subId,arrId]=NAV_SUBS[name].split(',');openSub(subId,arrId);}
@@ -3958,7 +3982,7 @@ window.addEventListener('popstate',async e=>{
 function showPage(name,el){
   if(fzGarde(()=>showPage(name,el)))return;   // modifications non enregistrées dans un builder
   // Garde-fou rôle : pages réservées au super admin (évite l'accès via session restaurée)
-  const superOnly=['admin-coaches','admin-clients','marketing','rec-forms','rec-responses','equipe','q-editor','contracts','payments','notifications'];
+  const superOnly=['admin-coaches','admin-clients','marketing','rec-forms','rec-responses','equipe','q-editor','contracts','payments','notifications',...Object.keys(CO_PAGES)];
   if(superOnly.includes(name)&&!window._perms?.isSuperAdmin){name='overview';el=document.getElementById('nav-ov');}
   document.querySelectorAll('.page').forEach(p=>{p.classList.remove('active');p.style.display='none';});
   document.getElementById('detPage').classList.remove('show');
@@ -3971,11 +3995,14 @@ function showPage(name,el){
   document.querySelectorAll('.sb-item').forEach(n=>n.classList.remove('active'));
   if(el)el.classList.add('active');
   const titles={gratuits:'Membres gratuits (FITZONE Light)',communaute:'Communauté',overview:'Accueil',messagerie:'Messagerie',clients:'Clients',bilans:'Questionnaires reçus','bilans-all':'Bilans hebdo','nut-plans':'Plans alimentaires','nut-alim':'Aliments','nut-repas':'Repas et recettes','tr-progs':'Programmes','tr-seances':'Séances','tr-exos':'Exercices','tr-muscles':'Schémas musculaires',learning:'Formation',equipe:'Équipe',settings:'Paramètres','q-editor':'Éditeur de questionnaires',contracts:'Contrats',payments:'Paiements',notifications:'Notifications','admin-coaches':'Gestion des coachs','admin-clients':'Clients (tous les coachs)','rec-forms':'Formulaires de recrutement','rec-responses':'Candidatures','reward-requests':'Récompenses',marketing:'Marketing et finances'};
-  document.getElementById('tbTitle').textContent=titles[name]||name;
+  document.getElementById('tbTitle').textContent=titles[name]||CO_PAGES[name]||name;
   document.getElementById('backBtn').style.display='none';
   const nc=`<button class="btn btn-primary" onclick="openNewClientModal()">${ico('plus')}Nouveau client</button>`;
   const actMap={overview:nc,clients:nc,'nut-plans':`<button class="btn btn-ghost" onclick="startMacrosPlan()">${ico('bar-chart-3')}Plan macros</button><button class="btn btn-primary" onclick="startFullPlan()">${ico('plus')}Plan complet</button>`,'tr-progs':`<button class="btn btn-ghost" onclick="openGenTrainPlanStandalone()">${ico('sparkles')}Programme IA</button><button class="btn btn-primary" onclick="openProgBuilder()">${ico('plus')}Programme</button>`,'tr-seances':`<button class="btn btn-primary" onclick="openSeanceBuilder()">${ico('plus')}Séance</button>`,'tr-exos':`<button class="btn btn-primary" onclick="openExo()">${ico('plus')}Exercice</button>`,'nut-alim':`<button class="btn btn-primary" onclick="openAlim()">${ico('plus')}Aliment</button>`,'nut-repas':`<button class="btn btn-primary" onclick="openRepas()">${ico('plus')}Repas</button>`,learning:`<button class="btn btn-primary" onclick="openMod()">${ico('plus')}Module</button>`,equipe:`<button class="btn btn-primary btn-sm" onclick="openCoach()">${ico('plus')}Coach</button>`,'rec-forms':`<button class="btn btn-primary" onclick="openRecFormBuilder()">${ico('plus')}Formulaire</button>`,payments:`<button class="btn btn-primary" onclick="openPaymentModal()">${ico('plus')}Ajouter une échéance</button>`};
+  if(['co-appels','co-pipeline'].includes(name))actMap[name]=`<button class="btn btn-primary" onclick="coNouveauLead()">${ico('plus')}Ajouter un lead</button>`;
+  if(name==='co-tunnels')actMap[name]=`<button class="btn btn-primary" onclick="coNouveauTunnel()">${ico('plus')}Créer un tunnel</button>`;
   document.getElementById('tbActs').innerHTML=actMap[name]||'';
+  if(CO_PAGES[name])coRender(name);
   if(name==='bilans')renderBilans();
   if(name==='communaute')renderModo();
   if(name==='gratuits')renderGratuits();
@@ -4167,6 +4194,7 @@ async function doCreateClient(){
   }
   if(error){btn.disabled=false;btn.textContent='Créer et envoyer le contrat →';toast('Erreur: '+error.message);return;}
   const newClient=data?.[0];
+  coClientCree(newClient);   // lead converti depuis la partie Commercial
   // Contrat d'abord (pour qu'il soit attaché avant l'email d'invitation)
   if(tplId&&newClient){
     btn.textContent='Création du contrat...';
@@ -18191,7 +18219,7 @@ async function viewClientContract(ccId){
 async function openNewClientModal(){
   // Reset all fields
   ['nfFirst','nfLast','nfEmail','nfPhone','nfBirthDate','nfAddress','nfContractAmount','nfContractDuration','nfContractStart','nfContractStart2'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-  newClientTags=[];
+  newClientTags=[];coS.convertir=null;
   document.querySelectorAll('.ttog').forEach(t=>t.classList.remove('on'));
   document.getElementById('createdWrap').style.display='none';
   await populateContractTplSelect();
