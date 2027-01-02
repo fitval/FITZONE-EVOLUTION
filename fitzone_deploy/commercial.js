@@ -7,7 +7,7 @@ const CO_API=['localhost','127.0.0.1'].includes(location.hostname)?'http://local
 const CO_PAGES={'co-appels':'Appels','co-pipeline':'Pipeline','co-agenda':'Agenda','co-chiffres':'Chiffres','co-tunnels':'Tunnels','co-reglages':'Réglages commerciaux','co-lead':'Fiche lead'};
 const CO_ETAPES=[['nouveau','Nouveau'],['a_rappeler','À rappeler'],['joint','Joint'],['booke','Booké'],['show','Show'],['no_show','No-show'],['close','Closé'],['perdu','Perdu']];
 const CO_RES=[['joint','Joint'],['pas_de_reponse','Pas de réponse'],['messagerie','Messagerie'],['rappel','Rappel demandé'],['mauvais_numero','Mauvais numéro']];
-const coS={page:'',vueAg:'cal',ag:null,lead:null,pour:null,semaine:'',jours:30,tunnel:'',q:'',d:null,seq:0,convertir:null};
+const coS={page:'',ong:'priorites',max:50,cols:false,fOri:'',fJours:0,tri:'recent',vueAg:'cal',ag:null,lead:null,pour:null,semaine:'',jours:30,tunnel:'',q:'',d:null,seq:0,convertir:null};
 
 // esc() du dashboard n'échappe pas les guillemets : ici tout passe par coE, utilisable aussi dans un attribut.
 const coE=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -48,8 +48,8 @@ function coInstaller(){
   document.getElementById('nav-co-p').style.display='';
   coBadge();setInterval(()=>{if(!document.hidden)coBadge();},60000);
   setInterval(()=>{   // rafraîchit les appels sans déranger une saisie
-    if(document.hidden||coS.page!=='co-appels'||document.querySelector('.overlay.show,#page-co-appels details[open]'))return;
-    if(document.getElementById('page-co-appels').classList.contains('active'))coRecharger(true);
+    const e=coEl();if(document.hidden||!['co-appels','co-pipeline'].includes(coS.page)||coS.cols||!e?.classList.contains('active')||document.querySelector('.overlay.show')||e.querySelector('details[open]')||(e.contains(document.activeElement)&&document.activeElement.matches('input,select')))return;
+    coRecharger(true);
   },30000);
 }
 async function coBadge(){
@@ -67,7 +67,7 @@ function coPlanifier(id){const d=coS.d,l=Array.isArray(d)?d.find(x=>x.id===id):d
 async function coRecharger(discret){
   const page=coS.page,n=++coS.seq,el=coEl();if(!el)return;
   const q={'co-appels':['appels'],'co-pipeline':['pipeline'],'co-agenda':coS.vueAg==='types'?['agendas']:['agenda',{semaine:coS.semaine}],'co-chiffres':['chiffres',{jours:coS.jours,tunnel:coS.tunnel}],'co-tunnels':['tunnels'],'co-reglages':['reglages'],'co-lead':['lead',{id:coS.lead}]}[page];
-  try{const d=await coApi(...q);if(n!==coS.seq||page!==coS.page)return;coS.d=d;el.innerHTML=CO_VUES[page](d);}
+  try{const d=await coApi(...q);if(n!==coS.seq||page!==coS.page)return;coS.d=d;el.innerHTML=CO_VUES[page](d);if(page==='co-pipeline')coProListe();}
   catch(e){if(!discret&&n===coS.seq)el.innerHTML=`<div class="co-vide"><p>${coE(e.message)}</p><button class="btn btn-ghost" onclick="coRecharger()">Réessayer</button></div>`;}
 }
 const coModal=(titre,corps)=>openModal(`<div class="modal" style="max-width:520px"><div class="mh"><div class="mt">${coE(titre)}</div><button class="mc" aria-label="Fermer" onclick="closeModal()">${ico('x')}</button></div><div class="mb">${corps}</div></div>`);
@@ -101,7 +101,9 @@ const CO_VUES={
   if(!ls.length)return '<div class="co-vide">Personne à appeler. Les nouveaux leads arriveront ici automatiquement.</div>';
   return g.filter(x=>x[1].length).map(([t,x])=>`<section class="co-sec"><h2>${t} <span>${x.length}</span></h2><div class="card">${x.map(l=>`<article class="co-appel"><div class="co-quand">${coF(l.created_at,{day:'numeric',month:'short'})}<br><span>${coF(l.created_at,{hour:'2-digit',minute:'2-digit'})}</span></div><div><button class="co-nom" onclick="coOuvrirLead('${l.id}')">${coE(coNom(l))}</button><p class="${l.nb_appels?'':'co-rouge'}">Arrivé ${coIlya(l.created_at)}</p></div>${l.phone?`<a class="co-tel" href="tel:${coE(l.phone)}">${coE(l.phone)}</a>`:'<span>Pas de téléphone</span>'}${coActions(l)}<div class="co-suite">${l.appels.length?`<details><summary>${l.appels.length} appel${l.appels.length>1?'s':''}</summary>${l.appels.map(a=>`<p>${coDate(a.created_at)} : ${coLib(CO_RES,a.result)}${a.note?', '+coE(a.note):''}</p>`).join('')}</details>`:'<span>Aucun appel</span>'}<span>1er appel : ${l.premier_appel?coDate(l.premier_appel):'—'}</span><span>${l.reached?'Joint':'Pas encore joint'}</span>${l.callback_at?`<span>Rappel : ${coDate(l.callback_at)}</span>`:''}<span>${coE(l.funnel_name||l.source)}</span></div></article>`).join('')}</div></section>`).join('');
 },
-'co-pipeline'(ls){return `<input class="fi co-cherche" type="search" aria-label="Rechercher un lead" placeholder="Nom, email ou téléphone" value="${coE(coS.q)}" oninput="coS.q=this.value;document.getElementById('coKan').innerHTML=coKanban()"><div class="co-kan" id="coKan">${coKanban(ls)}</div>`;},
+'co-pipeline'(){
+  return `<nav class="co-ong" id="coOng" aria-label="Listes de prospects"></nav><div class="co-pro-haut"><input class="fi" type="search" placeholder="Rechercher tous les prospects" aria-label="Rechercher tous les prospects" value="${coE(coS.q)}" oninput="coS.q=this.value;coS.max=50;coProListe()"><div class="co-pro-outils" id="coOutils"></div></div><div id="coPros"></div>`;
+},
 'co-lead'(l){
   return `<div class="co-haut"><h1>${coE(coNom(l))}</h1>${l.phone?`<a class="btn btn-ghost" href="tel:${coE(l.phone)}">Appeler</a>`:''}<button class="btn btn-ghost btn-sm" onclick="coInviter('${l.id}')">${ico('link')}Lien de réservation</button>${coActions(l)}</div><p class="co-doux">${coE(l.funnel_name||l.source)}, arrivé le ${coDate(l.created_at)}${l.qualified?'':', non qualifié'}${l.prochain_rdv?'. Prochain appel : '+coDate(l.prochain_rdv):''}${l.callback_at?'. Rappel prévu : '+coDate(l.callback_at):''}</p>
   <div class="co-ligne">${CO_ETAPES.map(([k,t])=>`<button class="chip${k===l.stage?' active':''}" aria-pressed="${k===l.stage}" onclick="coFaire('etape',{id:'${l.id}',etape:'${k}'},this)">${t}</button>`).join('')}</div>
@@ -135,6 +137,63 @@ const CO_VUES={
   <section class="card co-bloc"><h2>Offres en vente</h2>${[...r.produits,null].map(p=>`<form class="co-ligne" onsubmit="coEnvoi(event,'majProduit')">${p?`<input type="hidden" name="id" value="${p.id}">`:''}${coChamp('Nom','name="nom" required',p?.name)}${coChamp('Prix TTC (€)','name="prix" inputmode="decimal" required',p?String(p.amount_cents/100).replace('.',','):'')}${coChamp('Description','name="description"',p?.description)}${p?`<label class="co-case-v"><input type="checkbox" name="active"${p.active?' checked':''}> En vente</label>`:''}<button class="btn btn-ghost">${p?'Enregistrer':'Ajouter l’offre'}</button></form>`).join('')}</section>
   <section class="card co-bloc"><h2>Importer des leads</h2><p class="co-doux">Fichier CSV avec en première ligne : prénom, nom, email, téléphone, date, notes. Les leads déjà connus ne sont pas dupliqués.</p><div class="co-ligne"><input type="file" id="coCsv" accept=".csv,text/csv" aria-label="Fichier CSV"><button class="btn btn-ghost" onclick="coImporter(this)">Importer</button></div></section></div>`;
 }};
+/* ---------- Pipeline : listes de prospects ---------- */
+const CO_ONG=[['priorites','Priorités'],['nouveaux','Nouveaux'],['relances','Relances'],['rdv','RDV pris'],['presents','Présents'],['absents','Absents'],['annules','Annulés'],['clients','Clients'],['perdus','Perdus'],['tous','Tous'],['base','Base de données']];
+const coPasse=d=>d&&new Date(d)<=Date.now(), coFutur=d=>d&&new Date(d)>Date.now();
+/** Liste où ranger un prospect : une seule à la fois. Un formulaire non qualifié reste dans la base de données. */
+function coClasse(l){
+  if(!l.qualified&&l.stage==='nouveau'&&!l.prochain_rdv)return'base';
+  if(l.stage==='close')return'clients';if(l.stage==='perdu')return'perdus';
+  if(l.prochain_rdv||l.stage==='booke')return'rdv';
+  if(l.stage==='show')return'presents';if(l.stage==='no_show')return'absents';
+  if(l.dernier_rdv==='annule')return'annules';
+  return l.stage==='nouveau'&&!l.nb_appels&&!l.callback_at?'nouveaux':'relances';
+}
+function coGroupes(ong,ls){
+  const k=c=>ls.filter(l=>l.k===c),neuf=l=>Date.now()-new Date(l.created_at)<12e5;
+  const nouv=[['Nouveaux, à appeler tout de suite',k('nouveaux').filter(neuf)],['Jamais appelés, plus de 20 min',k('nouveaux').filter(l=>!neuf(l))]];
+  if(ong==='nouveaux')return nouv;
+  if(ong==='relances')return[['À rappeler maintenant',k('relances').filter(l=>coPasse(l.callback_at))],['À relancer',k('relances').filter(l=>!l.callback_at)],['Rappels programmés',k('relances').filter(l=>coFutur(l.callback_at)).sort((a,b)=>new Date(a.callback_at)-new Date(b.callback_at))]];
+  if(ong==='priorites'){const t=c=>k(c).filter(l=>!l.callback_at);return[['Rappels à faire maintenant',ls.filter(l=>['relances','absents','annules'].includes(l.k)&&coPasse(l.callback_at))],...nouv,['À relancer',t('relances')],['Absents à replanifier',t('absents')],['Annulés à replanifier',t('annules')]];}
+  if(ong==='rdv'){const r=k('rdv');return[['Appels à venir',r.filter(l=>l.prochain_rdv).sort((a,b)=>new Date(a.prochain_rdv)-new Date(b.prochain_rdv))],['Appel passé, présent ou absent ?',r.filter(l=>!l.prochain_rdv)]];}
+  return[[coLib(CO_ONG,ong),ong==='tous'?ls.filter(l=>l.k!=='base'):k(ong)]];
+}
+function coSousNom(l){
+  if(l.prochain_rdv)return['RDV le '+coDate(l.prochain_rdv),0];
+  if(l.callback_at)return['À rappeler le '+coDate(l.callback_at),coPasse(l.callback_at)];
+  return['Arrivé '+coIlya(l.created_at),l.k==='nouveaux'&&Date.now()-new Date(l.created_at)>12e5];
+}
+function coProLigne(l){
+  const[sous,rouge]=coSousNom(l),n=l.nb_appels||0,b=(t,js)=>`<button type="button" onclick="this.closest('details').open=false;${js}">${t}</button>`,note=(k,t)=>b(t,`coFaire('noterAppel',{id:'${l.id}',resultat:'${k}'})`);
+  return `<article class="co-pro"><div class="co-pro-d"><b>${coF(l.created_at,{day:'numeric',month:'short'})}</b><span>${coF(l.created_at,{hour:'2-digit',minute:'2-digit'})}</span></div>
+  <div class="co-pro-n"><button class="co-nom" onclick="coOuvrirLead('${l.id}')">${coE(coNom(l))}</button><span class="${rouge?'co-rouge':'co-doux'}">${sous}</span></div>
+  <div class="co-pro-t">${l.phone?`<a href="tel:${coE(l.phone)}">${coE(l.phone)}</a>`:`<span class="co-doux">${coE(l.email||'Pas de téléphone')}</span>`}</div>
+  <div class="co-pro-a"><button class="co-rond${l.callback_at?' on':''}" title="${l.callback_at?'Rappel le '+coDate(l.callback_at):'Programmer un rappel'}" aria-label="Programmer un rappel" onclick="coRappel('${l.id}')">${ico('bell')}</button>${l.prochain_rdv?`<button class="btn btn-ghost co-pil" onclick="coVoirSemaine('${l.id}')">${ico('calendar')}Voir l’agenda</button>`:`<button class="btn btn-ghost co-pil" onclick="coPlanifier('${l.id}')">${ico('calendar')}Planifier</button>`}
+    <details class="co-menu"><summary aria-label="Plus d’actions pour ${coE(coNom(l))}">•••</summary><div>${b('Ouvrir la fiche',`coOuvrirLead('${l.id}')`)}${b('Noter un appel',`coNoter('${l.id}')`)}${b('Lien de réservation',`coInviter('${l.id}')`)}${l.stage==='perdu'?b('Remettre en relance',`coFaire('etape',{id:'${l.id}',etape:'a_rappeler'})`):b('Marquer comme perdu',`coFaire('etape',{id:'${l.id}',etape:'perdu'})`)}</div></details></div>
+  <details class="co-menu co-pro-nb"><summary>Nb appels <b>${n?`${n} appel${n>1?'s':''}`:'Aucun appel'}</b>${ico('chevron-down')}</summary><div>${note('pas_de_reponse','Pas de réponse')}${note('messagerie','Messagerie')}${note('mauvais_numero','Mauvais numéro')}${b('Avec une note ou un rappel',`coNoter('${l.id}')`)}${n?b('Retirer le dernier appel',`coRetirerAppel('${l.id}')`):''}</div></details>
+  <span class="co-pro-p">1er appel <b>${l.premier_appel?coDate(l.premier_appel):'—'}</b></span>
+  <label class="co-pro-j"><input type="checkbox"${l.reached?' checked':''} onchange="coJoint(this,'${l.id}')"><span>Joint</span></label></article>`;
+}
+function coProListe(){
+  if(coS.page!=='co-pipeline'||!Array.isArray(coS.d)||!document.getElementById('coPros'))return;
+  const q=coS.q.trim().toLowerCase(),chiffres=q.replace(/\D/g,'').replace(/^0/,''),ori=l=>l.funnel_name||l.source||'Inconnue',depuis=coS.fJours?Date.now()-coS.fJours*864e5:0;
+  const ls=coS.d.map(l=>({...l,k:coClasse(l)})).filter(l=>(!coS.fOri||ori(l)===coS.fOri)&&+new Date(l.created_at)>=depuis).sort((a,b)=>(coS.tri==='recent'?1:-1)*(new Date(b.created_at)-new Date(a.created_at)));
+  const nb=o=>o==='base'?ls.length:coGroupes(o,ls).reduce((s,g)=>s+g[1].length,0);
+  document.getElementById('coOng').innerHTML=CO_ONG.map(([k,t])=>`<button type="button"${!q&&!coS.cols&&coS.ong===k?' aria-current="true"':''} onclick="coOnglet('${k}')">${t} <span>${nb(k)}</span></button>`).join('');
+  const o=(v,t,c)=>`<option value="${coE(v)}"${String(v)===String(c)?' selected':''}>${coE(t)}</option>`,filtre=coS.fOri||coS.fJours||coS.tri!=='recent',outils=document.getElementById('coOutils');
+  if(!outils.querySelector('details[open]'))outils.innerHTML=`<details class="co-menu"><summary class="co-rond${filtre?' on':''}" aria-label="Filtrer et trier" title="Filtrer et trier">${CO_ICO.filtre}</summary><div class="co-filtres"><label class="fg"><span class="fl">Origine</span><select class="fs" onchange="coS.fOri=this.value;coProListe()">${o('','Toutes',coS.fOri)}${[...new Set(coS.d.map(ori))].sort().map(x=>o(x,x,coS.fOri)).join('')}</select></label><label class="fg"><span class="fl">Arrivés</span><select class="fs" onchange="coS.fJours=+this.value;coProListe()">${[[0,'Depuis le début'],[7,'Ces 7 derniers jours'],[30,'Ces 30 derniers jours'],[90,'Ces 90 derniers jours']].map(([v,t])=>o(v,t,coS.fJours)).join('')}</select></label><label class="fg"><span class="fl">Ordre</span><select class="fs" onchange="coS.tri=this.value;coProListe()">${o('recent','Plus récents d’abord',coS.tri)}${o('ancien','Plus anciens d’abord',coS.tri)}</select></label></div></details><button type="button" class="co-rond${coS.cols?' on':''}" aria-pressed="${coS.cols}" aria-label="Vue en colonnes" title="Vue en colonnes" onclick="coS.cols=!coS.cols;coProListe()">${CO_ICO.colonnes}</button><details class="co-menu"><summary class="co-rond" aria-label="Autres actions">•••</summary><div><button type="button" onclick="coRecharger()">Actualiser</button><button type="button" onclick="coAller('co-reglages')">Importer un fichier</button></div></details>`;
+  const e=document.getElementById('coPros');
+  if(coS.cols){e.innerHTML=`<div class="co-kan" id="coKan">${coKanban()}</div>`;return;}
+  const trouve=l=>`${coNom(l)} ${l.email||''}`.toLowerCase().includes(q)||(chiffres.length>2&&(l.phone||'').replace(/\D/g,'').includes(chiffres));
+  if(coS.ong==='base'&&!q){const v=ls.slice(0,coS.max);e.innerHTML=ls.length?`<div class="card co-base"><table><thead><tr><th>Nom</th><th>Téléphone</th><th>Email</th><th>Étape</th><th>Origine</th><th>Arrivé le</th></tr></thead><tbody>${v.map(l=>`<tr><td><button class="co-nom" onclick="coOuvrirLead('${l.id}')">${coE(coNom(l))}</button></td><td>${coE(l.phone||'—')}</td><td>${coE(l.email||'—')}</td><td>${l.qualified?coLib(CO_ETAPES,l.stage):'Non qualifié'}</td><td>${coE(ori(l))}</td><td>${coF(l.created_at,{day:'numeric',month:'short',year:'numeric'})}</td></tr>`).join('')}</tbody></table></div>${coPlus(ls.length)}`:'<div class="co-vide">Aucun contact pour le moment.</div>';return;}
+  let reste=coS.max;const g=(q?[['Résultats',ls.filter(trouve)]]:coGroupes(coS.ong,ls)).filter(x=>x[1].length),total=g.reduce((s,x)=>s+x[1].length,0);
+  e.innerHTML=g.map(([t,l])=>{const v=l.slice(0,reste);reste-=v.length;return v.length?`<section class="co-sec"><h2>${t} <span>${l.length}</span></h2><div class="card co-pros">${v.map(coProLigne).join('')}</div></section>`:'';}).join('')+coPlus(total)||`<div class="co-vide">${q?'Aucun prospect ne correspond.':coS.ong==='priorites'?'Personne à appeler pour le moment.':'Cette liste est vide.'}</div>`;
+}
+const coPlus=n=>n>coS.max?`<div class="co-vide"><button class="btn btn-ghost" onclick="coS.max+=100;coProListe()">Afficher la suite (${n-coS.max})</button></div>`:'';
+function coOnglet(k){coS.ong=k;coS.cols=false;coS.max=50;if(coS.q){coS.q='';const i=coEl().querySelector('[type=search]');if(i)i.value='';}coProListe();}
+function coVoirSemaine(id){const l=coS.d.find(x=>x.id===id);coS.semaine=new Date(l.prochain_rdv).toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});coS.vueAg='cal';coAller('co-agenda');}
+async function coJoint(c,id){if(c.checked){if(!await coFaire('noterAppel',{id,resultat:'joint'}))c.checked=false;}else{c.checked=true;coRetirerAppel(id);}}
+async function coRetirerAppel(id){const l=coS.d.find(x=>x.id===id);if(!l?.nb_appels){toast('Aucun appel à retirer : ce prospect a été joint par un rendez-vous ou un changement d’étape.','info');return;}if(await fzConfirm('Retirer le dernier appel noté pour ce prospect ?',{ok:'Retirer',danger:true}))coFaire('retirerAppel',{id});}
 function coKanban(ls){
   ls=ls||coS.d;const q=coS.q.toLowerCase(),v=ls.filter(l=>`${coNom(l)} ${l.email||''} ${l.phone||''}`.toLowerCase().includes(q));
   return CO_ETAPES.map(([k,t])=>{const c=v.filter(l=>l.stage===k);return `<section ondragover="event.preventDefault();this.classList.add('sur')" ondragleave="this.classList.remove('sur')" ondrop="coDeposer(event,'${k}')"><h2>${t} <span>${c.length}</span></h2>${c.slice(0,100).map(l=>`<article draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${l.id}')"><button class="co-nom" onclick="coOuvrirLead('${l.id}')">${coE(coNom(l))}</button><p>${coE(l.funnel_name||l.source)}, ${coIlya(l.created_at)}</p>${l.qualified?'':'<p class="co-rouge">Non qualifié</p>'}<select class="fs" aria-label="Étape" onchange="coBouger('${l.id}',this.value)">${CO_ETAPES.map(([a,b])=>`<option value="${a}"${a===k?' selected':''}>${b}</option>`).join('')}</select></article>`).join('')}${c.length>100?`<p>Affine la recherche pour voir les ${c.length-100} autres.</p>`:''}</section>`;}).join('');
@@ -161,7 +220,7 @@ async function coAnnuler(id){if(await fzConfirm('Annuler ce rendez-vous ? Le lea
 async function coSupprimer(){if(!await fzConfirm('Supprimer définitivement ce lead et tout son historique ?',{ok:'Supprimer',danger:true}))return;try{await coApi('supprimerLead',{id:coS.lead});coS.lead=null;sessionStorage.removeItem('co_lead');toast('Lead supprimé');coAller('co-pipeline');}catch(e){toast(e.message,'err');}}
 /* ---------- Liste des tunnels ---------- */
 const coSvg=d=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const CO_ICO={tunnel:coSvg('M4 5h16l-6 7.500V19l-4-2v-4.500z'),site:coSvg('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18')};
+const CO_ICO={filtre:coSvg('M4 7h16M7 12h10M10 17h4'),colonnes:coSvg('M4 5h16v14H4zM9.300 5v14M14.700 5v14'),tunnel:coSvg('M4 5h16l-6 7.500V19l-4-2v-4.500z'),site:coSvg('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18')};
 function coTunInfos(t){
   const l=t.pages,ligne=l.some(p=>p.published_at),change=t.kind==='funnel'?ligne&&l.some(p=>p.modif||!p.published_at):l.some(p=>p.modif);
   const maj=Math.max(new Date(t.created_at||0),...l.map(p=>+new Date(p.updated_at||0)));
